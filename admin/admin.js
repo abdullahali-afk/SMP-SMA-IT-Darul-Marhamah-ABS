@@ -279,7 +279,7 @@ async function halamanKonten(kunci) {
         kurangItem.forEach(f => {
           const asal = a && Array.isArray(a[f.name]) ? a[f.name] : [];
           data[f.name].forEach(it => {
-            const nm = it && (it.nama || it.judul); if (!nm) return;
+            const nm = it && (it.nama || it.judul); if (!nm || milikProgramLain(kunci, it)) return;
             const pas = asal.find(x => x && (x.nama || x.judul) === nm); if (!pas) return;
             (f.fields || []).forEach(x => {
               if (it[x.name] === undefined && pas[x.name] !== undefined) { it[x.name] = salin(pas[x.name]); if (!labelBaru.includes(x.label)) labelBaru.push(x.label); }
@@ -379,10 +379,14 @@ function daftarMedan(f, obj, kunci) {
   const opsiProg = fProg ? (fProg.options || []) : [];
   const nilaiProg = (k) => k === 'kedua' ? (opsiProg.find(o => !/takh|tahf/i.test(o)) || '') : (opsiProg.find(o => kodeProgram(o) === k) || namaProgram(k));
   const kodeItem = (it) => { const k = kodeProgram(it && it.program); return k === 'takhassus' || k === 'tahfizh' ? k : 'kedua'; };
-  const TAB = [...PROGRAM_PPDB, ['kedua', 'Kedua program'], ['semua', 'Semua']];
+  // Akun khusus satu program hanya melihat item programnya dan item "Kedua program"
+  const progSaya = programLainSaya() ? programSaya() : '';
+  const TAB = progSaya ? [[progSaya, namaProgram(progSaya)], ['kedua', 'Kedua program']]
+    : [...PROGRAM_PPDB, ['kedua', 'Kedua program'], ['semua', 'Semua']];
+  const fProgSaya = fProg && progSaya ? { ...fProg, options: opsiProg.filter(o => !milikProgramLain(kunci, { program: o })) } : fProg;
   const kunciIngat = 'program-daftar-' + kunci + '-' + f.name;
   let tab = fProg ? bacaIngat(kunciIngat) : 'semua';
-  if (fProg && !TAB.some(t => t[0] === tab)) tab = arr.some(it => kodeItem(it) !== 'kedua') ? 'takhassus' : 'kedua';
+  if (fProg && !TAB.some(t => t[0] === tab)) tab = progSaya ? (arr.some(it => kodeItem(it) === progSaya) ? progSaya : 'kedua') : (arr.some(it => kodeItem(it) !== 'kedua') ? 'takhassus' : 'kedua');
   const saklar = fProg ? h('div', { class: 'saklar-program saklar-daftar', role: 'group', 'aria-label': 'Pilih program' }) : null;
   const gambarSaklar = () => saklar && saklar.replaceChildren(...TAB.map(([k, t]) =>
     h('button', { type: 'button', class: k === tab ? 'aktif' : null, 'aria-pressed': String(k === tab),
@@ -393,7 +397,8 @@ function daftarMedan(f, obj, kunci) {
     box.replaceChildren();
     gambarSaklar();
     if (saklar) box.append(saklar);
-    const tampil = arr.map((_, i) => i).filter(i => !fProg || tab === 'semua' || kodeItem(arr[i]) === tab);
+    const tampil = arr.map((_, i) => i).filter(i => !milikProgramLain(kunci, arr[i]) && (!fProg || tab === 'semua' || kodeItem(arr[i]) === tab));
+    const tersembunyi = progSaya && !sederhana ? arr.filter(it => milikProgramLain(kunci, it)).length : 0;
     tampil.forEach((i, p) => {
       const item = arr[i];
       const tukar = (q) => { const j = tampil[q]; [arr[j], arr[i]] = [arr[i], arr[j]]; gambar(); };
@@ -415,7 +420,7 @@ function daftarMedan(f, obj, kunci) {
         const lencana = fProg ? h('span', { class: 'lencana-prog' }) : null;
         const isiLencana = () => { if (lencana) { const k = kodeItem(item); lencana.textContent = k === 'kedua' ? 'Kedua program' : namaProgram(k).replace('Program ', ''); lencana.className = 'lencana-prog lp-' + k; } };
         isiLencana();
-        const badan = h('div', { class: 'badan-item' }, ...(f.fields || []).map(x => medan(x, item, kunci)));
+        const badan = h('div', { class: 'badan-item' }, ...(f.fields || []).map(x => medan(x === fProg ? fProgSaya : x, item, kunci)));
         badan.addEventListener('input', () => jd.textContent = (p + 1) + '. ' + judul());
         badan.addEventListener('change', isiLencana);
         const el = h('div', { class: 'item tutup' }, h('div', { class: 'kepala-item', onclick: () => el.classList.toggle('tutup') }, h('span', null, '▸'), jd, lencana, ...kontrol), badan);
@@ -423,6 +428,8 @@ function daftarMedan(f, obj, kunci) {
         box.append(el);
       }
     });
+    if (tersembunyi && !fProg) box.append(h('p', { class: 'ket catatan-bersama' }, tersembunyi + ' item ' + namaProgram(programLainSaya())
+      + ' tidak ditampilkan karena akun ini khusus ' + namaProgram(progSaya) + '.'));
     if (fProg && !tampil.length) box.append(h('p', { class: 'ket kosong-daftar' }, tab === 'semua' ? 'Belum ada item.'
       : 'Belum ada item untuk ' + (tab === 'kedua' ? 'kedua program' : namaProgram(tab)) + '. Klik "+ Tambah item" di bawah.'));
     const aksi = h('div', { class: 'aksi-daftar' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
@@ -453,10 +460,13 @@ function daftarMedan(f, obj, kunci) {
       box.append(h('p', { class: 'ket catatan-bersama' }, tab === 'kedua'
         ? bersama.length + ' item tampil di kedua program. Untuk memindahkan ke satu program, buka itemnya lalu ubah isian Program.'
         : bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab) + '. Untuk memindahkannya, buka tombol "Kedua program" lalu ubah isian Program pada itemnya.'));
-    if (bolehSalin && bersama.length && (tab === 'takhassus' || tab === 'tahfizh'))
+    if (bolehSalin && progSaya && bersama.length && tab === progSaya)
+      box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab)
+        + ' dan dipakai bersama program lain. Agar programnya punya item dan foto sendiri, klik "+ Tambah item" di sini.'));
+    if (bolehSalin && !progSaya && bersama.length && (tab === 'takhassus' || tab === 'tahfizh'))
       box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab)
         + '. Agar tiap program punya item dan foto sendiri, buka tombol "Kedua program" lalu klik "Pisahkan per program".'));
-    if (bolehSalin && bersama.length && tab === 'kedua') aksi.append(h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
+    if (bolehSalin && !progSaya && bersama.length && tab === 'kedua') aksi.append(h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
       if (!confirm('Pisahkan ' + bersama.length + ' item "Kedua program" menjadi item Program Takhassus dan item Program Tahfizh sendiri-sendiri? Foto yang sudah ada ikut tersalin ke keduanya, lalu bisa Anda ganti per program.')) return;
       const hasil = [];
       arr.forEach(it => {
@@ -701,7 +711,7 @@ async function halamanPengguna() {
   const tbody = h('tbody');
   // Kolom program_ppdb ada setelah ppdb-online.sql versi terbaru dijalankan
   const adaProgram = (org || []).some(p => p && 'program_ppdb' in p);
-  const pilihProgramAkun = (v) => h('select', { title: 'Program PPDB yang boleh dikelola akun ini' },
+  const pilihProgramAkun = (v) => h('select', { title: 'Program yang boleh dikelola akun ini (data PPDB dan isi website)' },
     [['', 'Semua program'], ...PROGRAM_PPDB].map(([k, t]) => h('option', { value: k, selected: (v || '') === k }, t)));
   (org || []).forEach(p => {
     const nama = h('input', { type: 'text', value: p.nama || '' });
@@ -763,16 +773,19 @@ async function halamanPengguna() {
     } catch (err) { toast('Gagal membuat akun: ' + pesanGalat(err), true); sibuk(tBtn, false, '+ Buat akun'); }
   } }, h('div', null, h('label', null, 'Nama'), tNama), h('div', null, h('label', null, 'Email'), tEmail),
     h('div', null, h('label', null, 'Password awal'), tPw), h('div', null, h('label', null, 'Peran'), tPeran),
-    tProg ? h('div', null, h('label', null, 'Program PPDB'), tProg) : null, h('div', null, tBtn));
+    tProg ? h('div', null, h('label', null, 'Program'), tProg) : null, h('div', null, tBtn));
 
   kerangka('👥 Pengguna', 'Buat akun guru/pegawai, atur perannya, ganti password, atau hapus akun.',
     menunggu ? h('div', { class: 'pesan peringatan', style: 'margin-bottom:14px' }, menunggu + ' akun menunggu persetujuan. Pilih perannya lalu klik Simpan.') : null,
     h('div', { class: 'panel' }, h('h2', null, 'Buat akun baru'), tambah,
+      adaProgram ? h('p', { class: 'ket', style: 'margin-top:12px' }, 'Kolom Program: akun yang diberi satu program hanya bisa mengelola program itu. '
+        + 'Ketua Panitia PPDB hanya melihat pendaftar programnya; Tim Media (mengedit isi website dan mengunggah foto/video, tanpa akses data PPDB) '
+        + 'tidak bisa mengubah isi milik program lain. "Semua program" = tanpa batasan program.') : null,
       h('p', { class: 'ket', style: 'margin-top:12px' }, 'Atau minta guru/pegawai mendaftar sendiri lewat link ini, lalu setujui akunnya di tabel di bawah:'),
       h('div', { style: 'display:flex;gap:8px;margin-top:6px;flex-wrap:wrap' }, h('input', { type: 'text', value: linkDaftar, readonly: true, style: 'flex:1;min-width:220px' }),
         h('button', { class: 'btn btn-garis', onclick: () => { navigator.clipboard.writeText(linkDaftar).then(() => toast('Link disalin.')); } }, 'Salin link'))),
     h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Nama'), h('th', null, 'Email'), h('th', null, 'Peran'),
-      adaProgram ? h('th', null, 'Program PPDB') : null, h('th', { class: 'tengah' }, 'Aktif'), h('th', null, ''))), tbody)),
+      adaProgram ? h('th', null, 'Program') : null, h('th', { class: 'tengah' }, 'Aktif'), h('th', null, ''))), tbody)),
     adaProgram ? h('div', { class: 'pesan info' }, 'Program PPDB: pilih "Program Tahfizh" atau "Program Takhassus" untuk akun panitia/penguji yang hanya boleh mengelola satu program, misalnya peran "Ketua Panitia PPDB". Akun itu hanya melihat pendaftar program tersebut (dan pendaftar yang belum memilih program). "Semua program" = tanpa batasan. Admin selalu melihat semua program.')
       : h('div', { class: 'pesan peringatan' }, 'Untuk membatasi akun panitia per program (Tahfizh/Takhassus), jalankan ulang file supabase/ppdb-online.sql versi terbaru di Supabase → SQL Editor.'));
 }
@@ -1133,6 +1146,14 @@ const akhiranProgram = (sp) => sp && sp.kode() !== 'semua' ? '-' + sp.kode() : '
 // Program akun yang sedang masuk ('' = semua program). Admin selalu semua program.
 const programSaya = () => (!profil || !peranSaya || (peranSaya.akses || []).includes('*')) ? '' : (profil.program_ppdb || '');
 const namaProgram = (k) => (PROGRAM_PPDB.find(p => p[0] === k) || [])[1] || '';
+// Akun khusus satu program (mis. Tim Media Program Tahfizh): program lain yang isinya tidak boleh diubah
+const programLainSaya = () => { const p = programSaya(); return p === 'tahfizh' ? 'takhassus' : p === 'takhassus' ? 'tahfizh' : ''; };
+// Item isi website milik program lain (dijaga juga di database: trigger jaga_konten_program, tim-media.sql)
+const milikProgramLain = (kunci, it) => {
+  const lain = programLainSaya(); if (!lain || !it || typeof it !== 'object') return false;
+  if (typeof it.program === 'string') return kodeProgram(it.program) === lain;
+  return kunci === 'program_pendidikan' && typeof it.nama === 'string' && kodeProgram(it.nama) === lain;
+};
 function ingatUrutan(baris, asal) { try { sessionStorage.setItem('urutan-ppdb', JSON.stringify(baris.map(x => x.id))); sessionStorage.setItem('asal-ppdb', asal); } catch (e) { /* abaikan */ } }
 function tabPpdb(aktif) {
   return h('nav', { class: 'tab-ppdb' },
