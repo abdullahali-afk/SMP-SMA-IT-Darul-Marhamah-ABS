@@ -85,10 +85,11 @@
       "program": "Program Tahfizh"
     },
     {
-      "foto": "Suasana kantin sekolah",
+      "foto": "https://utnbooeoaaolcuymgelb.supabase.co/storage/v1/object/public/media/fasilitas/1796175971535-wvpd-img-2062.jpg.jpg",
       "ikon": "",
       "nama": "Kantin",
-      "program": "Program Tahfizh"
+      "program": "Program Tahfizh",
+      "keterangan": "Suasana kantin sekolah"
     },
     {
       "foto": "https://utnbooeoaaolcuymgelb.supabase.co/storage/v1/object/public/media/fasilitas/1795704619263-qw4v-img-2035.jpg",
