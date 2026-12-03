@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Memantau database panel admin dan menerbitkan perubahan ke website.
-# Pukul 05.00–23.00 WITA: memeriksa tiap ±45 detik selama ±50 menit, lalu
-# menyambung dirinya sendiri. Di luar jam itu: sekali periksa saja (jadwal per jam).
+# Berjalan 24 jam: memeriksa tiap ±45 detik selama ±50 menit, lalu menyambung dirinya
+# sendiri (jadwal per jam hanya cadangan). Repo publik, jadi menit GitHub Actions gratis.
+# Sebelumnya hanya 05.00–23.00 WITA, sehingga simpanan larut malam baru tampil 1–2 jam kemudian.
 set -u
-WITA_JAM=$(( (10#$(date -u +%H) + 8) % 24 ))
-AKTIF=0; [ "$WITA_JAM" -ge 5 ] && [ "$WITA_JAM" -lt 23 ] && AKTIF=1
+AKTIF=${AKTIF:-1}
 AKHIR=$(( $(date +%s) + ${DURASI:-3000} ))
 
 git config user.name "Panel Admin"

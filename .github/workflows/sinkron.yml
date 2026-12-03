@@ -1,6 +1,6 @@
 # Menyalin isi yang diubah di Panel Admin (/admin) ke website.
-# Pukul 05.00–23.00 WITA workflow ini terus memantau (perubahan terbit ±2–3 menit setelah Simpan).
-# Di luar jam itu berjalan tiap jam. Manual: tab Actions → "Sinkron panel admin" → Run workflow.
+# Workflow ini terus memantau 24 jam (perubahan terbit ±2–3 menit setelah Simpan).
+# Jadwal tiap jam hanya cadangan bila rantai pemantauan terputus. Manual: tab Actions → "Sinkron panel admin" → Run workflow.
 name: Sinkron panel admin
 
 on:
