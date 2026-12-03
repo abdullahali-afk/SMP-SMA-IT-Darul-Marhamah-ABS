@@ -102,7 +102,9 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "judul",
@@ -528,7 +530,9 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "jenjang",
@@ -909,9 +913,12 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon cadangan (jika belum ada foto)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      }
-    ]
+    ],
+    "item": "foto"
    }
   ]
  },
@@ -948,7 +955,8 @@ window.SKEMA = [
       ],
       "description": "Pilih program agar video ini tampil di halaman program tersebut. Kosong atau \"Kedua program\" = tampil di kedua program."
      }
-    ]
+    ],
+    "item": "video"
    }
   ]
  },
@@ -1011,7 +1019,8 @@ window.SKEMA = [
       "type": "video",
       "description": "Tempel link video dari YouTube (termasuk Shorts), Google Drive, Instagram, TikTok, atau Facebook. Video diputar langsung di website."
      }
-    ]
+    ],
+    "item": "testimoni"
    }
   ]
  },
@@ -1032,6 +1041,12 @@ window.SKEMA = [
       "type": "string"
      },
      {
+      "name": "keterangan",
+      "label": "Keterangan (opsional)",
+      "type": "string",
+      "description": "Kalimat singkat yang tampil di bawah nama, misalnya \"Suasana kantin saat makan siang\". Jangan ditulis di kotak foto atau ikon."
+     },
+     {
       "name": "program",
       "label": "Program",
       "type": "select",
@@ -1045,7 +1060,9 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "foto",
@@ -1053,7 +1070,8 @@ window.SKEMA = [
       "type": "image"
      }
     ],
-    "description": "Fasilitas tiap kampus: pilih programnya agar tampil di halaman program yang sesuai."
+    "description": "Fasilitas tiap kampus: pilih programnya agar tampil di halaman program yang sesuai.",
+    "item": "fasilitas"
    },
    {
     "name": "ekstrakurikuler",
@@ -1067,6 +1085,12 @@ window.SKEMA = [
       "type": "string"
      },
      {
+      "name": "keterangan",
+      "label": "Keterangan (opsional)",
+      "type": "string",
+      "description": "Kalimat singkat yang tampil di bawah nama, misalnya \"Suasana kantin saat makan siang\". Jangan ditulis di kotak foto atau ikon."
+     },
+     {
       "name": "program",
       "label": "Program",
       "type": "select",
@@ -1080,14 +1104,17 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "foto",
       "label": "Foto",
       "type": "image"
      }
-    ]
+    ],
+    "item": "ekstrakurikuler"
    }
   ]
  },
@@ -1105,7 +1132,9 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "judul",
@@ -1128,7 +1157,8 @@ window.SKEMA = [
       "label": "Penjelasan",
       "type": "text"
      }
-    ]
+    ],
+    "item": "program unggulan"
    },
    {
     "name": "keunggulan",
@@ -1157,7 +1187,9 @@ window.SKEMA = [
      {
       "name": "ikon",
       "label": "Ikon (emoji)",
-      "type": "string"
+      "type": "string",
+      "maxlength": 8,
+      "description": "Cukup satu emoji, misalnya 🕌 atau 📚. Penjelasan ditulis di isian lain."
      },
      {
       "name": "judul",
@@ -1180,7 +1212,8 @@ window.SKEMA = [
       "label": "Penjelasan",
       "type": "text"
      }
-    ]
+    ],
+    "item": "rincian program"
    },
    {
     "name": "biaya_ringan",

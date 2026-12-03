@@ -252,3 +252,12 @@ td.tengah,th.tengah{text-align:center}
 .lencana-prog.lp-tahfizh{background:var(--hijau-muda);color:var(--hijau-tua)}
 .aksi-daftar{display:flex;gap:8px;flex-wrap:wrap}
 .kosong-daftar{padding:10px 0}
+/* Kotak alamat foto/file: terisi otomatis setelah unggah */
+.alamat-berkas[readonly]{background:#f4f6f5;color:var(--abu);font-size:.78rem}
+.galat-isian{color:#b91c1c}
+/* Judul tiap daftar (mis. Fasilitas, Ekstrakurikuler) dibuat jelas agar tidak tertukar */
+.medan-daftar>.label-daftar{font-size:1.02rem;color:var(--hijau-tua,#0b5d3b);padding-bottom:6px;border-bottom:2px solid #d8e6de;margin-bottom:10px}
+.medan-daftar+.medan-daftar{margin-top:22px}
+/* Item bersama yang hanya bisa dilihat akun berprogram */
+fieldset.badan-item.terkunci{border:0;margin:0;min-width:0;opacity:.75}
+.ket-kunci{font-size:.72rem;color:var(--abu);white-space:nowrap}

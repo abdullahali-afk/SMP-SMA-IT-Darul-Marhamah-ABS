@@ -35,11 +35,11 @@ description: Program Tahfizh (Kampus Sukamaju) dan Program Takhassus (Kampus Asa
 <section class="bg-putih" id="fasilitas"><div class="wadah">
   {% include judul.html k="Fasilitas" t="Gedung & Fasilitas" %}
   {% include filter-program.html %}
-  <div class="grid g4">{% for f in site.data.fasilitas.fasilitas %}{% include program-kode.html v=f.program %}<div class="ubin saring" data-p="{{ pk }}"><div class="gambar">{% include media.html foto=f.foto ikon=f.ikon alt=f.nama %}{% include lencana-program.html %}</div><h3>{{ f.nama }}</h3></div>{% endfor %}</div>
+  <div class="grid g4">{% for f in site.data.fasilitas.fasilitas %}{% include program-kode.html v=f.program %}<div class="ubin saring" data-p="{{ pk }}"><div class="gambar">{% include media.html foto=f.foto ikon=f.ikon alt=f.nama %}{% include lencana-program.html %}</div><h3>{{ f.nama }}</h3>{% if f.keterangan and f.keterangan != "" %}<p class="ket-ubin">{{ f.keterangan }}</p>{% endif %}</div>{% endfor %}</div>
 </div></section>
 
 <section id="ekskul"><div class="wadah">
   {% include judul.html k="Ekstrakurikuler" t="Kembangkan Bakat dan Minat" %}
   {% include filter-program.html %}
-  <div class="grid g4">{% for f in site.data.fasilitas.ekstrakurikuler %}{% include program-kode.html v=f.program %}<div class="ubin saring" data-p="{{ pk }}"><div class="gambar">{% include media.html foto=f.foto ikon=f.ikon alt=f.nama %}{% include lencana-program.html %}</div><h3>{{ f.nama }}</h3></div>{% endfor %}</div>
+  <div class="grid g4">{% for f in site.data.fasilitas.ekstrakurikuler %}{% include program-kode.html v=f.program %}<div class="ubin saring" data-p="{{ pk }}"><div class="gambar">{% include media.html foto=f.foto ikon=f.ikon alt=f.nama %}{% include lencana-program.html %}</div><h3>{{ f.nama }}</h3>{% if f.keterangan and f.keterangan != "" %}<p class="ket-ubin">{{ f.keterangan }}</p>{% endif %}</div>{% endfor %}</div>
 </div></section>

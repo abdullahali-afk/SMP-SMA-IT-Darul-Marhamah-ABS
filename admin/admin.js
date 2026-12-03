@@ -279,7 +279,7 @@ async function halamanKonten(kunci) {
         kurangItem.forEach(f => {
           const asal = a && Array.isArray(a[f.name]) ? a[f.name] : [];
           data[f.name].forEach(it => {
-            const nm = it && (it.nama || it.judul); if (!nm || milikProgramLain(kunci, it)) return;
+            const nm = it && (it.nama || it.judul); if (!nm || milikProgramLain(kunci, it) || ((f.fields || []).some(x => x.name === 'program') && itemBersamaTerkunci(it))) return;
             const pas = asal.find(x => x && (x.nama || x.judul) === nm); if (!pas) return;
             (f.fields || []).forEach(x => {
               if (it[x.name] === undefined && pas[x.name] !== undefined) { it[x.name] = salin(pas[x.name]); if (!labelBaru.includes(x.label)) labelBaru.push(x.label); }
@@ -335,7 +335,8 @@ function medan(f, obj, kunci) {
   if (obj[f.name] === undefined || obj[f.name] === null) obj[f.name] = nilaiAwal(f);
   const wrap = h('div', { class: 'medan' });
   if (f.list) {
-    wrap.append(h('label', null, f.label), daftarMedan(f, obj, kunci));
+    wrap.classList.add('medan-daftar');
+    wrap.append(h('label', { class: 'label-daftar' }, f.label), daftarMedan(f, obj, kunci));
   } else if (f.type === 'object') {
     const fs = h('fieldset', { class: 'grup' }, h('legend', null, f.label));
     (f.fields || []).forEach(x => fs.append(medan(x, obj[f.name], kunci)));
@@ -365,7 +366,7 @@ function masukan(f, ambil, set, kunci) {
     case 'image': case 'file': return medanBerkas(f, ambil, set, kunci);
     case 'peta': return medanPeta(ambil, set);
     case 'video': return medanVideo(ambil, set);
-    default: return h('input', { type: 'text', value: v ?? '', oninput: e => set(e.target.value) });
+    default: return h('input', { type: 'text', value: v ?? '', maxlength: f.maxlength || null, oninput: e => set(e.target.value) });
   }
 }
 
@@ -383,10 +384,12 @@ function daftarMedan(f, obj, kunci) {
   const progSaya = programLainSaya() ? programSaya() : '';
   const TAB = progSaya ? [[progSaya, namaProgram(progSaya)], ['kedua', 'Kedua program']]
     : [...PROGRAM_PPDB, ['kedua', 'Kedua program'], ['semua', 'Semua']];
-  const fProgSaya = fProg && progSaya ? { ...fProg, options: opsiProg.filter(o => !milikProgramLain(kunci, { program: o })) } : fProg;
+  const fProgSaya = fProg && progSaya ? { ...fProg, options: opsiProg.filter(o => kodeProgram(o) === progSaya) } : fProg;
+  const terkunci = (it) => !!(fProg && progSaya) && itemBersamaTerkunci(it);
+  const benda = f.item || 'item';
   const kunciIngat = 'program-daftar-' + kunci + '-' + f.name;
   let tab = fProg ? bacaIngat(kunciIngat) : 'semua';
-  if (fProg && !TAB.some(t => t[0] === tab)) tab = progSaya ? (arr.some(it => kodeItem(it) === progSaya) ? progSaya : 'kedua') : (arr.some(it => kodeItem(it) !== 'kedua') ? 'takhassus' : 'kedua');
+  if (fProg && !TAB.some(t => t[0] === tab)) tab = progSaya || (arr.some(it => kodeItem(it) !== 'kedua') ? 'takhassus' : 'kedua');
   const saklar = fProg ? h('div', { class: 'saklar-program saklar-daftar', role: 'group', 'aria-label': 'Pilih program' }) : null;
   const gambarSaklar = () => saklar && saklar.replaceChildren(...TAB.map(([k, t]) =>
     h('button', { type: 'button', class: k === tab ? 'aktif' : null, 'aria-pressed': String(k === tab),
@@ -400,9 +403,10 @@ function daftarMedan(f, obj, kunci) {
     const tampil = arr.map((_, i) => i).filter(i => !milikProgramLain(kunci, arr[i]) && (!fProg || tab === 'semua' || kodeItem(arr[i]) === tab));
     const tersembunyi = progSaya && !sederhana ? arr.filter(it => milikProgramLain(kunci, it)).length : 0;
     tampil.forEach((i, p) => {
-      const item = arr[i];
+      const kunciItem = terkunci(arr[i]);
+      const item = kunciItem ? salin(arr[i]) : arr[i];
       const tukar = (q) => { const j = tampil[q]; [arr[j], arr[i]] = [arr[i], arr[j]]; gambar(); };
-      const kontrol = [
+      const kontrol = kunciItem ? [h('span', { class: 'ket-kunci', title: 'Item bersama kedua program hanya bisa diubah admin utama' }, '🔒 hanya dilihat')] : [
         h('button', { class: 'ikon-btn', title: 'Naikkan', type: 'button', disabled: p === 0, onclick: (e) => { e.stopPropagation(); tukar(p - 1); } }, '↑'),
         h('button', { class: 'ikon-btn', title: 'Turunkan', type: 'button', disabled: p === tampil.length - 1, onclick: (e) => { e.stopPropagation(); tukar(p + 1); } }, '↓'),
         h('button', { class: 'ikon-btn hapus', title: 'Hapus', type: 'button', onclick: (e) => { e.stopPropagation(); if (confirm('Hapus item ini?')) { arr.splice(i, 1); gambar(); } } }, '✕')];
@@ -420,7 +424,8 @@ function daftarMedan(f, obj, kunci) {
         const lencana = fProg ? h('span', { class: 'lencana-prog' }) : null;
         const isiLencana = () => { if (lencana) { const k = kodeItem(item); lencana.textContent = k === 'kedua' ? 'Kedua program' : namaProgram(k).replace('Program ', ''); lencana.className = 'lencana-prog lp-' + k; } };
         isiLencana();
-        const badan = h('div', { class: 'badan-item' }, ...(f.fields || []).map(x => medan(x === fProg ? fProgSaya : x, item, kunci)));
+        const isian = (f.fields || []).map(x => medan(x === fProg && !kunciItem ? fProgSaya : x, item, kunci));
+        const badan = kunciItem ? h('fieldset', { class: 'badan-item terkunci', disabled: true }, ...isian) : h('div', { class: 'badan-item' }, ...isian);
         badan.addEventListener('input', () => jd.textContent = (p + 1) + '. ' + judul());
         badan.addEventListener('change', isiLencana);
         const el = h('div', { class: 'item tutup' }, h('div', { class: 'kepala-item', onclick: () => el.classList.toggle('tutup') }, h('span', null, '▸'), jd, lencana, ...kontrol), badan);
@@ -431,13 +436,13 @@ function daftarMedan(f, obj, kunci) {
     if (tersembunyi && !fProg) box.append(h('p', { class: 'ket catatan-bersama' }, tersembunyi + ' item ' + namaProgram(programLainSaya())
       + ' tidak ditampilkan karena akun ini khusus ' + namaProgram(progSaya) + '.'));
     if (fProg && !tampil.length) box.append(h('p', { class: 'ket kosong-daftar' }, tab === 'semua' ? 'Belum ada item.'
-      : 'Belum ada item untuk ' + (tab === 'kedua' ? 'kedua program' : namaProgram(tab)) + '. Klik "+ Tambah item" di bawah.'));
-    const aksi = h('div', { class: 'aksi-daftar' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
+      : 'Belum ada ' + benda + ' untuk ' + (tab === 'kedua' ? 'kedua program' : namaProgram(tab)) + (progSaya && tab === 'kedua' ? '.' : '. Klik "+ Tambah ' + benda + '" di bawah.')));
+    const aksi = h('div', { class: 'aksi-daftar' }, progSaya && fProg && tab === 'kedua' ? null : h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
       const baru = sederhana ? '' : nilaiAwal({ ...f, list: false });
       if (!sederhana) baru.__baru = true;
       if (fProg && tab !== 'semua') baru.program = nilaiProg(tab);
       arr.push(baru); gambar();
-    } }, '+ Tambah ' + (sederhana ? '' : 'item') + (fProg && tab !== 'semua' ? ' ' + (tab === 'kedua' ? 'untuk kedua program' : namaProgram(tab)) : '')));
+    } }, '+ Tambah ' + (sederhana ? '' : benda) + (fProg && tab !== 'semua' ? ' ' + (tab === 'kedua' ? 'untuk kedua program' : namaProgram(tab)) : '')));
     // Salin nama & ikon dari program lain (tanpa foto) agar cepat mengisi daftar program ini
     // Daftar yang itemnya milik satu orang (mis. testimoni) tidak disalin/dipisah, cukup ubah isian Program
     const bolehSalin = fProg && fProg.salin !== false;
@@ -456,13 +461,16 @@ function daftarMedan(f, obj, kunci) {
     } }, '📋 Salin daftar dari ' + namaProgram(lain) + ' (tanpa foto)'));
     // Item "Kedua program" dipakai bersama; bisa dipisah agar tiap program punya item & foto sendiri
     const bersama = fProg ? arr.filter(it => kodeItem(it) === 'kedua') : [];
-    if (fProg && !bolehSalin && bersama.length && tab !== 'semua')
+    if (progSaya && bersama.length && tab === 'kedua')
+      box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' ' + benda + ' ini tampil di kedua program, jadi hanya bisa diubah admin utama. '
+        + 'Untuk ' + namaProgram(progSaya) + ', buka tombol "' + namaProgram(progSaya) + '" lalu klik "+ Tambah ' + benda + '".'));
+    if (fProg && !bolehSalin && !progSaya && bersama.length && tab !== 'semua')
       box.append(h('p', { class: 'ket catatan-bersama' }, tab === 'kedua'
         ? bersama.length + ' item tampil di kedua program. Untuk memindahkan ke satu program, buka itemnya lalu ubah isian Program.'
         : bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab) + '. Untuk memindahkannya, buka tombol "Kedua program" lalu ubah isian Program pada itemnya.'));
-    if (bolehSalin && progSaya && bersama.length && tab === progSaya)
-      box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab)
-        + ' dan dipakai bersama program lain. Agar programnya punya item dan foto sendiri, klik "+ Tambah item" di sini.'));
+    if (progSaya && bersama.length && tab === progSaya)
+      box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' ' + benda + ' "Kedua program" juga tampil di halaman ' + namaProgram(tab)
+        + ' (lihat tombol "Kedua program"; hanya bisa diubah admin utama). Untuk menambah ' + benda + ' khusus ' + namaProgram(tab) + ', klik "+ Tambah ' + benda + '" di sini.'));
     if (bolehSalin && !progSaya && bersama.length && (tab === 'takhassus' || tab === 'tahfizh'))
       box.append(h('p', { class: 'ket catatan-bersama' }, bersama.length + ' item "Kedua program" juga tampil di halaman ' + namaProgram(tab)
         + '. Agar tiap program punya item dan foto sendiri, buka tombol "Kedua program" lalu klik "Pisahkan per program".'));
@@ -510,13 +518,31 @@ async function unggah(file, folder) {
 function medanBerkas(f, ambil, set, kunci) {
   const gambar = f.type === 'image';
   const prev = h('div', { class: 'pratinjau' });
-  const url = h('input', { type: 'text', value: ambil() || '', placeholder: gambar ? 'Belum ada foto' : 'Belum ada file' });
+  // Kotak alamat hanya terisi otomatis setelah unggah (agar tidak tertimpa ketikan keterangan).
+  // Link foto/file dari tempat lain bisa ditempel lewat tombol "Tempel link".
+  const url = h('input', { type: 'text', value: ambil() || '', readonly: true, class: 'alamat-berkas',
+    placeholder: gambar ? 'Belum ada foto. Klik "Unggah foto".' : 'Belum ada file. Klik "Unggah file".',
+    title: 'Alamat ' + (gambar ? 'foto' : 'file') + ' terisi otomatis setelah unggah' });
+  const salahUrl = h('div', { class: 'ket galat-isian', hidden: true });
+  const sahUrl = (v) => !v || /^(https?:\/\/\S+|\/\S*|assets\/\S+)$/i.test(v);
+  const tempel = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', title: 'Tempel link ' + (gambar ? 'foto' : 'file') + ' dari tempat lain', onclick: () => {
+    url.readOnly = false; url.placeholder = 'Tempel link ' + (gambar ? 'foto' : 'file') + ' (https://…)'; url.select(); url.focus(); } }, '🔗 Tempel link');
   const tampil = () => {
     const v = ambil();
     if (!gambar) { prev.replaceChildren(v ? h('a', { href: absolut(v), target: '_blank' }, '📄 Buka') : 'Tidak ada'); return; }
     prev.replaceChildren(v ? h('img', { src: absolut(v), alt: '' }) : 'Tidak ada foto');
   };
-  url.addEventListener('change', () => { set(url.value.trim()); tampil(); });
+  url.addEventListener('change', () => {
+    const v = url.value.trim();
+    if (!sahUrl(v)) {
+      salahUrl.hidden = false;
+      salahUrl.textContent = 'Kotak ini khusus alamat ' + (gambar ? 'foto' : 'file') + ' (https://…), bukan keterangan. "' + v.slice(0, 40) + '" tidak disimpan. '
+        + 'Tulis keterangan di isian nama/keterangan, lalu unggah ' + (gambar ? 'fotonya' : 'filenya') + ' dengan tombol Unggah.';
+      url.value = ambil() || ''; return;
+    }
+    salahUrl.hidden = true; set(v); tampil();
+  });
+  url.addEventListener('blur', () => { if (!salahUrl.hidden || url.value.trim() === (ambil() || '')) url.readOnly = true; });
   const label = h('span', { class: 'btn btn-garis btn-kecil' }, gambar ? '📷 Unggah foto' : '📎 Unggah file');
   const input = h('input', { type: 'file', accept: gambar ? 'image/*' : '' });
   input.addEventListener('change', async () => {
@@ -528,7 +554,7 @@ function medanBerkas(f, ambil, set, kunci) {
       if (gambar && !/^image\/(jpeg|png|webp|gif)$/.test(siap.type)) throw new Error('mime type not supported');
       if (siap.size > 20 * 1024 * 1024) throw new Error('exceeded the maximum allowed size');
       const u = await unggah(siap, kunci || 'umum');
-      set(u); url.value = u; tampil(); tandaiKotor();
+      set(u); url.value = u; url.readOnly = true; salahUrl.hidden = true; tampil(); tandaiKotor();
       toast((gambar ? 'Foto' : 'File') + ' terunggah. Klik tombol Simpan agar tersimpan.');
     } catch (e) { toast('Gagal mengunggah: ' + pesanGalat(e), true); }
     label.textContent = gambar ? '📷 Unggah foto' : '📎 Unggah file'; input.value = '';
@@ -536,8 +562,8 @@ function medanBerkas(f, ambil, set, kunci) {
   tampil();
   return h('div', { class: 'gambar-medan' }, prev, h('div', { class: 'kontrol' },
     h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('span', { class: 'unggah' }, label, input),
-      h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { set(''); url.value = ''; tampil(); } }, 'Kosongkan')),
-    url));
+      tempel, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { set(''); url.value = ''; salahUrl.hidden = true; tampil(); tandaiKotor(); } }, 'Kosongkan')),
+    url, salahUrl));
 }
 // Isian lokasi Google Maps: tempel link/kode sematan/koordinat/alamat, langsung ada pratinjau
 function medanPeta(ambil, set) {
@@ -1154,6 +1180,10 @@ const milikProgramLain = (kunci, it) => {
   if (typeof it.program === 'string') return kodeProgram(it.program) === lain;
   return kunci === 'program_pendidikan' && typeof it.nama === 'string' && kodeProgram(it.nama) === lain;
 };
+// Item "Kedua program" (isian Program kosong/"Kedua program"/belum ada) di daftar yang punya isian Program
+// dipakai kedua program: akun berprogram hanya bisa melihatnya (dijaga juga di database)
+const itemBersamaTerkunci = (it) => !!programLainSaya() && !!it && typeof it === 'object'
+  && (it.program == null || typeof it.program === 'string') && !['takhassus', 'tahfizh'].includes(kodeProgram(it.program));
 function ingatUrutan(baris, asal) { try { sessionStorage.setItem('urutan-ppdb', JSON.stringify(baris.map(x => x.id))); sessionStorage.setItem('asal-ppdb', asal); } catch (e) { /* abaikan */ } }
 function tabPpdb(aktif) {
   return h('nav', { class: 'tab-ppdb' },
