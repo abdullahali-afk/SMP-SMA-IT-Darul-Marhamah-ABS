@@ -132,8 +132,15 @@
     {
       "foto": "",
       "ikon": "🔬",
-      "nama": "Publik Speaking",
+      "nama": "KIR / Sains",
       "program": ""
+    },
+    {
+      "foto": "",
+      "ikon": "🎤",
+      "nama": "Publik Speaking",
+      "program": "Program Tahfizh",
+      "keterangan": ""
     }
   ]
 }
