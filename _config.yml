@@ -1,9 +1,9 @@
 # Pengaturan website (Jekyll, dibangun otomatis oleh GitHub Pages)
 title: "SMP & SMA Islam Terpadu Darul Marhamah Al-Qur'an Boarding School"
 lang: id
-url: "https://abdullahali-afk.github.io"
-# Jika nanti memakai domain sendiri (misal darulmarhamah.sch.id), ubah baseurl menjadi ""
-baseurl: "/SMP-SMA-IT-Darul-Marhamah-ABS"
+url: "https://darulmarhamahabs.my.id"
+# Domain sendiri (file CNAME). Alamat lama https://abdullahali-afk.github.io/SMP-SMA-IT-Darul-Marhamah-ABS/ otomatis diarahkan ke sini.
+baseurl: ""
 timezone: Asia/Makassar
 permalink: /berita/:year/:month/:title.html
 markdown: kramdown
