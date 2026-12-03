@@ -3,47 +3,65 @@
     {
       "foto": "",
       "nama": "Muhammad Taufan Djafri, Lc., M.H.I.",
-      "jabatan": "Ketua Yayasan"
+      "jabatan": "Ketua Yayasan",
+      "jenjang": "",
+      "tingkat": ""
     },
     {
       "foto": "",
-      "nama": "Abdullah, S.H., M.H.",
-      "jabatan": "Kepala SMA"
+      "nama": "Arlifia Risky Adinda, S.H., M.Psi.",
+      "jabatan": "Kepala SMA",
+      "jenjang": "SMA",
+      "tingkat": "Kepala Sekolah"
     },
     {
       "foto": "",
-      "nama": "Nur Wahdania",
-      "jabatan": "Kepala SMP"
+      "nama": "Nur Wahdaniyah, S.S., M.Hum.",
+      "jabatan": "Kepala SMP",
+      "jenjang": "SMP",
+      "tingkat": "Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Damaianti",
-      "jabatan": "Wakil Kepala SMP Bidang Kurikulum"
+      "jabatan": "Wakil Kepala SMP Bidang Kurikulum",
+      "jenjang": "SMP",
+      "tingkat": "Wakil Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Ummul Khair",
-      "jabatan": "Wakil Kepala SMP Bidang Kesantrian"
+      "jabatan": "Wakil Kepala SMP Bidang Kesantrian",
+      "jenjang": "SMP",
+      "tingkat": "Wakil Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Arni, S.Si",
-      "jabatan": "Wakil Kepala SMA Bidang Kurikulum"
+      "jabatan": "Wakil Kepala SMA Bidang Kurikulum",
+      "jenjang": "SMA",
+      "tingkat": "Wakil Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Sarah Suleman, S.H.",
-      "jabatan": "Wakil Kepala SMA Bidang Kesantrian"
+      "jabatan": "Wakil Kepala SMA Bidang Kesantrian",
+      "jenjang": "SMA",
+      "tingkat": "Wakil Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Ummul Khair",
-      "jabatan": "Wakil Kepala SMP Bidang Umum"
+      "jabatan": "Wakil Kepala SMP Bidang Umum",
+      "jenjang": "SMP",
+      "tingkat": "Wakil Kepala Sekolah"
     },
     {
       "foto": "",
       "nama": "Rahmawati Abdul Aziz",
-      "jabatan": "Wakil Kepala SMA Bidang Umum"
+      "jabatan": "Wakil Kepala SMA Bidang Umum",
+      "jenjang": "SMA",
+      "tingkat": "Wakil Kepala Sekolah"
     }
   ]
 }
