@@ -1,12 +1,12 @@
 # Website SMP & SMA Islam Terpadu Darul Marhamah Al-Qur'an Boarding School
 
-Alamat website: https://abdullahali-afk.github.io/SMP-SMA-IT-Darul-Marhamah-ABS/
+Alamat website: https://darulmarhamahabs.my.id/ (alamat lama https://abdullahali-afk.github.io/SMP-SMA-IT-Darul-Marhamah-ABS/ otomatis diarahkan ke domain ini)
 
 Website ini gratis di GitHub Pages dan dibangun otomatis (Jekyll) setiap kali ada perubahan.
 
 ## Panel admin (tanpa coding)
 
-Alamat panel: **https://abdullahali-afk.github.io/SMP-SMA-IT-Darul-Marhamah-ABS/admin/**
+Alamat panel: **https://darulmarhamahabs.my.id/admin/**
 
 Panel memakai database Supabase (gratis). Setiap akun punya **peran** (Admin, Guru, Pegawai, atau peran buatan sendiri), dan setiap peran hanya bisa membuka bagian yang dicentang admin.
 
@@ -46,14 +46,16 @@ Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/si
 | `_posts/` | Berita (dibuat otomatis dari panel) |
 | `_layouts/`, `_includes/`, `*.html`, `assets/style.css` | Tampilan |
 
-## Memasang domain sendiri (.com / .sch.id) nanti
-1. Beli domain (misalnya di Niagahoster, Rumahweb, Cloudflare). Domain `.sch.id` bisa didaftarkan untuk sekolah resmi.
-2. Di pengelola DNS domain, buat record:
-   - `A` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+## Domain sendiri: darulmarhamahabs.my.id
+Domain dibeli di Rumahweb (2026-12-03); website tetap di GitHub Pages.
+1. DNS di Rumahweb (Member Area → Domain → DNS Management):
+   - 4 record `A` untuk `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
    - `CNAME` `www` → `abdullahali-afk.github.io`
-3. Di GitHub: **Settings → Pages → Custom domain**, isi nama domain, lalu centang **Enforce HTTPS**.
-4. Di `_config.yml`, ubah `baseurl` menjadi `""` dan `url` menjadi alamat domain baru.
-5. Di Supabase → Authentication → URL Configuration, ganti alamat panel admin dengan domain baru.
+2. File `CNAME` di repo berisi `darulmarhamahabs.my.id` (memasang custom domain GitHub Pages). Setelah sertifikat terbit, centang **Enforce HTTPS** di GitHub → Settings → Pages.
+3. `_config.yml`: `url: "https://darulmarhamahabs.my.id"`, `baseurl: ""`. Semua tautan memakai `relative_url`, jadi tidak ada alamat lain yang perlu diubah.
+4. Supabase → Authentication → URL Configuration: **Site URL** `https://darulmarhamahabs.my.id`, dan **Redirect URLs** tambahkan `https://darulmarhamahabs.my.id/**` (alamat lama boleh tetap ada).
+5. Aplikasi Android (`android-app/capacitor.config.json`) membuka `https://darulmarhamahabs.my.id/aplikasi/`. APK lama membuka alamat lama yang dialihkan ke domain ini, sehingga bisa terbuka di browser; pasang APK terbaru.
+6. Sesi login tersimpan per alamat, jadi setelah pindah domain semua pengguna perlu masuk sekali lagi.
 
 ### Peta lokasi sekolah (Google Maps)
 Panel Admin → **Data Sekolah & Kontak** → isian **Lokasi Google Maps** di bagian Data SMA dan Data SMP. Buka Google Maps, cari sekolahnya, klik **Bagikan → Salin link**, lalu tempel. Boleh juga kode **Sematkan peta**, koordinat (`-5.13, 119.49`), atau alamat. Link pendek `maps.app.goo.gl` dibuka otomatis saat penerbitan (`admin/peta.js` + `scripts/sinkron.mjs`). Jika dikosongkan, peta memakai alamat sekolah.
