@@ -12,9 +12,7 @@ layout: default
     {% if page.gambar and page.gambar != "" %}<img src="{{ page.gambar | relative_url }}" alt="{{ page.title | escape }}" class="sampul">{% endif %}
     {%- assign perbaiki = 'src="' | append: site.baseurl | append: '/assets/' -%}
     {{ content | replace: 'src="/assets/', perbaiki }}
-    <div class="bagikan">Bagikan:
-      <a href="https://wa.me/?text={{ page.title | append: ' ' | append: page.url | absolute_url | uri_escape }}" target="_blank" rel="noopener">WhatsApp</a>
-      <a href="https://www.facebook.com/sharer/sharer.php?u={{ page.url | absolute_url | uri_escape }}" target="_blank" rel="noopener">Facebook</a></div>
+    {% include bagikan.html %}
   </article>
   <aside class="sisi">
     <div class="widget"><h3>Cari</h3><form action="{{ '/cari.html' | relative_url }}" class="kotak-cari kecil"><input name="q" type="search" placeholder="Kata kunci..."><button class="btn btn-hijau">Cari</button></form></div>

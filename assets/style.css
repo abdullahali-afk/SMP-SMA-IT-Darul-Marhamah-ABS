@@ -488,3 +488,5 @@ footer .sosmed a{display:grid;place-items:center;color:#fff}
 .artikel .penulis-artikel{margin-top:22px;padding:12px 16px;background:var(--latar);border-left:4px solid var(--emas);border-radius:6px;color:var(--teks);font-size:.95rem}
 .widget .lanjut{display:inline-block;margin-top:10px;color:var(--emas);font-weight:600;font-size:.88rem;text-decoration:none}
 .kosong-artikel{text-align:center;color:var(--abu);padding:40px 0}
+.bagikan button{background:var(--hijau-muda);color:var(--hijau-tua);border:0;padding:4px 12px;border-radius:6px;font:inherit;font-weight:500;cursor:pointer}
+.bagikan button[hidden]{display:none}

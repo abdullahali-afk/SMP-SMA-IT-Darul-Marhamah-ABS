@@ -9,6 +9,12 @@
 <meta property="og:title" content="{{ page.title | default: s.nama_lengkap | escape }}">
 <meta property="og:description" content="{{ page.description | default: page.ringkasan | default: s.deskripsi | strip_html | escape }}">
 <meta property="og:image" content="{{ page.gambar | default: '/assets/logo-512.png' | absolute_url }}">
+{%- assign url_kanonik = page.url | replace: '/index.html', '/' | absolute_url %}
+<link rel="canonical" href="{{ url_kanonik }}">
+<meta property="og:url" content="{{ url_kanonik }}">
+<meta property="og:type" content="{% if page.layout == 'post' or page.layout == 'artikel' %}article{% else %}website{% endif %}">
+<meta property="og:site_name" content="{{ s.nama_lengkap | escape }}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#076d45">
 <link rel="manifest" href="{{ '/manifest.webmanifest' | relative_url }}">
 <link rel="icon" href="{{ '/assets/favicon.png' | relative_url }}" type="image/png">

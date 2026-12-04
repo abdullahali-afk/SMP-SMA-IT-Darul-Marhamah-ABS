@@ -45,3 +45,9 @@ document.addEventListener('click',e=>{if(!w.contains(e.target)){d.hidden=true;b.
 /* Video testimoni: diputar langsung di halaman saat diklik */
 document.querySelectorAll('.video-fasad').forEach(b=>b.addEventListener('click',()=>{const f=document.createElement('iframe');const s=b.dataset.embed;
 f.src=s+(s.includes('?')?'&':'?')+'autoplay=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=b.getAttribute('aria-label')||'Video';b.replaceWith(f);}));
+/* Bagikan berita/artikel: salin link & menu bagikan bawaan HP */
+document.querySelectorAll('.salin-link').forEach(b=>b.addEventListener('click',async()=>{const u=b.dataset.url,t=b.textContent;
+try{await navigator.clipboard.writeText(u);}catch(e){const x=document.createElement('textarea');x.value=u;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e2){}x.remove();}
+b.textContent='✓ Link tersalin';setTimeout(()=>{b.textContent=t;},2000);}));
+document.querySelectorAll('.bagikan-lain').forEach(b=>{if(!navigator.share)return;b.hidden=false;
+b.addEventListener('click',()=>{navigator.share({title:b.dataset.judul,url:b.dataset.url}).catch(()=>{});});});

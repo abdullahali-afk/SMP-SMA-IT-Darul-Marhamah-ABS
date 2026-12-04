@@ -1,0 +1,8 @@
+{%- comment -%}Tombol bagikan berita/artikel. Teks WhatsApp = judul, baris baru, lalu alamat lengkap (dikodekan utuh agar link tidak terpotong).{%- endcomment -%}
+{%- assign bg_url = page.url | absolute_url -%}
+<div class="bagikan">Bagikan:
+  <a href="https://wa.me/?text={{ page.title | url_encode | replace: '+', '%20' }}%0A%0A{{ bg_url | url_encode }}" target="_blank" rel="noopener">WhatsApp</a>
+  <a href="https://www.facebook.com/sharer/sharer.php?u={{ bg_url | url_encode }}" target="_blank" rel="noopener">Facebook</a>
+  <button type="button" class="salin-link" data-url="{{ bg_url }}">🔗 Salin link</button>
+  <button type="button" class="bagikan-lain" data-url="{{ bg_url }}" data-judul="{{ page.title | escape }}" hidden>Lainnya…</button>
+</div>
