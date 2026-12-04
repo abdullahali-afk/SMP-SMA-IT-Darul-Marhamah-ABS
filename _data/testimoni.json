@@ -5,6 +5,7 @@
       "foto": "",
       "nama": "Ummu Fulanah",
       "video": "https://www.youtube.com/watch?v=FVZYI6cJBuU",
+      "program": "",
       "kategori": "Orang Tua",
       "keterangan": "Wali santriwati kelas VII",
       "video_embed": "https://www.youtube-nocookie.com/embed/FVZYI6cJBuU?rel=0&playsinline=1",
@@ -14,18 +15,11 @@
       "video_gambar": "https://i.ytimg.com/vi/FVZYI6cJBuU/hqdefault.jpg"
     },
     {
-      "isi": "Kami senang karena pelajaran umum dan agama sama-sama diperhatikan. Putri kami jadi lebih mandiri dan sopan. [Contoh testimoni]",
-      "foto": "",
-      "nama": "[Nama Orang Tua]",
-      "video": "",
-      "kategori": "Orang Tua",
-      "keterangan": "Wali santriwati kelas XI"
-    },
-    {
       "isi": "Bekal hafalan dan bahasa Arab dari sekolah sangat membantu saya ketika melanjutkan kuliah.",
       "foto": "",
       "nama": "Khaulah Ansyar",
       "video": "https://www.instagram.com/reel/DQvjyquj1T3/",
+      "program": "",
       "kategori": "Alumni",
       "keterangan": "Alumni angkatan 11",
       "video_embed": "https://www.instagram.com/reel/DQvjyquj1T3/embed/",
@@ -38,6 +32,7 @@
       "foto": "",
       "nama": "",
       "video": "",
+      "program": "",
       "kategori": "",
       "keterangan": ""
     }
