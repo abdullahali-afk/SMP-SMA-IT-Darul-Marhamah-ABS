@@ -518,7 +518,7 @@ async function unggah(file, folder) {
 
 function medanBerkas(f, ambil, set, kunci) {
   const gambar = f.type === 'image';
-  const prev = h('div', { class: 'pratinjau' });
+  const prev = h('div', { class: 'pratinjau' + (f.utuh ? ' utuh' : '') });
   // Kotak alamat hanya terisi otomatis setelah unggah (agar tidak tertimpa ketikan keterangan).
   // Link foto/file dari tempat lain bisa ditempel lewat tombol "Tempel link".
   const url = h('input', { type: 'text', value: ambil() || '', readonly: true, class: 'alamat-berkas',
@@ -551,7 +551,7 @@ function medanBerkas(f, ambil, set, kunci) {
     if (file.size > (gambar ? 40 : 20) * 1024 * 1024) { input.value = ''; return toast(`Ukuran file maksimal ${gambar ? 40 : 20} MB.`, true); }
     label.textContent = 'Mengunggah…';
     try {
-      const siap = gambar ? await kecilkan(file) : file;
+      const siap = gambar ? await kecilkan(file, 1600, { png: f.transparan, rapikan: f.rapikan }) : file;
       if (gambar && !/^image\/(jpeg|png|webp|gif)$/.test(siap.type)) throw new Error('mime type not supported');
       if (siap.size > 20 * 1024 * 1024) throw new Error('exceeded the maximum allowed size');
       const u = await unggah(siap, kunci || 'umum');
@@ -619,18 +619,36 @@ function absolut(v) { return /^https?:/i.test(v) ? v : SITUS + String(v).replace
 
 /* Perkecil foto besar sebelum diunggah (hemat kuota & cepat dibuka) */
 // Foto dengan format lain (mis. HEIC dari iPhone) diubah ke JPG bila browser bisa membukanya.
-function kecilkan(file, maks = 1600) {
+// Mengecilkan foto sebelum diunggah (JPEG, latar putih).
+// opsi.png: simpan sebagai PNG agar latar transparan tetap transparan (logo).
+// opsi.rapikan: potong pinggiran kosong (transparan/putih) di sekeliling gambar (gambar kepala website).
+function kecilkan(file, maks = 1600, opsi = {}) {
   return new Promise((res) => {
     if (file.type === 'image/gif') return res(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(img.src);
       const s = Math.min(1, maks / Math.max(img.width, img.height));
-      if (s === 1 && file.size < 900 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      const png = !!opsi.png && /^image\/(png|webp)$/.test(file.type);
+      if (!opsi.rapikan && s === 1 && file.size < 900 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
+      let c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      let g = c.getContext('2d');
+      if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
       g.drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => res(b ? new File([b], (file.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.85);
+      if (opsi.rapikan) {
+        const { data: d } = g.getImageData(0, 0, c.width, c.height), W = c.width, H = c.height;
+        const isi = (x, y) => { const i = (y * W + x) * 4; return d[i + 3] > 16 && !(d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245); };
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isi(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 >= x0 && y1 >= y0 && (x1 - x0 + 1 < W - 4 || y1 - y0 + 1 < H - 4)) {
+          const p = 4; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
+          const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1;
+          c2.getContext('2d').drawImage(c, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+          c = c2;
+        }
+      }
+      const jenis = png ? 'image/png' : 'image/jpeg';
+      c.toBlob(b => res(b ? new File([b], (file.name || 'foto').replace(/\.\w+$/, '') + (png ? '.png' : '.jpg'), { type: jenis }) : file), jenis, 0.88);
     };
     img.onerror = () => res(file);
     img.src = URL.createObjectURL(file);

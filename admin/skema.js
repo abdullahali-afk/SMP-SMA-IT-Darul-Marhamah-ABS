@@ -50,6 +50,41 @@ window.SKEMA = [
   ]
  },
  {
+  "kunci": "identitas",
+  "label": "Logo & Nama Sekolah",
+  "ikon": "🎨",
+  "fields": [
+   {
+    "name": "gambar_header",
+    "label": "Gambar kiri atas (logo + nama dalam satu gambar)",
+    "type": "image",
+    "utuh": true,
+    "rapikan": true,
+    "transparan": true,
+    "description": "Jika diisi, gambar ini tampil di kiri atas website menggantikan logo dan tulisan nama di bawah. Pinggiran kosong di sekeliling gambar dipotong otomatis saat diunggah. Klik Kosongkan untuk kembali memakai logo + tulisan."
+   },
+   {
+    "name": "logo",
+    "label": "Logo",
+    "type": "image",
+    "utuh": true,
+    "transparan": true,
+    "description": "Dipakai di kiri atas (bila gambar di atas kosong) dan di bagian bawah website. Paling bagus logo berbentuk bulat/persegi dengan latar transparan (PNG)."
+   },
+   {
+    "name": "nama",
+    "label": "Nama sekolah (tulisan besar di samping logo)",
+    "type": "string",
+    "description": "Juga dipakai sebagai keterangan gambar untuk pembaca layar."
+   },
+   {
+    "name": "keterangan",
+    "label": "Keterangan (tulisan kecil di bawah nama)",
+    "type": "string"
+   }
+  ]
+ },
+ {
   "kunci": "beranda",
   "label": "Halaman Depan (Beranda)",
   "ikon": "🏠",

@@ -47,6 +47,12 @@ Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/si
 | `_artikel/` | Artikel (dibuat otomatis dari panel; halaman daftar `artikel.html`, tampilan `_layouts/artikel.html`) |
 | `_layouts/`, `_includes/`, `*.html`, `assets/style.css` | Tampilan |
 
+### Logo & nama di kiri atas (sejak 5 Des 2026)
+- Panel Admin → **Logo & Nama Sekolah** (kunci `identitas`, `_data/identitas.json`; hanya admin, bisa dibuka untuk peran lain di **Peran & Hak Akses**).
+- **Gambar kiri atas**: satu file berisi logo + nama. Jika diisi, gambar ini menggantikan logo + tulisan. Saat diunggah, pinggiran kosong (putih/transparan) dipotong otomatis dan PNG transparan tetap transparan. Gambar awal: `assets/header-darul-marhamah.png`.
+- **Logo**, **Nama sekolah**, **Keterangan**: dipakai bila gambar kiri atas dikosongkan; logo juga tampil di bagian bawah website.
+- Sebelum bagian ini disimpan dari panel, isinya diambil dari `_data/identitas.json` di repo. Setelah disimpan, file itu ditimpa dari database.
+
 ### Artikel (sejak 4 Des 2026)
 - Aktifkan sekali: jalankan `supabase/artikel.sql` di Supabase → SQL Editor (sudah termasuk di `setup.sql`). File ini membuat tabel `artikel`, memberi akses **Artikel** ke semua peran yang sudah boleh menulis Berita (Guru, Pegawai, Tim Media), dan menyisipkan menu **Artikel** tepat setelah **Berita**. Aman dijalankan ulang.
 - Menulis: Panel Admin → **Artikel** → **+ Tulis artikel baru**. Isinya judul, tanggal, kategori, nama penulis, foto utama, ringkasan, dan isi. Tombol **📷 Foto** di editor menyisipkan foto di dalam tulisan (disimpan di folder `artikel/` pada Storage). Hilangkan centang **Terbitkan** untuk menyimpan sebagai draf.

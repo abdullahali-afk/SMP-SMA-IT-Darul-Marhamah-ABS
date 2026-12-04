@@ -1,4 +1,11 @@
 {%- assign s = site.data.sekolah -%}
+{%- assign idt = site.data.identitas -%}
+{%- comment -%}Hanya alamat gambar yang sah (https://…, /…, assets/…) yang dipakai{%- endcomment -%}
+{%- assign idt_banner = "" -%}{%- assign idt_logo = "/assets/logo.png" -%}
+{%- assign idt_x = idt.gambar_header | strip -%}{%- assign idt_4 = idt_x | slice: 0, 4 | downcase -%}{%- assign idt_1 = idt_x | slice: 0, 1 -%}
+{%- if idt_4 == "http" and idt_x contains "://" -%}{%- assign idt_banner = idt_x -%}{%- endif -%}{%- if idt_1 == "/" or idt_4 == "asse" -%}{%- assign idt_banner = idt_x -%}{%- endif -%}
+{%- assign idt_x = idt.logo | strip -%}{%- assign idt_4 = idt_x | slice: 0, 4 | downcase -%}{%- assign idt_1 = idt_x | slice: 0, 1 -%}
+{%- if idt_4 == "http" and idt_x contains "://" -%}{%- assign idt_logo = idt_x -%}{%- endif -%}{%- if idt_1 == "/" or idt_4 == "asse" -%}{%- assign idt_logo = idt_x -%}{%- endif -%}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -35,7 +42,13 @@
   <span class="tb-sosmed">{% include sosmed.html %}</span>
 </div></div>
 <header class="kepala-situs"><div class="wadah nav">
-  <a href="{{ '/' | relative_url }}" class="logo"><img src="{{ '/assets/logo.png' | relative_url }}" alt="Logo {{ s.nama_singkat }}" width="64" height="64"><span><b>Darul Marhamah</b><small>SMP & SMA Islam Terpadu · Al-Qur'an Boarding School</small></span></a>
+  {%- comment -%}Logo & nama di kiri atas: Panel Admin → Logo & Nama Sekolah (_data/identitas.json){%- endcomment -%}
+  {%- assign idt_nama = idt.nama | default: "Darul Marhamah" -%}
+  {%- if idt_banner != "" %}
+  <a href="{{ '/' | relative_url }}" class="logo logo-gambar"><img src="{{ idt_banner | relative_url }}" alt="{{ idt_nama | escape }}{% if idt.keterangan and idt.keterangan != "" %} · {{ idt.keterangan | escape }}{% endif %}"></a>
+  {%- else %}
+  <a href="{{ '/' | relative_url }}" class="logo"><img src="{{ idt_logo | relative_url }}" alt="Logo {{ s.nama_singkat | escape }}" width="64" height="64"><span><b>{{ idt_nama }}</b>{% if idt.keterangan != "" %}<small>{{ idt.keterangan | default: "SMP & SMA Islam Terpadu · Al-Qur'an Boarding School" }}</small>{% endif %}</span></a>
+  {%- endif %}
   <div class="aksi-kepala">
     <form action="{{ '/cari.html' | relative_url }}" class="cari-kepala" role="search"><input name="q" type="search" placeholder="Cari..." aria-label="Cari"><button aria-label="Cari">🔍</button></form>
     <a href="{{ '/pendaftaran/#daftar' | relative_url }}" class="btn btn-emas btn-kecil">Daftar Sekarang</a>
@@ -50,7 +63,7 @@
 {{ content }}
 </main>
 <footer><div class="wadah grid kaki">
-  <div><img src="{{ '/assets/logo.png' | relative_url }}" alt="" width="96" height="96" style="margin-bottom:12px">
+  <div><img src="{{ idt_logo | relative_url }}" alt="" width="96" height="96" class="logo-kaki">
     <p><b style="color:#fff">{{ s.nama_lengkap }}</b></p>
     <p style="margin-top:6px"><i>"{{ s.slogan }}"</i></p>
     <div class="sosmed" style="margin-top:14px">{% include sosmed.html %}</div></div>
