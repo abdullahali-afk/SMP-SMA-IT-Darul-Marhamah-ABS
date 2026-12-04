@@ -45,9 +45,24 @@ document.addEventListener('click',e=>{if(!w.contains(e.target)){d.hidden=true;b.
 /* Video testimoni: diputar langsung di halaman saat diklik */
 document.querySelectorAll('.video-fasad').forEach(b=>b.addEventListener('click',()=>{const f=document.createElement('iframe');const s=b.dataset.embed;
 f.src=s+(s.includes('?')?'&':'?')+'autoplay=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=b.getAttribute('aria-label')||'Video';b.replaceWith(f);}));
-/* Bagikan berita/artikel: salin link & menu bagikan bawaan HP */
+/* Berita/artikel: jumlah dibaca & dibagikan (supabase/statistik.sql), salin link, menu bagikan bawaan HP.
+   Satu perangkat dihitung sekali sehari sebagai pembaca, agar refresh berulang tidak menambah angka. */
+const statTulisan=(()=>{const st=document.querySelector('.statistik-tulisan');if(!st||!st.dataset.id)return null;
+const jenis=st.dataset.jenis,id=st.dataset.id;let cfg=null;
+const konfig=()=>cfg||(cfg=fetch(st.dataset.konfig).then(r=>r.json()).then(c=>c.url&&c.anonKey?{url:c.url.replace(/\/+$/,''),kunci:c.anonKey}:Promise.reject(new Error('konfig'))));
+const simpanan=(k,v)=>{try{if(v===undefined)return Number(localStorage.getItem(k)||0);localStorage.setItem(k,String(v));}catch(e){return 0;}};
+const tampil=d=>{if(!d||d.dibaca==null)return d;const f=n=>Number(n||0).toLocaleString('id-ID');
+st.querySelector('.stat-baca b').textContent=f(d.dibaca);st.querySelector('.stat-bagi b').textContent=f(d.dibagikan);st.hidden=false;return d;};
+const ambil=()=>konfig().then(c=>fetch(c.url+'/rest/v1/statistik_tulisan?select=dibaca,dibagikan&jenis=eq.'+encodeURIComponent(jenis)+'&id=eq.'+encodeURIComponent(id),{headers:{apikey:c.kunci}}))
+.then(r=>r.ok?r.json():null).then(a=>a?(a[0]||{dibaca:0,dibagikan:0}):null);
+const catat=aksi=>konfig().then(c=>fetch(c.url+'/rest/v1/rpc/catat_tulisan',{method:'POST',keepalive:true,headers:{apikey:c.kunci,'Content-Type':'application/json'},body:JSON.stringify({p_jenis:jenis,p_id:id,p_aksi:aksi})}))
+.then(r=>r.ok?r.json():null);
+const kBaca='dm-dibaca-'+id,kBagi='dm-dibagikan-'+id,HARI=864e5;
+(Date.now()-simpanan(kBaca)<HARI?ambil():catat('baca').then(d=>{if(d){simpanan(kBaca,Date.now());return d;}return ambil();})).then(tampil).catch(()=>{});
+return{bagikan(){if(Date.now()-simpanan(kBagi)<30000)return;simpanan(kBagi,Date.now());catat('bagikan').then(tampil).catch(()=>{});}};})();
+document.querySelectorAll('.bagikan a').forEach(a=>a.addEventListener('click',()=>{if(statTulisan)statTulisan.bagikan();}));
 document.querySelectorAll('.salin-link').forEach(b=>b.addEventListener('click',async()=>{const u=b.dataset.url,t=b.textContent;
 try{await navigator.clipboard.writeText(u);}catch(e){const x=document.createElement('textarea');x.value=u;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e2){}x.remove();}
-b.textContent='✓ Link tersalin';setTimeout(()=>{b.textContent=t;},2000);}));
+b.textContent='✓ Link tersalin';setTimeout(()=>{b.textContent=t;},2000);if(statTulisan)statTulisan.bagikan();}));
 document.querySelectorAll('.bagikan-lain').forEach(b=>{if(!navigator.share)return;b.hidden=false;
-b.addEventListener('click',()=>{navigator.share({title:b.dataset.judul,url:b.dataset.url}).catch(()=>{});});});
+b.addEventListener('click',()=>{navigator.share({title:b.dataset.judul,url:b.dataset.url}).then(()=>{if(statTulisan)statTulisan.bagikan();}).catch(()=>{});});});

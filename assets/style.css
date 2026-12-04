@@ -490,3 +490,9 @@ footer .sosmed a{display:grid;place-items:center;color:#fff}
 .kosong-artikel{text-align:center;color:var(--abu);padding:40px 0}
 .bagikan button{background:var(--hijau-muda);color:var(--hijau-tua);border:0;padding:4px 12px;border-radius:6px;font:inherit;font-weight:500;cursor:pointer}
 .bagikan button[hidden]{display:none}
+.statistik-tulisan{margin-top:30px;display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;color:var(--abu);font-size:.92rem}
+.statistik-tulisan[hidden]{display:none}
+.statistik-tulisan span{display:inline-flex;align-items:center;gap:6px}
+.statistik-tulisan svg{color:var(--hijau)}
+.statistik-tulisan b{color:var(--hijau-tua);font-size:1.02rem}
+.statistik-tulisan+.bagikan{margin-top:14px}

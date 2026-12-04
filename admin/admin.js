@@ -679,12 +679,18 @@ async function halamanTulisan(jenis) {
   kerangka(judul, 'Memuat…');
   const { data, error } = await sb.from(J.tabel).select('id, judul, tanggal, kategori, terbit').order('tanggal', { ascending: false });
   if (error) return kerangka(judul, null, tabelBelumAda(error) ? pesanTabelBelumAda(J) : h('div', { class: 'pesan galat' }, pesanGalat(error)));
+  // Jumlah dibaca & dibagikan (supabase/statistik.sql). Bila belum dipasang, kolomnya tidak ditampilkan.
+  const st = await sb.from('statistik_tulisan').select('id, dibaca, dibagikan').eq('jenis', J.tabel);
+  const stat = st.error ? null : Object.fromEntries((st.data || []).map(x => [x.id, x]));
+  const angka = (b, k) => Number((stat[b.id] || {})[k] || 0).toLocaleString('id-ID');
   const tbody = h('tbody');
   (data || []).forEach(b => tbody.append(h('tr', null,
     h('td', { style: 'white-space:nowrap' }, new Date(b.tanggal + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })),
     h('td', null, h('a', { href: '#/' + jenis + '/' + b.id }, b.judul)),
     h('td', null, b.kategori || ''),
     h('td', null, h('span', { class: 'status ' + (b.terbit ? 'ya' : 'tidak') }, b.terbit ? 'Terbit' : 'Draf')),
+    stat && h('td', { class: 'angka-stat' }, angka(b, 'dibaca')),
+    stat && h('td', { class: 'angka-stat' }, angka(b, 'dibagikan')),
     h('td', { style: 'white-space:nowrap' }, h('a', { class: 'btn btn-garis btn-kecil', href: '#/' + jenis + '/' + b.id }, 'Edit'), ' ',
       h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
         if (!confirm('Hapus ' + J.nama + ' "' + b.judul + '"? Tindakan ini tidak bisa dibatalkan.')) return;
@@ -694,7 +700,8 @@ async function halamanTulisan(jenis) {
       } }, 'Hapus')))));
   kerangka(judul, (data || []).length + ' ' + J.nama,
     h('p', { style: 'margin-bottom:14px' }, h('a', { class: 'btn btn-emas', href: '#/' + jenis + '/baru' }, '+ Tulis ' + J.nama + ' baru')),
-    (data || []).length ? h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Tanggal'), h('th', null, 'Judul'), h('th', null, 'Kategori'), h('th', null, 'Status'), h('th', null, ''))), tbody))
+    (data || []).length ? h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Tanggal'), h('th', null, 'Judul'), h('th', null, 'Kategori'), h('th', null, 'Status'),
+      stat && h('th', { title: 'Jumlah dibaca' }, '👁 Dibaca'), stat && h('th', { title: 'Jumlah dibagikan' }, '↗ Dibagikan'), h('th', null, ''))), tbody))
       : h('div', { class: 'pesan info' }, 'Belum ada ' + J.nama + '. Tekan "+ Tulis ' + J.nama + ' baru" untuk mulai menulis.'));
 }
 

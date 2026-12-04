@@ -1,4 +1,4 @@
-"""Membuat supabase/setup.sql = skema.sql + isi awal dari _data/*.yml dan _posts/ + ppdb-online.sql + tim-media.sql + artikel.sql.
+"""Membuat supabase/setup.sql = skema.sql + isi awal dari _data/*.yml dan _posts/ + ppdb-online.sql + tim-media.sql + artikel.sql + statistik.sql.
 Jalankan: python3 scripts/buat-sql-awal.py"""
 import json, os, re, glob, yaml, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,5 +27,6 @@ out.append(") as v(judul, slug, tanggal, kategori, gambar, ringkasan, isi)\nwher
 out.append("\n" + open(os.path.join(ROOT,"supabase/ppdb-online.sql")).read())
 out.append("\n" + open(os.path.join(ROOT,"supabase/tim-media.sql")).read())
 out.append("\n" + open(os.path.join(ROOT,"supabase/artikel.sql")).read())
+out.append("\n" + open(os.path.join(ROOT,"supabase/statistik.sql")).read())
 open(os.path.join(ROOT,"supabase/setup.sql"),"w").write("\n".join(out)+"\n")
 print("ok", len(out))

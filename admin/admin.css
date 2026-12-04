@@ -261,3 +261,4 @@ td.tengah,th.tengah{text-align:center}
 /* Item bersama yang hanya bisa dilihat akun berprogram */
 fieldset.badan-item.terkunci{border:0;margin:0;min-width:0;opacity:.75}
 .ket-kunci{font-size:.72rem;color:var(--abu);white-space:nowrap}
+.angka-stat{text-align:center;white-space:nowrap}
