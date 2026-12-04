@@ -1,10 +1,11 @@
 // Menyalin isi website dari database panel admin (Supabase) ke file website.
 //   konten  -> _data/<kunci>.json
 //   berita  -> _posts/<tanggal>-<slug>.html  (hanya yang diterbitkan)
+//   artikel -> _artikel/<slug>.html           (hanya yang diterbitkan)
 // Dijalankan otomatis oleh .github/workflows/sinkron.yml. Bisa juga manual:
 //   node scripts/sinkron.mjs
 // Hanya memakai kunci publik (publishable/anon), sama seperti panel admin.
-import { readFile, writeFile, readdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, readdir, unlink, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -243,6 +244,43 @@ try {
   for (const [nama, isi] of ingin) await tulis(`_posts/${nama}`, isi);
 } catch (e) {
   console.log('Berita tidak diambil (database belum disiapkan?):', e.message);
+}
+
+/* ---------- 3. Artikel (koleksi _artikel) ---------- */
+// Nama file = slug (tetap walau judul diubah), jadi alamat artikel tidak berubah.
+// Diurutkan dari yang paling lama dibuat agar artikel lama tidak berganti alamat saat ada judul kembar baru.
+const potong = (s, n) => s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s;
+try {
+  const rows = await ambil('artikel?select=id,judul,slug,tanggal,kategori,penulis_nama,gambar,ringkasan,isi&terbit=eq.true&order=dibuat.asc');
+  console.log(`Artikel: ${rows.length} terbit`);
+  const ingin = new Map();
+  for (const a of rows) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.tanggal || '')) continue;
+    const dasar = slugify(a.slug || a.judul).replace(/^berita$/, 'artikel');
+    let nama = `${dasar}.html`, n = 2;
+    while (ingin.has(nama)) nama = `${dasar}-${n++}.html`;
+    const isiHtml = amankanLiquid(bersihkanHtml(a.isi || ''));
+    const ringkas = teksPolos(a.ringkasan).trim() || potong(teksPolos(isiHtml).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(), 220);
+    ingin.set(nama, [
+      '---',
+      `title: ${yamlStr(teksPolos(a.judul))}`,
+      `date: ${a.tanggal}`,
+      `kategori: ${yamlStr(teksPolos(a.kategori) || 'Artikel')}`,
+      `penulis: ${yamlStr(teksPolos(a.penulis_nama).trim())}`,
+      `gambar: ${yamlStr(urlBahaya(a.gambar || '') ? '' : a.gambar)}`,
+      `ringkasan: ${yamlStr(ringkas)}`,
+      `id_artikel: ${yamlStr(a.id)}`,
+      '---',
+      isiHtml,
+      ''].join('\n'));
+  }
+  await mkdir(path.join(ROOT, '_artikel'), { recursive: true });
+  const ada = (await readdir(path.join(ROOT, '_artikel'))).filter(f => /\.(md|markdown|html)$/.test(f));
+  for (const f of ada) if (!ingin.has(f)) await hapus(`_artikel/${f}`);
+  for (const [nama, isi] of ingin) await tulis(`_artikel/${nama}`, isi);
+} catch (e) {
+  // Tabel artikel belum dibuat (supabase/artikel.sql belum dijalankan) atau koneksi gagal: file lama dibiarkan.
+  console.log('Artikel tidak diambil (jalankan supabase/artikel.sql?):', e.message);
 }
 
 console.log(berubah ? `Selesai: ${berubah} file berubah.` : 'Selesai: tidak ada perubahan.');

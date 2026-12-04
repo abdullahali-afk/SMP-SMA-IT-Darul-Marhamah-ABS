@@ -8,6 +8,13 @@ timezone: Asia/Makassar
 permalink: /berita/:year/:month/:title.html
 markdown: kramdown
 exclude: [README.md, android-app, Gemfile, Gemfile.lock, vendor, supabase, scripts]
+# Artikel ditulis di Panel Admin → Artikel; file _artikel/*.html dibuat otomatis oleh scripts/sinkron.mjs
+collections:
+  artikel:
+    output: true
+    permalink: /artikel/:title.html
 defaults:
   - scope: { path: "", type: posts }
     values: { layout: post }
+  - scope: { path: "", type: artikel }
+    values: { layout: artikel }

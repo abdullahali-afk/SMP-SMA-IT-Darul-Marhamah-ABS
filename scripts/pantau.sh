@@ -11,7 +11,7 @@ git config user.name "Panel Admin"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 terbitkan() {
-  git add -A _data _posts
+  git add -A _data _posts _artikel
   git commit -q -m "Perbarui isi dari panel admin"
   for coba in 1 2 3; do
     if git pull -q --rebase && git push -q; then
@@ -28,8 +28,8 @@ terbitkan() {
 
 while :; do
   git pull -q --rebase 2>/dev/null || { git rebase --abort 2>/dev/null; git reset -q --hard origin/main; }
-  node scripts/sinkron.mjs | grep -v '^Konten:\|^Berita:\|tidak ada perubahan' || true
-  if [ -n "$(git status --porcelain -- _data _posts)" ]; then terbitkan; fi
+  node scripts/sinkron.mjs | grep -v '^Konten:\|^Berita:\|^Artikel:\|tidak ada perubahan' || true
+  if [ -n "$(git status --porcelain -- _data _posts _artikel)" ]; then terbitkan; fi
   [ "$AKTIF" = 1 ] && [ "$(date +%s)" -lt "$AKHIR" ] || break
   sleep 45
 done

@@ -7,6 +7,7 @@ const SITUS = new URL('../', location.href).href;
 // Dibuka dari aplikasi Android / aplikasi terpasang: keluar akun kembali ke pintu masuk aplikasi.
 const DI_APLIKASI = /DarulMarhamahApp/.test(navigator.userAgent) || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const KATEGORI_BERITA = ['Prestasi', 'Kegiatan', 'Akademik', 'PPDB', 'Pengumuman'];
+const KATEGORI_ARTIKEL = ['Pendidikan', 'Keislaman', 'Parenting', 'Opini', 'Karya Santri', 'Lainnya'];
 let sb = null, cfg = {}, sesi = null, profil = null, peranSaya = null, semuaPeran = [];
 
 /* ---------- Bantuan DOM ---------- */
@@ -58,8 +59,8 @@ function sibuk(btn, ya, teks) { btn.disabled = ya; if (teks) btn.textContent = t
 /* ---------- Hak akses ---------- */
 const adalahAdmin = () => !!(peranSaya && peranSaya.akses.includes('*'));
 const boleh = (bagian) => adalahAdmin() || !!(peranSaya && peranSaya.akses.includes(bagian));
-const semuaBagian = () => [window.BAGIAN_BERITA, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI].filter(Boolean);
-const hrefBagian = (b) => b.kunci === 'berita' ? '#/berita' : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
+const semuaBagian = () => [window.BAGIAN_BERITA, window.BAGIAN_ARTIKEL, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI].filter(Boolean);
+const hrefBagian = (b) => b.kunci === 'berita' || b.kunci === 'artikel' ? '#/' + b.kunci : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
 
 /* ---------- Mulai ---------- */
 async function mulai() {
@@ -230,7 +231,7 @@ function rute() {
   if (r[0] === 'pendaftar') return !boleh('pendaftar') ? tolak() : r[1] === 'nilai' ? halamanRekapNilai() : r[1] === 'berkas' ? halamanBerkasSyarat()
     : r[1] ? halamanPendaftarDetail(r[1], r[2] === 'nilai' || r[2] === 'berkas' ? r[2] : '') : halamanPendaftar();
   if (r[0] === 'nilai-tes') return !(boleh('nilai_ppdb') || boleh('pendaftar')) ? tolak() : r[1] ? halamanNilaiPeserta(r[1]) : halamanDaftarPenguji();
-  if (r[0] === 'berita') return !boleh('berita') ? tolak() : (r[1] ? halamanBeritaForm(r[1]) : halamanBerita());
+  if (r[0] === 'berita' || r[0] === 'artikel') return !boleh(r[0]) ? tolak() : (r[1] ? halamanTulisanForm(r[0], r[1]) : halamanTulisan(r[0]));
   if (r[0] === 'pengguna') return adalahAdmin() ? halamanPengguna() : tolak();
   if (r[0] === 'peran') return adalahAdmin() ? halamanPeran() : tolak();
   return halamanDasbor();
@@ -353,7 +354,7 @@ function masukan(f, ambil, set, kunci) {
   const v = ambil();
   switch (f.type) {
     case 'text': return h('textarea', { value: v || '', oninput: e => set(e.target.value) });
-    case 'rich-text': return editorKaya(v || '', set);
+    case 'rich-text': return editorKaya(v || '', set, kunci);
     case 'date': return h('input', { type: 'date', value: v || '', oninput: e => set(e.target.value) });
     case 'number': return h('input', { type: 'number', value: v ?? '', oninput: e => set(Number(e.target.value)) });
     case 'boolean': return h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:500' },
@@ -636,7 +637,7 @@ function kecilkan(file, maks = 1600) {
   });
 }
 
-function editorKaya(html, set) {
+function editorKaya(html, set, folder) {
   const isi = h('div', { class: 'editor-isi', contenteditable: 'true' });
   isi.innerHTML = html;
   const simpan = () => set(isi.innerHTML);
@@ -645,7 +646,7 @@ function editorKaya(html, set) {
   const fotoInput = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
   fotoInput.addEventListener('change', async () => {
     const f = fotoInput.files[0]; if (!f) return;
-    try { const u = await unggah(await kecilkan(f), 'berita'); isi.focus(); document.execCommand('insertImage', false, u); simpan(); toast('Foto disisipkan.'); }
+    try { const u = await unggah(await kecilkan(f), folder || 'berita'); isi.focus(); document.execCommand('insertImage', false, u); simpan(); toast('Foto disisipkan.'); }
     catch (e) { toast('Gagal mengunggah: ' + pesanGalat(e), true); }
     fotoInput.value = '';
   });
@@ -662,64 +663,81 @@ function editorKaya(html, set) {
   return h('div', null, alat, isi);
 }
 
-/* ---------- Berita ---------- */
-async function halamanBerita() {
-  kerangka('📰 Berita', 'Memuat…');
-  const { data, error } = await sb.from('berita').select('id, judul, tanggal, kategori, terbit').order('tanggal', { ascending: false });
-  if (error) return kerangka('📰 Berita', null, h('div', { class: 'pesan galat' }, pesanGalat(error)));
+/* ---------- Berita & Artikel (tulisan dengan foto) ---------- */
+const JENIS_TULISAN = {
+  berita: { tabel: 'berita', ikon: '📰', nama: 'berita', Nama: 'Berita', kategori: KATEGORI_BERITA, kategoriAwal: 'Kegiatan', penulis: false },
+  artikel: { tabel: 'artikel', ikon: '✍️', nama: 'artikel', Nama: 'Artikel', kategori: KATEGORI_ARTIKEL, kategoriAwal: 'Pendidikan', penulis: true },
+};
+// Tabel belum dibuat di database (mis. artikel.sql belum dijalankan): lihat tabelBelumAda() di bagian Pendaftar.
+function pesanTabelBelumAda(J) {
+  return h('div', { class: 'pesan peringatan' }, 'Fitur ' + J.Nama + ' belum diaktifkan di database. Admin utama perlu menjalankan file ',
+    h('b', null, 'supabase/' + J.tabel + '.sql'), ' sekali di Supabase → SQL Editor (tempel isinya lalu Run), kemudian muat ulang halaman ini.');
+}
+
+async function halamanTulisan(jenis) {
+  const J = JENIS_TULISAN[jenis], judul = J.ikon + ' ' + J.Nama;
+  kerangka(judul, 'Memuat…');
+  const { data, error } = await sb.from(J.tabel).select('id, judul, tanggal, kategori, terbit').order('tanggal', { ascending: false });
+  if (error) return kerangka(judul, null, tabelBelumAda(error) ? pesanTabelBelumAda(J) : h('div', { class: 'pesan galat' }, pesanGalat(error)));
   const tbody = h('tbody');
   (data || []).forEach(b => tbody.append(h('tr', null,
     h('td', { style: 'white-space:nowrap' }, new Date(b.tanggal + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })),
-    h('td', null, h('a', { href: '#/berita/' + b.id }, b.judul)),
+    h('td', null, h('a', { href: '#/' + jenis + '/' + b.id }, b.judul)),
     h('td', null, b.kategori || ''),
     h('td', null, h('span', { class: 'status ' + (b.terbit ? 'ya' : 'tidak') }, b.terbit ? 'Terbit' : 'Draf')),
-    h('td', { style: 'white-space:nowrap' }, h('a', { class: 'btn btn-garis btn-kecil', href: '#/berita/' + b.id }, 'Edit'), ' ',
+    h('td', { style: 'white-space:nowrap' }, h('a', { class: 'btn btn-garis btn-kecil', href: '#/' + jenis + '/' + b.id }, 'Edit'), ' ',
       h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
-        if (!confirm('Hapus berita "' + b.judul + '"? Tindakan ini tidak bisa dibatalkan.')) return;
-        const { error } = await sb.from('berita').delete().eq('id', b.id);
+        if (!confirm('Hapus ' + J.nama + ' "' + b.judul + '"? Tindakan ini tidak bisa dibatalkan.')) return;
+        const { error } = await sb.from(J.tabel).delete().eq('id', b.id);
         if (error) return toast('Gagal menghapus: ' + pesanGalat(error), true);
-        toast('Berita dihapus.'); halamanBerita();
+        toast(J.Nama + ' dihapus.'); halamanTulisan(jenis);
       } }, 'Hapus')))));
-  kerangka('📰 Berita', (data || []).length + ' berita',
-    h('p', { style: 'margin-bottom:14px' }, h('a', { class: 'btn btn-emas', href: '#/berita/baru' }, '+ Tulis berita baru')),
-    h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Tanggal'), h('th', null, 'Judul'), h('th', null, 'Kategori'), h('th', null, 'Status'), h('th', null, ''))), tbody)));
+  kerangka(judul, (data || []).length + ' ' + J.nama,
+    h('p', { style: 'margin-bottom:14px' }, h('a', { class: 'btn btn-emas', href: '#/' + jenis + '/baru' }, '+ Tulis ' + J.nama + ' baru')),
+    (data || []).length ? h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Tanggal'), h('th', null, 'Judul'), h('th', null, 'Kategori'), h('th', null, 'Status'), h('th', null, ''))), tbody))
+      : h('div', { class: 'pesan info' }, 'Belum ada ' + J.nama + '. Tekan "+ Tulis ' + J.nama + ' baru" untuk mulai menulis.'));
 }
 
-async function halamanBeritaForm(id) {
-  const baru = id === 'baru';
-  let b = { judul: '', tanggal: new Date().toISOString().slice(0, 10), kategori: 'Kegiatan', gambar: '', ringkasan: '', isi: '', terbit: true };
+async function halamanTulisanForm(jenis, id) {
+  const J = JENIS_TULISAN[jenis], baru = id === 'baru';
+  let b = { judul: '', tanggal: new Date().toISOString().slice(0, 10), kategori: J.kategoriAwal, gambar: '', ringkasan: '', isi: '', terbit: true };
+  if (J.penulis) b.penulis_nama = profil.nama || '';
   if (!baru) {
-    kerangka('📰 Edit berita', 'Memuat…');
-    const { data, error } = await sb.from('berita').select('*').eq('id', id).maybeSingle();
-    if (error || !data) return kerangka('📰 Berita', null, h('div', { class: 'pesan galat' }, error ? pesanGalat(error) : 'Berita tidak ditemukan.'));
+    kerangka(J.ikon + ' Edit ' + J.nama, 'Memuat…');
+    const { data, error } = await sb.from(J.tabel).select('*').eq('id', id).maybeSingle();
+    if (error || !data) return kerangka(J.ikon + ' ' + J.Nama, null, error && tabelBelumAda(error) ? pesanTabelBelumAda(J)
+      : h('div', { class: 'pesan galat' }, error ? pesanGalat(error) : J.Nama + ' tidak ditemukan.'));
     b = data;
   }
   const F = [
-    { name: 'judul', label: 'Judul berita', type: 'string' },
+    { name: 'judul', label: 'Judul ' + J.nama, type: 'string' },
     { name: 'tanggal', label: 'Tanggal', type: 'date' },
-    { name: 'kategori', label: 'Kategori', type: 'select', options: KATEGORI_BERITA },
+    { name: 'kategori', label: 'Kategori', type: 'select', options: J.kategori },
+    J.penulis && { name: 'penulis_nama', label: 'Nama penulis', type: 'string', description: 'Tampil di bawah judul, mis. "Ust. Ahmad, S.Pd." atau "Aisyah, kelas XI".' },
     { name: 'gambar', label: 'Foto utama', type: 'image', description: 'Opsional. Foto mendatar terlihat paling bagus.' },
-    { name: 'ringkasan', label: 'Ringkasan singkat', type: 'text', description: '1–2 kalimat yang tampil di daftar berita.' },
-    { name: 'isi', label: 'Isi berita', type: 'rich-text' },
-    { name: 'terbit', label: 'Terbitkan di website (hilangkan centang untuk menyimpan sebagai draf)', type: 'boolean' }];
-  const form = h('div', { class: 'panel' }, ...F.map(f => medan(f, b, 'berita')));
+    { name: 'ringkasan', label: 'Ringkasan singkat', type: 'text', description: '1–2 kalimat yang tampil di daftar ' + J.nama + '.' },
+    { name: 'isi', label: 'Isi ' + J.nama, type: 'rich-text', description: 'Tombol 📷 Foto menyisipkan foto di dalam tulisan.' },
+    { name: 'terbit', label: 'Terbitkan di website (hilangkan centang untuk menyimpan sebagai draf)', type: 'boolean' }].filter(Boolean);
+  const form = h('div', { class: 'panel' }, ...F.map(f => medan(f, b, J.tabel)));
   form.addEventListener('input', tandaiKotor);
-  const btn = h('button', { class: 'btn btn-emas' }, '💾 Simpan berita');
+  const teksSimpan = '💾 Simpan ' + J.nama;
+  const btn = h('button', { class: 'btn btn-emas' }, teksSimpan);
   btn.addEventListener('click', async () => {
-    if (!b.judul.trim()) return toast('Judul berita wajib diisi.', true);
+    if (!String(b.judul || '').trim()) return toast('Judul ' + J.nama + ' wajib diisi.', true);
     sibuk(btn, true, 'Menyimpan…');
-    try { await pastikanSesi(); } catch (e) { sibuk(btn, false, '💾 Simpan berita'); return toast('Gagal menyimpan: ' + pesanGalat(e), true); }
+    try { await pastikanSesi(); } catch (e) { sibuk(btn, false, teksSimpan); return toast('Gagal menyimpan: ' + pesanGalat(e), true); }
     const isian = { judul: b.judul.trim(), tanggal: b.tanggal, kategori: b.kategori, gambar: b.gambar, ringkasan: b.ringkasan, isi: b.isi, terbit: b.terbit, diubah: new Date().toISOString() };
+    if (J.penulis) isian.penulis_nama = String(b.penulis_nama || '').trim();
     if (baru) isian.slug = slugify(b.judul);
-    const { data, error } = baru ? await sb.from('berita').insert(isian).select() : await sb.from('berita').update(isian).eq('id', id).select();
-    sibuk(btn, false, '💾 Simpan berita');
-    if (error || !data || !data.length) return toast('Gagal menyimpan: ' + (error ? pesanGalat(error) : 'tidak ada akses'), true);
+    const { data, error } = baru ? await sb.from(J.tabel).insert(isian).select() : await sb.from(J.tabel).update(isian).eq('id', id).select();
+    sibuk(btn, false, teksSimpan);
+    if (error || !data || !data.length) return toast('Gagal menyimpan: ' + (error ? (tabelBelumAda(error) ? 'fitur ' + J.Nama + ' belum diaktifkan di database (jalankan supabase/' + J.tabel + '.sql).' : pesanGalat(error)) : 'tidak ada akses'), true);
     kotor = false;
-    toast('Berita tersimpan. Tampil di website dalam ±3 menit.');
-    location.hash = '#/berita';
+    toast(J.Nama + ' tersimpan. Tampil di website dalam ±3 menit.');
+    location.hash = '#/' + jenis;
   });
-  kerangka(baru ? '📰 Tulis berita baru' : '📰 Edit berita', null, form,
-    h('div', { class: 'aksi-simpan' }, btn, h('a', { class: 'btn btn-garis', href: '#/berita' }, 'Batal')));
+  kerangka(baru ? J.ikon + ' Tulis ' + J.nama + ' baru' : J.ikon + ' Edit ' + J.nama, null, form,
+    h('div', { class: 'aksi-simpan' }, btn, h('a', { class: 'btn btn-garis', href: '#/' + jenis }, 'Batal')));
 }
 
 /* ---------- Pengguna (admin) ---------- */

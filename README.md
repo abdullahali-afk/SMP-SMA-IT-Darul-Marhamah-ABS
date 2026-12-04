@@ -20,7 +20,7 @@ Panel memakai database Supabase (gratis). Setiap akun punya **peran** (Admin, Gu
 - **Pengguna**: buat akun guru/pegawai langsung (nama, email, password awal, peran), setujui akun yang mendaftar sendiri, ganti password, nonaktifkan, atau hapus akun.
 - **Peran & Hak Akses**: centang/hapus centang bagian yang boleh dikelola setiap peran (buka/tutup akses), tambah atau hapus peran.
 - **Menu Website**: tambah, hapus, urutkan menu dan submenu.
-- **Berita**, **Beranda**, **Data Sekolah**, **PPDB**, **Guru & Staf**, **Struktur**, **Galeri**, **Video**, **Testimoni**, **Fasilitas**, **Program**, **Download**.
+- **Berita**, **Artikel**, **Beranda**, **Data Sekolah**, **PPDB**, **Guru & Staf**, **Struktur**, **Galeri**, **Video**, **Testimoni**, **Fasilitas**, **Program**, **Download**.
 - **Pengaturan Akun**: ganti nama tampilan dan password sendiri.
 
 Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/sinkron.yml` + `scripts/pantau.sh`). Workflow ini terus memantau database 24 jam dan menerbitkan perubahan ±2–3 menit setelah tombol Simpan diklik, tanpa perlu token apa pun (sejak 3 Des 2026; sebelumnya hanya 05.00–23.00 WITA, sehingga simpanan larut malam baru tampil 1–2 jam kemudian). Jadwal per jam hanya cadangan bila rantai pemantauan terputus. **Penerbitan otomatis** di bawah bersifat tambahan (opsional). Untuk menyalin segera secara manual: tab **Actions → Sinkron panel admin → Run workflow**.
@@ -40,11 +40,17 @@ Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/si
 | File / folder | Isi |
 |---|---|
 | `admin/` | Panel admin (`konfigurasi.json` berisi Project URL & publishable key Supabase) |
-| `supabase/setup.sql` | Tabel, peran, hak akses, dan isi awal database (gabungan `skema.sql`, isi awal, `ppdb-online.sql`, `tim-media.sql`) |
-| `scripts/sinkron.mjs` | Menyalin isi database ke `_data/` dan `_posts/` |
+| `supabase/setup.sql` | Tabel, peran, hak akses, dan isi awal database (gabungan `skema.sql`, isi awal, `ppdb-online.sql`, `tim-media.sql`, `artikel.sql`) |
+| `scripts/sinkron.mjs` | Menyalin isi database ke `_data/`, `_posts/`, dan `_artikel/` |
 | `_data/*.json` / `*.yml` | Isi halaman (dibuat otomatis dari panel, jangan diubah manual) |
 | `_posts/` | Berita (dibuat otomatis dari panel) |
+| `_artikel/` | Artikel (dibuat otomatis dari panel; halaman daftar `artikel.html`, tampilan `_layouts/artikel.html`) |
 | `_layouts/`, `_includes/`, `*.html`, `assets/style.css` | Tampilan |
+
+### Artikel (sejak 4 Des 2026)
+- Aktifkan sekali: jalankan `supabase/artikel.sql` di Supabase → SQL Editor (sudah termasuk di `setup.sql`). File ini membuat tabel `artikel`, memberi akses **Artikel** ke semua peran yang sudah boleh menulis Berita (Guru, Pegawai, Tim Media), dan menyisipkan menu **Artikel** tepat setelah **Berita**. Aman dijalankan ulang.
+- Menulis: Panel Admin → **Artikel** → **+ Tulis artikel baru**. Isinya judul, tanggal, kategori, nama penulis, foto utama, ringkasan, dan isi. Tombol **📷 Foto** di editor menyisipkan foto di dalam tulisan (disimpan di folder `artikel/` pada Storage). Hilangkan centang **Terbitkan** untuk menyimpan sebagai draf.
+- Website: daftar di `/artikel.html`, tiap artikel di `/artikel/<slug>.html`. Alamat tidak berubah walau judul diedit. Artikel juga muncul di pencarian. Bila ringkasan kosong, ringkasan dibuat otomatis dari awal isi.
 
 ## Domain sendiri: darulmarhamahabs.my.id
 Domain dibeli di Rumahweb (2026-12-03); website tetap di GitHub Pages.
