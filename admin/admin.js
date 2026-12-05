@@ -422,14 +422,21 @@ function daftarMedan(f, obj, kunci) {
           return t ? (t.length > 90 ? t.slice(0, 88) + '…' : t) : '(baru)';
         };
         const jd = h('span', { class: 'judul-item' }, (p + 1) + '. ' + judul());
+        // Tanda foto: gambar kecil bila sudah ada foto, "belum ada foto" bila kosong (agar mudah terlihat item mana yang belum berfoto)
+        const fFoto = (f.fields || []).find(x => x.type === 'image');
+        const tandaFoto = fFoto ? h('span', { class: 'tanda-foto' }) : null;
+        const isiTandaFoto = () => { if (!tandaFoto) return; const v = String(item[fFoto.name] || '').trim();
+          tandaFoto.classList.toggle('kosong', !v); tandaFoto.title = v ? 'Sudah ada foto' : 'Belum ada foto';
+          tandaFoto.replaceChildren(v ? h('img', { src: absolut(v), alt: '', loading: 'lazy' }) : h('span', null, '📷', h('span', { class: 'tf-teks' }, ' belum ada foto'))); };
+        isiTandaFoto();
         const lencana = fProg ? h('span', { class: 'lencana-prog' }) : null;
         const isiLencana = () => { if (lencana) { const k = kodeItem(item); lencana.textContent = k === 'kedua' ? 'Kedua program' : namaProgram(k).replace('Program ', ''); lencana.className = 'lencana-prog lp-' + k; } };
         isiLencana();
         const isian = (f.fields || []).map(x => medan(x === fProg && !kunciItem ? fProgSaya : x, item, kunci));
         const badan = kunciItem ? h('fieldset', { class: 'badan-item terkunci', disabled: true }, ...isian) : h('div', { class: 'badan-item' }, ...isian);
-        badan.addEventListener('input', () => jd.textContent = (p + 1) + '. ' + judul());
-        badan.addEventListener('change', isiLencana);
-        const el = h('div', { class: 'item tutup' }, h('div', { class: 'kepala-item', onclick: () => el.classList.toggle('tutup') }, h('span', null, '▸'), jd, lencana, ...kontrol), badan);
+        badan.addEventListener('input', () => { jd.textContent = (p + 1) + '. ' + judul(); isiTandaFoto(); });
+        badan.addEventListener('change', () => { isiLencana(); isiTandaFoto(); });
+        const el = h('div', { class: 'item tutup' }, h('div', { class: 'kepala-item', onclick: () => el.classList.toggle('tutup') }, h('span', null, '▸'), jd, tandaFoto, lencana, ...kontrol), badan);
         if (item.__baru) { el.classList.remove('tutup'); delete item.__baru; }
         box.append(el);
       }
@@ -555,7 +562,7 @@ function medanBerkas(f, ambil, set, kunci) {
       if (gambar && !/^image\/(jpeg|png|webp|gif)$/.test(siap.type)) throw new Error('mime type not supported');
       if (siap.size > 20 * 1024 * 1024) throw new Error('exceeded the maximum allowed size');
       const u = await unggah(siap, kunci || 'umum');
-      set(u); url.value = u; url.readOnly = true; salahUrl.hidden = true; tampil(); tandaiKotor();
+      set(u); url.value = u; url.readOnly = true; salahUrl.hidden = true; tampil(); tandaiKotor(); url.dispatchEvent(new Event('input', { bubbles: true }));
       toast((gambar ? 'Foto' : 'File') + ' terunggah. Klik tombol Simpan agar tersimpan.');
     } catch (e) { toast('Gagal mengunggah: ' + pesanGalat(e), true); }
     label.textContent = gambar ? '📷 Unggah foto' : '📎 Unggah file'; input.value = '';
@@ -563,7 +570,7 @@ function medanBerkas(f, ambil, set, kunci) {
   tampil();
   return h('div', { class: 'gambar-medan' }, prev, h('div', { class: 'kontrol' },
     h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, h('span', { class: 'unggah' }, label, input),
-      tempel, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { set(''); url.value = ''; salahUrl.hidden = true; tampil(); tandaiKotor(); } }, 'Kosongkan')),
+      tempel, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { set(''); url.value = ''; salahUrl.hidden = true; tampil(); tandaiKotor(); url.dispatchEvent(new Event('input', { bubbles: true })); } }, 'Kosongkan')),
     url, salahUrl));
 }
 // Isian lokasi Google Maps: tempel link/kode sematan/koordinat/alamat, langsung ada pratinjau

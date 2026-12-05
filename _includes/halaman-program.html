@@ -60,7 +60,7 @@ Semua variabel diberi awalan hp_ karena variabel include di Jekyll 3 terbawa ke 
 </div></section>
 {%- endif %}
 
-{%- capture hp_ekskul -%}{%- for i in site.data.fasilitas.ekstrakurikuler -%}{% include program-kode.html v=i.program %}{%- if pk == "" or pk == hp_kode -%}<div class="ubin"><div class="gambar">{% include media.html foto=i.foto ikon=i.ikon alt=i.nama %}</div><h3>{{ i.nama }}</h3>{% if i.keterangan and i.keterangan != "" %}<p class="ket-ubin">{{ i.keterangan }}</p>{% endif %}</div>{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- capture hp_ekskul -%}{%- for i in site.data.fasilitas.ekstrakurikuler -%}{% include program-kode.html v=i.program %}{%- if pk == "" or pk == hp_kode -%}<div class="ubin"><div class="gambar">{% include media.html foto=i.foto ikon=i.ikon alt=i.nama bawaan="⭐" %}</div><h3>{{ i.nama }}</h3>{% if i.keterangan and i.keterangan != "" %}<p class="ket-ubin">{{ i.keterangan }}</p>{% endif %}</div>{%- endif -%}{%- endfor -%}{%- endcapture -%}
 {%- if hp_ekskul != "" %}
 <section id="ekskul"><div class="wadah">
   {% include judul.html k="Ekstrakurikuler" t="Kembangkan Bakat dan Minat" %}
@@ -68,7 +68,7 @@ Semua variabel diberi awalan hp_ karena variabel include di Jekyll 3 terbawa ke 
 </div></section>
 {%- endif %}
 
-{%- capture hp_fasilitas -%}{%- for i in site.data.fasilitas.fasilitas -%}{% include program-kode.html v=i.program %}{%- if pk == "" or pk == hp_kode -%}<div class="ubin"><div class="gambar">{% include media.html foto=i.foto ikon=i.ikon alt=i.nama %}</div><h3>{{ i.nama }}</h3>{% if i.keterangan and i.keterangan != "" %}<p class="ket-ubin">{{ i.keterangan }}</p>{% endif %}</div>{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- capture hp_fasilitas -%}{%- for i in site.data.fasilitas.fasilitas -%}{% include program-kode.html v=i.program %}{%- if pk == "" or pk == hp_kode -%}<div class="ubin"><div class="gambar">{% include media.html foto=i.foto ikon=i.ikon alt=i.nama bawaan="🏫" %}</div><h3>{{ i.nama }}</h3>{% if i.keterangan and i.keterangan != "" %}<p class="ket-ubin">{{ i.keterangan }}</p>{% endif %}</div>{%- endif -%}{%- endfor -%}{%- endcapture -%}
 {%- if hp_fasilitas != "" %}
 <section class="bg-putih" id="fasilitas"><div class="wadah">
   {% include judul.html k="Fasilitas" t=hp_judul_fas %}

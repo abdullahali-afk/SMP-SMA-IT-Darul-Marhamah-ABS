@@ -264,3 +264,8 @@ td.tengah,th.tengah{text-align:center}
 fieldset.badan-item.terkunci{border:0;margin:0;min-width:0;opacity:.75}
 .ket-kunci{font-size:.72rem;color:var(--abu);white-space:nowrap}
 .angka-stat{text-align:center;white-space:nowrap}
+.tanda-foto{display:inline-flex;align-items:center;flex-shrink:0;font-size:.72rem;font-weight:600;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:1px 8px;white-space:nowrap}
+.tanda-foto img{width:34px;height:24px;object-fit:cover;border-radius:4px;display:block}
+.tanda-foto:not(.kosong){padding:0;border:0;background:none}
+.item>.kepala-item .judul-item{min-width:70px}
+@media (max-width:600px){.tanda-foto .tf-teks{display:none}.tanda-foto.kosong{padding:1px 6px}}

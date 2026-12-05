@@ -4,6 +4,8 @@ tidak sengaja diketik di kotak foto) diabaikan agar tidak tampil sebagai gambar 
 {%- assign md_4 = md_f | slice: 0, 4 | downcase -%}
 {%- assign md_1 = md_f | slice: 0, 1 -%}
 {%- assign md_i = include.ikon | strip -%}
+{%- assign md_cek = md_i | remove: "." | remove: "," | remove: "-" | remove: "_" | remove: "*" | remove: "/" | remove: "'" | remove: '"' | strip -%}
+{%- if md_cek == "" -%}{%- assign md_i = include.bawaan | default: "" -%}{%- endif -%}
 {%- assign md_ok = false -%}
 {%- if md_4 == "http" and md_f contains "://" -%}{%- assign md_ok = true -%}{%- endif -%}
 {%- if md_1 == "/" or md_4 == "asse" -%}{%- assign md_ok = true -%}{%- endif -%}
