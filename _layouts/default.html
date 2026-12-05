@@ -41,6 +41,7 @@
   <span class="tb-kontak"><a href="mailto:{{ s.email }}">✉️ {{ s.email }}</a>{% include kontak-wa.html gaya="topbar" %}</span>
   <span class="tb-sosmed">{% include sosmed.html %}</span>
 </div></div>
+{%- include ppdb-tujuan.html %}
 <header class="kepala-situs"><div class="wadah nav">
   {%- comment -%}Logo & nama di kiri atas: Panel Admin → Logo & Nama Sekolah (_data/identitas.json){%- endcomment -%}
   {%- assign idt_nama = idt.nama | default: "Darul Marhamah" -%}
@@ -51,7 +52,7 @@
   {%- endif %}
   <div class="aksi-kepala">
     <form action="{{ '/cari.html' | relative_url }}" class="cari-kepala" role="search"><input name="q" type="search" placeholder="Cari..." aria-label="Cari"><button aria-label="Cari">🔍</button></form>
-    <a href="{{ '/pendaftaran/#daftar' | relative_url }}" class="btn btn-emas btn-kecil">Daftar Sekarang</a>
+    <a href="{{ pt_daftar | escape }}" class="btn btn-emas btn-kecil">Daftar Sekarang</a>
   </div>
   <button class="burger" aria-label="Buka menu">☰</button>
 </div></header>

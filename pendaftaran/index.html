@@ -12,7 +12,16 @@ skrip:
 {%- assign d = site.data.ppdb -%}
 {% capture judulpo %}PPDB Online {{ d.tahun_ajaran }}{% endcapture %}
 {% include hero.html judul=judulpo sub="Pendaftaran calon santriwati SMP & SMA Islam Terpadu Darul Marhamah Al-Qur'an Boarding School" induk="PPDB" %}
+{%- include ppdb-tujuan.html -%}
 <section class="bg-putih"><div class="wadah po-wadah">
+  {%- if pt_luar %}
+  <div class="po-luar">
+    <h3>🌐 Pendaftaran {{ d.tahun_ajaran }} dilakukan di web PPDB sekolah</h3>
+    <p>Pendaftaran santriwati baru tahun ini dilakukan di <b>{{ pt_host }}</b>. Silakan daftar dan login di sana.</p>
+    <p><a class="btn btn-emas" href="{{ pt_daftar | escape }}">📝 Buka Web PPDB</a></p>
+    <small>Sudah terlanjur membuat akun di halaman ini? Anda tetap bisa masuk di bawah.</small>
+  </div>
+  {%- endif %}
   <div id="portal" class="po-memuat" aria-live="polite">Memuat sistem PPDB…</div>
   <noscript><p class="catatan">Halaman ini membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
 </div></section>

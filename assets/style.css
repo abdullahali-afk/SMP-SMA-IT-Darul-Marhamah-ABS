@@ -506,3 +506,9 @@ footer .sosmed a{display:grid;place-items:center;color:#fff}
 }
 /* Logo di samping Visi & Misi (bila foto belum diisi): utuh dan di tengah kotak */
 .vm-foto img.vm-logo{object-fit:contain;padding:8%;box-sizing:border-box}
+/* PPDB di web lain (Panel Admin → Info PPDB → Alamat pendaftaran di web lain) */
+.ppdb-luar-ket{text-align:center;color:var(--abu);font-size:.92rem;margin:-14px 0 26px}
+.po-luar{background:var(--hijau-muda);border:2px solid var(--hijau);border-radius:var(--radius);padding:22px;margin-bottom:24px;text-align:center}
+.po-luar h3{color:var(--hijau-tua);margin-bottom:8px}
+.po-luar p{margin-bottom:12px}
+.po-luar small{color:var(--abu)}

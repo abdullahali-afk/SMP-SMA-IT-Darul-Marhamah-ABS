@@ -52,8 +52,9 @@ title: Beranda
     <p>Darul Marhamah Al-Qur'an Boarding School membuka pendaftaran santriwati baru jenjang SMP dan SMA. Kuota terbatas.</p>
   </div>
   <div class="ppdb-tombol">
-    <a href="{{ '/ppdb.html#daftar' | relative_url }}" class="btn btn-emas">Daftar SMP →</a>
-    <a href="{{ '/ppdb.html#daftar' | relative_url }}" class="btn btn-garis">Daftar SMA →</a>
+    {%- include ppdb-tujuan.html l="/ppdb.html#daftar" %}
+    <a href="{{ pt_l | escape }}" class="btn btn-emas">Daftar SMP →</a>
+    <a href="{{ pt_l | escape }}" class="btn btn-garis">Daftar SMA →</a>
   </div>
 </div></section>
 

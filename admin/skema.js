@@ -637,6 +637,12 @@ window.SKEMA = [
     "description": "Contoh: Pendaftaran dibuka / Pendaftaran ditutup"
    },
    {
+    "name": "link_daftar",
+    "label": "Alamat pendaftaran di web lain (opsional)",
+    "type": "string",
+    "description": "Isi alamat web pendaftaran, misalnya https://ppdb.darulmarhamah-makassar.sch.id/ , agar semua tombol Daftar dan Login PPDB di website langsung membuka web itu. Kosongkan untuk kembali memakai PPDB Online di website ini (halaman /pendaftaran/)."
+   },
+   {
     "name": "langkah",
     "label": "Alur pendaftaran (langkah 01, 02, dst.)",
     "type": "object",

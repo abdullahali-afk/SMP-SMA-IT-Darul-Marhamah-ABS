@@ -36,7 +36,7 @@ Semua variabel diberi awalan hp_ karena variabel include di Jekyll 3 terbawa ke 
       {% if hp_ada_kampus or hp_ada_alamat %}<li><span>📍</span><div><b>{{ hp.kampus | default: "Lokasi" }}</b>{% if hp.alamat and hp.alamat != "" %}<br>{{ hp.alamat }}{% endif %}</div></li>{% endif %}
       {% if hp.jenjang.size > 0 %}<li><span>🎓</span><div><b>Jenjang</b><br>{% for j in hp.jenjang %}{{ j }} Islam Terpadu{% unless forloop.last %} dan {% endunless %}{% endfor %} (khusus putri, berasrama)</div></li>{% endif %}
     </ul>
-    <p class="tombol-program"><a href="{{ '/pendaftaran/#daftar' | relative_url }}" class="btn btn-emas">Daftar Program Ini →</a>{% if hp_ada_lokasi %} <a href="#lokasi" class="btn btn-garis-hijau">Lihat Lokasi</a>{% endif %}</p>
+    {%- include ppdb-tujuan.html -%}<p class="tombol-program"><a href="{{ pt_daftar | escape }}" class="btn btn-emas">Daftar Program Ini →</a>{% if hp_ada_lokasi %} <a href="#lokasi" class="btn btn-garis-hijau">Lihat Lokasi</a>{% endif %}</p>
   </div>
 </div></section>
 

@@ -47,6 +47,11 @@ Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/si
 | `_artikel/` | Artikel (dibuat otomatis dari panel; halaman daftar `artikel.html`, tampilan `_layouts/artikel.html`) |
 | `_layouts/`, `_includes/`, `*.html`, `assets/style.css` | Tampilan |
 
+### Pendaftaran PPDB di web lain (sejak 5 Des 2026)
+- Panel Admin → **Info PPDB** → **Alamat pendaftaran di web lain**. Untuk TA 2027/2028 diisi `https://ppdb.darulmarhamah-makassar.sch.id/` (pendaftaran sebagian besar sudah berjalan di sana; nilai awal juga ada di `scripts/bawaan.json`).
+- Bila diisi, semua tombol Daftar/Login PPDB (kepala website, menu Info PPDB → Daftar Sekarang, beranda, halaman PPDB beserta langkah-langkahnya, halaman program, samping berita/artikel) membuka alamat itu (`_includes/ppdb-tujuan.html`). Halaman `/pendaftaran/` menampilkan pemberitahuan + tombol ke web tersebut, tetapi login PPDB Online di website ini tetap bisa dipakai bagi yang sudah terlanjur membuat akun.
+- Kosongkan isian itu lalu Simpan untuk kembali memakai PPDB Online di website ini.
+
 ### Logo & nama di kiri atas (sejak 5 Des 2026)
 - Panel Admin → **Logo & Nama Sekolah** (kunci `identitas`, `_data/identitas.json`; hanya admin, bisa dibuka untuk peran lain di **Peran & Hak Akses**).
 - **Gambar kiri atas**: satu file berisi logo + nama. Jika diisi, gambar ini menggantikan logo + tulisan. Saat diunggah, pinggiran kosong (putih/transparan) dipotong otomatis dan PNG transparan tetap transparan. Gambar awal: `assets/header-darul-marhamah.png`.
