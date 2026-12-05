@@ -22,7 +22,7 @@ title: Beranda
 </div></section>
 
 <section id="visi-misi"><div class="wadah vm">
-  <div class="foto vm-foto">{% if br.foto_visi and br.foto_visi != "" %}<img src="{{ br.foto_visi | relative_url }}" alt="Darul Marhamah">{% else %}<img src="{{ '/assets/logo-512.png' | relative_url }}" alt="Logo" style="object-fit:contain;padding:12%;position:static;width:100%;height:auto">{% endif %}</div>
+  <div class="foto vm-foto">{% if br.foto_visi and br.foto_visi != "" %}<img src="{{ br.foto_visi | relative_url }}" alt="Darul Marhamah">{% else %}{%- assign vm_logo = site.data.identitas.logo | default: "" | strip -%}{%- if vm_logo == "" or vm_logo == "/assets/logo.png" -%}{%- assign vm_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ vm_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo">{% endif %}</div>
   <div>
     {% include judul.html k="Visi dan Misi" t="Visi & Misi Darul Marhamah" kiri=true %}
     <blockquote class="visi">{{ s.visi | remove: '"' }}</blockquote>
