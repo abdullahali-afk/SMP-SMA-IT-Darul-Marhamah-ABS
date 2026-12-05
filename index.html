@@ -60,7 +60,7 @@ title: Beranda
 
 <section><div class="wadah capaian">
   <div>{% include judul.html k="Capaian" t=br.capaian.judul kiri=true %}<p>{{ br.capaian.teks }}</p></div>
-  <div class="grid g2 angka">{% for st in s.statistik %}<div class="angka-kartu"><b data-angka="{{ st.angka }}">{{ st.angka }}</b><span>{{ st.label }}</span></div>{% endfor %}</div>
+  <div class="grid g2 angka">{% for st in s.statistik %}{%- assign st_a = st.angka | append: "" | remove: "[" | remove: "]" | strip -%}<div class="angka-kartu"><b data-angka="{{ st_a | escape }}">{{ st_a }}</b><span>{{ st.label }}</span></div>{% endfor %}</div>
 </div></section>
 
 {% assign testi = site.data.testimoni.daftar %}

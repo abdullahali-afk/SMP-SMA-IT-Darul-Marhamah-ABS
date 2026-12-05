@@ -179,7 +179,8 @@ window.SKEMA = [
       "label": "Teks",
       "type": "text"
      }
-    ]
+    ],
+    "description": "Angka-angka di samping teks ini (Santriwati, Guru & Staf, dst.) diubah di Panel Admin → Data Sekolah & Kontak → Angka \"Capaian Kami\"."
    },
    {
     "name": "alasan",
@@ -480,21 +481,24 @@ window.SKEMA = [
    },
    {
     "name": "statistik",
-    "label": "Angka statistik (halaman depan)",
+    "label": "Angka \"Capaian Kami\" (halaman depan)",
     "type": "object",
     "list": true,
     "fields": [
      {
       "name": "angka",
       "label": "Angka",
-      "type": "string"
+      "type": "string",
+      "description": "Contoh: 300, 35, 50+, atau 100"
      },
      {
       "name": "label",
       "label": "Keterangan",
       "type": "string"
      }
-    ]
+    ],
+    "description": "Tampil di bagian Capaian Kami di beranda. Tulis angkanya saja, mis. 300 atau 300+ (tanpa tanda kurung siku). Angka bergerak naik saat bagian itu terlihat.",
+    "item": "angka"
    },
    {
     "name": "foto_sekolah",
