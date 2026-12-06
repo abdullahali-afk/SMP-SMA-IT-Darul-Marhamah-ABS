@@ -231,7 +231,7 @@ footer li{margin-bottom:6px}
 .slide{position:absolute;inset:0;display:flex;align-items:center;background-size:cover;background-position:center;opacity:0;transition:opacity .8s;padding:60px 0 110px}
 .slide.aktif{opacity:1;position:relative;min-height:520px}
 .slide .arab{font-size:clamp(1.6rem,3.5vw,2.4rem);color:var(--mint);margin-bottom:8px;text-align:left;direction:rtl;display:inline-block}
-.slide h1{font-size:clamp(1.8rem,4.5vw,3.1rem);line-height:1.2;max-width:820px;margin-bottom:14px}
+.slide h1,.slide .judul-slide{font-size:clamp(1.8rem,4.5vw,3.1rem);line-height:1.2;max-width:820px;margin-bottom:14px}
 .slide .sub{max-width:640px;color:#dbe8e0;margin-bottom:26px;font-size:1.05rem}
 .slide .btn{text-transform:uppercase}
 .titik{position:absolute;bottom:90px;left:0;right:0;display:flex;gap:8px;justify-content:center}
