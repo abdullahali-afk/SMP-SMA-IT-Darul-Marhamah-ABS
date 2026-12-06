@@ -57,20 +57,16 @@
   ],
   "statistik": [
     {
-      "angka": "[300]",
+      "angka": "333",
       "label": "Santriwati"
     },
     {
-      "angka": "[35]",
+      "angka": "109",
       "label": "Guru & Staf"
     },
     {
-      "angka": "[50]",
+      "angka": "113",
       "label": "Penghafal 10+ Juz"
-    },
-    {
-      "angka": "[100]",
-      "label": "Prestasi"
     }
   ],
   "jam_kantor": "Senin – Sabtu, 08.00 – 17.00 WITA",
