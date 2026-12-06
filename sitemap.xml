@@ -11,7 +11,7 @@ Halaman dengan "noindex: true" atau "sitemap: false" di front matter tidak dimas
   <url><loc>{{ '/' | absolute_url }}</loc><lastmod>{{ site.time | date: '%Y-%m-%d' }}</lastmod><priority>1.0</priority></url>
 {%- for p in site.html_pages %}
 {%- if p.url == '/' or p.url == '/index.html' or p.noindex or p.sitemap == false %}{% continue %}{% endif %}
-{%- if p.url contains '/404' or p.url == '/cari.html' %}{% continue %}{% endif %}
+{%- if p.url contains '/404' or p.url == '/cari.html' or p.url == '/cari' %}{% continue %}{% endif %}
   <url><loc>{{ p.url | absolute_url | xml_escape }}</loc></url>
 {%- endfor %}
 {%- for p in site.posts %}
