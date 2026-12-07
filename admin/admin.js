@@ -59,8 +59,8 @@ function sibuk(btn, ya, teks) { btn.disabled = ya; if (teks) btn.textContent = t
 /* ---------- Hak akses ---------- */
 const adalahAdmin = () => !!(peranSaya && peranSaya.akses.includes('*'));
 const boleh = (bagian) => adalahAdmin() || !!(peranSaya && peranSaya.akses.includes(bagian));
-const semuaBagian = () => [window.BAGIAN_BERITA, window.BAGIAN_ARTIKEL, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI].filter(Boolean);
-const hrefBagian = (b) => b.kunci === 'berita' || b.kunci === 'artikel' ? '#/' + b.kunci : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
+const semuaBagian = () => [window.BAGIAN_BERITA, window.BAGIAN_ARTIKEL, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI, window.BAGIAN_GURU].filter(Boolean);
+const hrefBagian = (b) => b.kunci === 'aplikasi_guru' ? '../guru/' : b.kunci === 'berita' || b.kunci === 'artikel' ? '#/' + b.kunci : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
 
 /* ---------- Mulai ---------- */
 async function mulai() {
@@ -193,7 +193,8 @@ function kerangka(judul, sub, ...isi) {
   if (profil.peran !== 'menunggu') {
     const spmb = ['pendaftar', 'nilai_ppdb'];
     const terbuka = semuaBagian().filter(b => boleh(b.kunci));
-    const isiWeb = terbuka.filter(b => !spmb.includes(b.kunci)), menuSpmb = terbuka.filter(b => spmb.includes(b.kunci));
+    const isiWeb = terbuka.filter(b => !spmb.includes(b.kunci) && b.kunci !== 'aplikasi_guru'), menuSpmb = terbuka.filter(b => spmb.includes(b.kunci));
+    if (terbuka.some(b => b.kunci === 'aplikasi_guru')) samping.append(h('h4', null, 'Mengajar'), tautan('../guru/', '🧑‍🏫', 'Portal Guru'));
     if (isiWeb.length) { samping.append(h('h4', null, 'Isi Website')); isiWeb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
     if (menuSpmb.length) { samping.append(h('h4', null, 'SPMB')); menuSpmb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
   }
@@ -245,7 +246,7 @@ function halamanDasbor() {
       h('div', { class: 'pesan peringatan' }, 'Akun Anda sudah terdaftar dan sedang menunggu persetujuan admin. Setelah admin memberi peran (misalnya Guru atau Pegawai), menu pengelolaan akan muncul di sini.'));
   }
   const ubin = semuaBagian().filter(b => boleh(b.kunci)).map(b =>
-    h('a', { class: 'ubin', href: hrefBagian(b) }, h('span', { class: 'ik' }, b.ikon), h('div', null, h('b', null, b.label), h('small', null, 'Kelola')) ));
+    h('a', { class: 'ubin', href: hrefBagian(b) }, h('span', { class: 'ik' }, b.ikon), h('div', null, h('b', null, b.label), h('small', null, b.kunci === 'aplikasi_guru' ? 'Jadwal, daftar hadir, nilai' : 'Kelola')) ));
   if (adalahAdmin()) ubin.push(
     h('a', { class: 'ubin', href: '#/pengguna' }, h('span', { class: 'ik' }, '👥'), h('div', null, h('b', null, 'Pengguna'), h('small', null, 'Akun & peran'))),
     h('a', { class: 'ubin', href: '#/peran' }, h('span', { class: 'ik' }, '🔐'), h('div', null, h('b', null, 'Peran & Hak Akses'), h('small', null, 'Buka/tutup akses'))));

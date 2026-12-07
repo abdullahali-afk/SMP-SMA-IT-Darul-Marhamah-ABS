@@ -36,9 +36,24 @@ Perubahan di panel disalin ke website oleh GitHub Actions (`.github/workflows/si
    `select public.atur_token_terbit('github_pat_...');`
 4. Jika token kedaluwarsa, buat token baru dan ulangi langkah 3 saja. Jangan kirim token ke siapa pun.
 
+## Portal Guru (sejak 7 Des 2026)
+
+Alamat: **https://darulmarhamahabs.my.id/guru/** · coba tanpa akun: **https://darulmarhamahabs.my.id/guru/?coba**
+
+Aplikasi harian untuk guru mata pelajaran umum (tampilan meniru portal dosen: kartu sapaan, angka ringkas, Menu Cepat, menu samping). Guru masuk dengan akun yang sama dengan Panel Admin. Guru (bukan admin) yang masuk lewat `/aplikasi/` atau APK langsung dibawa ke Portal Guru.
+
+**Menu**: Jadwal Mengajar · Daftar Hadir & Jurnal (per pertemuan, H/T/S/I/A, materi terisi otomatis dari rencana) · Rencana Pembelajaran (materi per pertemuan + tautan modul ajar) · Dokumen Elektronik (tautan Drive) · Input Nilai (komponen berbobot, total & huruf otomatis, Berita Acara, Terbitkan = kunci) · Tugas & Ujian · Bank Soal (PG/esai → naskah ujian siap cetak + kunci) · Kelas Ajar Saya · Kelas & Santri (tempel daftar dari Excel) · Rekap Wali Kelas · Akun (nama, ganti password).
+
+**Pasang sekali**: Supabase → SQL Editor → jalankan `supabase/aplikasi-guru.sql` (sudah termasuk di `setup.sql`). File ini membuat tabel `ag_*`, memberi peran **Guru** akses `aplikasi_guru`, dan mengatur keamanan (guru hanya bisa mengubah datanya sendiri; kelas & santri dipakai bersama). Peran lain dibuka di Panel Admin → **Peran & Hak Akses** → kolom **Portal Guru**.
+
+**Lancar walau sinyal lemah**: setiap isian langsung tersimpan di perangkat (localStorage), lalu dikirim ke Supabase otomatis saat online (status di kanan atas: Tersimpan / n menunggu / Offline). Tampilan portal disimpan oleh `sw.js`, jadi tetap terbuka tanpa internet. Sebelum SQL dijalankan, data tetap tersimpan di perangkat dan terkirim setelah tabel dibuat.
+
+**Catatan**: tahun ajaran & semester dipilih dari tombol hijau di kanan atas; "Salin ke semester ini" di Kelas Ajar Saya menyalin kelas ajar semester sebelumnya. Huruf nilai: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, E < 60 (di `guru/app.js`, fungsi `huruf`).
+
 ## Struktur file
 | File / folder | Isi |
 |---|---|
+| `guru/` | Portal Guru (`app.js`, `guru.css`, `manifest.webmanifest`); tabel di `supabase/aplikasi-guru.sql` |
 | `admin/` | Panel admin (`konfigurasi.json` berisi Project URL & publishable key Supabase) |
 | `supabase/setup.sql` | Tabel, peran, hak akses, dan isi awal database (gabungan `skema.sql`, isi awal, `ppdb-online.sql`, `tim-media.sql`, `artikel.sql`) |
 | `scripts/sinkron.mjs` | Menyalin isi database ke `_data/`, `_posts/`, dan `_artikel/` |
