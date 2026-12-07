@@ -42,7 +42,7 @@
   // Admin, Guru, Panitia PPDB, Penguji SPMB, dll. -> panel (../admin/), menu tampil sesuai hak akses perannya.
   var KUNCI_PPDB = 'sb-ppdb-calon-santri';
   var TERAKHIR = 'dm-aplikasi-terakhir';
-  var URL_PPDB = '../pendaftaran/', URL_PANEL = '../admin/';
+  var URL_PPDB = '../pendaftaran/', URL_PANEL = '../admin/', URL_GURU = '../guru/';
   var APK = 'https://github.com/abdullahali-afk/SMP-SMA-IT-Darul-Marhamah-ABS/releases/latest/download/DarulMarhamah.apk';
   var diAplikasi = /DarulMarhamahApp/.test(navigator.userAgent) ||
     (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
@@ -90,7 +90,7 @@
     // Sudah pernah masuk: langsung buka dasbornya (kecuali pengguna memilih ganti akun).
     if (!/ganti/.test(location.hash) && (adaPpdb || adaPanel)) {
       var t = baca(TERAKHIR);
-      var tujuan = adaPpdb && adaPanel ? (t === 'ppdb' ? URL_PPDB : URL_PANEL) : adaPpdb ? URL_PPDB : URL_PANEL;
+      var tujuan = adaPpdb && adaPanel ? (t === 'ppdb' ? URL_PPDB : t === 'guru' ? URL_GURU : URL_PANEL) : adaPpdb ? URL_PPDB : (t === 'guru' ? URL_GURU : URL_PANEL);
       location.replace(tujuan);
       return;
     }
@@ -120,9 +120,18 @@
           { auth: { storageKey: pendaftar ? KUNCI_PPDB : KUNCI_PANEL, detectSessionInUrl: false } });
         var s = await tujuan.auth.setSession({ access_token: r.data.session.access_token, refresh_token: r.data.session.refresh_token });
         if (s.error) throw s.error;
-        tulis(TERAKHIR, pendaftar ? 'ppdb' : 'panel');
+        // Guru (bukan admin) langsung ke Portal Guru; admin & staf lain ke panel.
+        var keGuru = false;
+        if (!pendaftar) {
+          try {
+            var g = await tujuan.rpc('boleh', { bagian: 'aplikasi_guru' });
+            var a = await tujuan.rpc('adalah_admin');
+            keGuru = g.data === true && a.data !== true;
+          } catch (e2) { /* abaikan: buka panel */ }
+        }
+        tulis(TERAKHIR, pendaftar ? 'ppdb' : keGuru ? 'guru' : 'panel');
         btn.textContent = 'Membuka…';
-        location.replace(pendaftar ? URL_PPDB : URL_PANEL + '#/');
+        location.replace(pendaftar ? URL_PPDB : keGuru ? URL_GURU : URL_PANEL + '#/');
       } catch (ex) {
         btn.disabled = false; btn.textContent = 'Masuk';
         err.replaceChildren(h('div', { class: 'pesan galat' }, pesanGalat(ex)));
