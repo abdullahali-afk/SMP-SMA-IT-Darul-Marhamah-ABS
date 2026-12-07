@@ -9,6 +9,7 @@
 -- ---------- 1. Hak akses: bagian "aplikasi_guru" ----------
 -- Peran Guru otomatis mendapat akses. Peran lain bisa dicentang di
 -- Panel Admin → Peran & Hak Akses → kolom "Aplikasi Guru".
+-- Akun guru hanya memakai Portal Guru (tidak membuka bagian Panel Admin).
 update public.peran set akses = array_append(akses, 'aplikasi_guru')
  where kode = 'guru' and not ('aplikasi_guru' = any(akses));
 
@@ -154,7 +155,7 @@ end $$;
 
 -- ---------- 4. Keamanan (RLS) ----------
 -- Semua pemegang akses "aplikasi_guru" boleh melihat data (untuk rekap wali kelas).
--- Kelas & santri boleh ditambah/diubah oleh semua guru.
+-- Kelas hanya diubah admin; santri oleh admin atau wali kelasnya.
 -- Data mengajar (kelas ajar, pertemuan, nilai, tugas, soal, dokumen)
 -- hanya boleh diubah pemiliknya (atau admin).
 -- Tidak ada hapus permanen dari aplikasi (dihapus = true), kecuali oleh admin.
@@ -167,12 +168,11 @@ begin
     execute format('drop policy if exists hapus_admin on public.%I', t);
     execute format('create policy hapus_admin on public.%I for delete to authenticated using (public.adalah_admin())', t);
   end loop;
-  foreach t in array array['ag_kelas','ag_siswa'] loop
-    execute format('drop policy if exists tambah on public.%I', t);
-    execute format('create policy tambah on public.%I for insert to authenticated with check (public.boleh(''aplikasi_guru''))', t);
-    execute format('drop policy if exists ubah on public.%I', t);
-    execute format('create policy ubah on public.%I for update to authenticated using (public.boleh(''aplikasi_guru'')) with check (public.boleh(''aplikasi_guru''))', t);
-  end loop;
+  -- Kelas hanya diubah admin (lihat juga bagian 5 di bawah untuk santri).
+  drop policy if exists tambah on public.ag_kelas;
+  create policy tambah on public.ag_kelas for insert to authenticated with check (public.adalah_admin());
+  drop policy if exists ubah on public.ag_kelas;
+  create policy ubah on public.ag_kelas for update to authenticated using (public.adalah_admin()) with check (public.adalah_admin());
   foreach t in array array['ag_ajar','ag_pertemuan','ag_nilai','ag_tugas','ag_soal','ag_dokumen'] loop
     execute format('drop policy if exists tambah on public.%I', t);
     execute format('create policy tambah on public.%I for insert to authenticated with check (public.boleh(''aplikasi_guru'') and (guru_id = auth.uid() or public.adalah_admin()))', t);
@@ -184,6 +184,19 @@ end $$;
 grant select, insert, update, delete on
   public.ag_kelas, public.ag_siswa, public.ag_ajar, public.ag_pertemuan, public.ag_nilai,
   public.ag_tugas, public.ag_soal, public.ag_dokumen to authenticated;
+
+-- ---------- 5. Daftar santri: hanya admin atau wali kelasnya ----------
+create or replace function public.ag_wali(p_kelas uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.ag_kelas k where k.id = p_kelas and k.wali = auth.uid() and not k.dihapus)
+$$;
+drop policy if exists tambah on public.ag_siswa;
+create policy tambah on public.ag_siswa for insert to authenticated
+  with check (public.adalah_admin() or (public.boleh('aplikasi_guru') and public.ag_wali(kelas_id)));
+drop policy if exists ubah on public.ag_siswa;
+create policy ubah on public.ag_siswa for update to authenticated
+  using (public.adalah_admin() or public.ag_wali(kelas_id))
+  with check (public.adalah_admin() or (public.boleh('aplikasi_guru') and public.ag_wali(kelas_id)));
 
 -- Nama guru (untuk pilihan wali kelas & rekap): hanya nama, tanpa email.
 create or replace function public.ag_daftar_guru() returns table (id uuid, nama text)

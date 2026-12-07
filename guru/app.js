@@ -121,7 +121,7 @@
   /* ================= Status & data ================= */
   const S = {
     mode: 'demo', sb: null, uid: 'demo-guru', nama: 'Guru Contoh', email: '', peran: 'Guru',
-    galat: null, online: navigator.onLine, sinkronJalan: false, terakhir: null, guru: {}, pasang: null,
+    admin: false, bisaPanel: false, galat: null, online: navigator.onLine, sinkronJalan: false, terakhir: null, guru: {}, pasang: null,
     pref: { periode: periodeBawaan() }
   };
   const TABEL = ['kelas', 'siswa', 'ajar', 'pertemuan', 'nilai', 'tugas', 'soal', 'dokumen'];
@@ -200,6 +200,12 @@
         const baris = potret.filter(x => x[1]).map(([, r]) => { const o = {}; KOLOM[t].forEach(c => { if (r[c] !== undefined) o[c] = r[c] === '' && /_id$|^wali$|^tenggat$/.test(c) ? null : r[c]; }); return o; });
         for (let i = 0; i < baris.length; i += 200) {
           const { error } = await S.sb.from('ag_' + t).upsert(baris.slice(i, i + 200));
+          if (error && jenisGalat(error) === 'akses' && (t === 'kelas' || t === 'siswa')) {
+            // Perubahan kelas/santri yang tidak diizinkan: buang dan ambil ulang data server.
+            kunci.forEach(k => { delete DB.antre[k]; delete DB.data[t][k.split(':')[1]]; });
+            delete DB.sinkron[t]; berubah = true; toast('Perubahan kelas/santri hanya bisa oleh admin atau wali kelas.');
+            break;
+          }
           if (error) throw error;
         }
         potret.forEach(([k, r]) => { const now = DB.antre[k] && DB.data[t][DB.antre[k].id]; if (!r || (now && now.diubah === r.diubah)) delete DB.antre[k]; });
@@ -278,7 +284,7 @@
     nav.append(h('a', { href: '#beranda', 'data-r': 'beranda' }, ik('home'), 'Beranda'));
     MENU.forEach(([judul, isi]) => { nav.append(h('h4', null, judul)); isi.forEach(([r, i, t]) => nav.append(h('a', { href: '#' + r, 'data-r': r }, ik(i), t))); });
     nav.append(h('h4', null, 'LAINNYA'));
-    if (S.mode === 'online') nav.append(h('a', { href: '../admin/' }, ik('panel'), 'Panel Admin Website'));
+    if (S.mode === 'online' && S.bisaPanel) nav.append(h('a', { href: '../admin/' }, ik('panel'), 'Panel Admin Website'));
     nav.append(h('a', { href: '../', target: '_blank', rel: 'noopener' }, ik('web'), 'Website Sekolah'));
     if (S.mode === 'online') nav.append(h('a', { href: '#', onclick: (e) => { e.preventDefault(); keluar(); } }, ik('keluar'), 'Keluar'));
     const tutup = () => document.body.classList.remove('laci-buka');
@@ -375,6 +381,9 @@
     c.total = jml; return c;
   }
   const kelasPilihan = () => daftar('kelas').sort(urutNama);
+  // Kelas hanya diubah admin; daftar santri oleh admin atau wali kelasnya (dijaga juga oleh RLS).
+  const bolehKelas = () => S.mode === 'demo' || S.admin;
+  const bolehSantri = (kelasId) => { const k = DB.data.kelas[kelasId]; return bolehKelas() || !!(k && k.wali === S.uid); };
 
   /* ================= Halaman: Beranda ================= */
   function vBeranda() {
@@ -555,7 +564,7 @@
         h('div', { class: 'baris-alat', style: 'margin-bottom:6px' }, h('b', { class: 'lebar', style: 'font-size:18px' }, 'Kehadiran santri'),
           h('button', { class: 'btn garis kecil', type: 'button', onclick: semuaHadir }, ik('cek'), 'Semua hadir')),
         ringkas,
-        ss.length ? baris : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri')),
+        ss.length ? baris : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), bolehSantri(a.kelas_id) ? h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri') : h('div', null, 'Minta admin atau wali kelas mengisi daftar santri.')),
         h('div', { class: 'lengket-bawah' }, btnSimpan,
           ada ? h('button', { class: 'btn bahaya', 'aria-label': 'Hapus pertemuan', onclick: async () => { if (await tanya('Hapus pertemuan ke-' + ke + ' beserta daftar hadirnya?')) { hapus('pertemuan', ada.id); kotor = false; toast('Pertemuan dihapus'); location.hash = '#hadir-' + id; } } }, ik('sampah')) : null))];
     return isi;
@@ -754,7 +763,7 @@
         h('h2', { style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DAFTAR NILAI'),
         h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Hari (jam) / ruang', jadwalT], ['KKM', String(kkm)]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
         h('div', { class: 'no-print' }, stat),
-        ss.length ? h('div', { class: 'scroll' }, tabel) : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri')),
+        ss.length ? h('div', { class: 'scroll' }, tabel) : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), bolehSantri(a.kelas_id) ? h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri') : h('div', null, 'Minta admin atau wali kelas mengisi daftar santri.')),
         ttd())];
   }
 
@@ -997,7 +1006,7 @@
     }
     gambarJ();
     const tutup = lembar(baru ? 'Tambah kelas ajar' : 'Ubah kelas ajar', [dl,
-      medan('Kelas', pK, h('span', null, 'Kelas belum ada? ', h('a', { href: '#kelas', onclick: () => tutup() }, 'Tambah kelas & santri'))),
+      medan('Kelas', pK, bolehKelas() ? h('span', null, 'Kelas belum ada? ', h('a', { href: '#kelas', onclick: () => tutup() }, 'Tambah kelas & santri')) : 'Kelas belum ada? Minta admin menambahkannya.'),
       h('div', { class: 'dua' }, medan('Mata pelajaran', mapel), medan('Kode mapel', kode)),
       h('div', { class: 'dua' }, medan('Target pertemuan', target, 'Biasanya 16–18 per semester per jam.'), medan('KKM', kkm)),
       h('h4', { style: 'margin:8px 0' }, 'Jam mengajar'), wadahJ,
@@ -1019,8 +1028,9 @@
   /* ================= Kelas & Santri ================= */
   function vKelas() {
     const kls = kelasPilihan();
-    const isi = [kepalaHalaman('Kelas & Santri', 'Data bersama untuk semua guru', '#beranda', h('button', { class: 'btn kecil', onclick: () => formKelas(null) }, ik('plus'), 'Kelas'))];
-    if (!kls.length) return isi.concat(kosong('Belum ada kelas', 'Tambahkan kelas, lalu tempel daftar nama santri sekaligus dari Excel.', h('button', { class: 'btn', onclick: () => formKelas(null) }, ik('plus'), 'Tambah kelas')));
+    const isi = [kepalaHalaman('Kelas & Santri', bolehKelas() ? 'Data bersama untuk semua guru' : 'Kelas diatur admin · daftar santri diisi wali kelas', '#beranda', bolehKelas() ? h('button', { class: 'btn kecil', onclick: () => formKelas(null) }, ik('plus'), 'Kelas') : null)];
+    if (!kls.length) return isi.concat(bolehKelas() ? kosong('Belum ada kelas', 'Tambahkan kelas, lalu tempel daftar nama santri sekaligus dari Excel.', h('button', { class: 'btn', onclick: () => formKelas(null) }, ik('plus'), 'Tambah kelas'))
+      : kosong('Belum ada kelas', 'Kelas dibuat oleh admin sekolah di Panel Admin → Pembagian Mengajar.'));
     ['SMP', 'SMA'].forEach(j => {
       const d = kls.filter(k => (k.jenjang || 'SMP') === j); if (!d.length) return;
       isi.push(h('h3', { class: 'judul' }, j + ' IT Darul Marhamah'), h('div', { class: 'ubin-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(220px,1fr))' }, d.map(k =>
@@ -1049,8 +1059,10 @@
   function vKelasDetail(id) {
     const k = ambil('kelas', id); if (!k) return tidakDitemukan();
     const ss = siswaKelas(id);
-    const isi = [kepalaHalaman('Kelas ' + k.nama, k.jenjang + ' · ' + (k.tahun_ajaran || '') + (k.wali ? ' · Wali: ' + namaGuru(k.wali) : ''), '#kelas', h('button', { class: 'btn garis kecil', onclick: () => formKelas(k) }, 'Ubah kelas')),
-      h('div', { class: 'baris-alat' }, h('button', { class: 'btn', onclick: () => formSiswa(null, id) }, ik('plus'), 'Tambah santri'), h('button', { class: 'btn garis', onclick: () => tempelSiswa(id) }, ik('salin'), 'Tempel daftar dari Excel'))];
+    const ubahS = bolehSantri(id);
+    const isi = [kepalaHalaman('Kelas ' + k.nama, k.jenjang + ' · ' + (k.tahun_ajaran || '') + (k.wali ? ' · Wali: ' + namaGuru(k.wali) : ''), '#kelas', bolehKelas() ? h('button', { class: 'btn garis kecil', onclick: () => formKelas(k) }, 'Ubah kelas') : null),
+      ubahS ? h('div', { class: 'baris-alat' }, h('button', { class: 'btn', onclick: () => formSiswa(null, id) }, ik('plus'), 'Tambah santri'), h('button', { class: 'btn garis', onclick: () => tempelSiswa(id) }, ik('salin'), 'Tempel daftar dari Excel'))
+        : h('p', { class: 'contoh' }, 'Daftar santri diisi oleh admin atau wali kelas.')];
     if (!ss.length) return isi.concat(kosong('Belum ada santri', 'Cara tercepat: salin kolom NIS dan Nama dari Excel, lalu klik "Tempel daftar dari Excel".'));
     isi.push(h('div', { class: 'kartu' }, h('table', { class: 'stack' }, h('thead', null, h('tr', null, h('th', { class: 'n' }, 'No'), h('th', null, 'NIS'), h('th', null, 'Nama'), h('th', null, 'L/P'), h('th', null, ''))),
       h('tbody', null, ss.map((s, i) => h('tr', null, h('td', { class: 'n' }, i + 1), h('td', null, s.nis || '-'), h('td', null, h('b', null, s.nama)), h('td', null, s.jk || '-'), h('td', null, h('button', { class: 'btn garis kecil', onclick: () => formSiswa(s, id) }, 'Ubah'))))))));
@@ -1060,7 +1072,7 @@
     const baru = !s; s = s ? Object.assign({}, s) : { kelas_id: kelasId, nama: '', nis: '', jk: '' };
     const nama = h('input', { value: s.nama, autocomplete: 'off' }); const nis = h('input', { value: s.nis || '', inputmode: 'numeric', autocomplete: 'off' });
     const jk = h('select', null, h('option', { value: '' }, '-'), h('option', { value: 'L' }, 'Laki-laki'), h('option', { value: 'P' }, 'Perempuan')); jk.value = s.jk || '';
-    const pK = h('select', null, kelasPilihan().map(k => h('option', { value: k.id }, k.nama))); pK.value = s.kelas_id;
+    const pK = h('select', null, kelasPilihan().filter(k => bolehSantri(k.id)).map(k => h('option', { value: k.id }, k.nama))); pK.value = s.kelas_id;
     const tutup = lembar(baru ? 'Tambah santri' : 'Ubah santri', [medan('Nama lengkap', nama), h('div', { class: 'dua' }, medan('NIS', nis), medan('Jenis kelamin', jk)), !baru ? medan('Kelas (pindah kelas)', pK) : null],
       [!baru ? h('button', { class: 'btn bahaya kiri', onclick: async () => { tutup(); if (await tanya('Hapus ' + s.nama + ' dari kelas?')) { hapus('siswa', s.id); toast('Santri dihapus'); rute(true); } } }, ik('sampah'), 'Hapus') : null,
         baru ? h('button', { class: 'btn garis', onclick: () => kirim(true) }, 'Simpan & tambah lagi') : null,
@@ -1142,7 +1154,7 @@
           const { error } = await S.sb.rpc('ubah_nama_saya', { nama_baru: v });
           e.target.disabled = false;
           if (error) { toast('Gagal menyimpan nama. Periksa koneksi.'); return; }
-          S.nama = v; tulis('dmguru:akun', JSON.stringify({ uid: S.uid, nama: S.nama, email: S.email, peran: S.peran })); kerangka(); rute(true); toast('Nama tersimpan');
+          S.nama = v; tulis('dmguru:akun', JSON.stringify({ uid: S.uid, nama: S.nama, email: S.email, peran: S.peran, admin: S.admin, bisaPanel: S.bisaPanel })); kerangka(); rute(true); toast('Nama tersimpan');
         } }, 'Simpan nama')));
       const lama = h('input', { type: 'password', autocomplete: 'current-password' }), baru = h('input', { type: 'password', autocomplete: 'new-password' }), ulang = h('input', { type: 'password', autocomplete: 'new-password' });
       isi.push(h('div', { class: 'kartu' }, h('h3', { style: 'margin:0 0 10px' }, 'Ganti password'), medan('Password lama', lama), medan('Password baru', baru, 'Minimal 8 karakter.'), medan('Ulangi password baru', ulang),
@@ -1245,22 +1257,25 @@
     KUNCI = 'dmguru:' + user.id; muatLokal();
     try { S.guru = JSON.parse(baca(KUNCI + ':guru') || '{}') || {}; } catch (e) { S.guru = {}; }
     const tersimpan = (() => { try { return JSON.parse(baca('dmguru:akun') || 'null'); } catch (e) { return null; } })();
-    if (tersimpan && tersimpan.uid === user.id) { S.nama = tersimpan.nama; S.peran = tersimpan.peran; }
+    if (tersimpan && tersimpan.uid === user.id) { S.nama = tersimpan.nama; S.peran = tersimpan.peran; S.admin = !!tersimpan.admin; S.bisaPanel = !!tersimpan.bisaPanel; }
     else { S.nama = (user.user_metadata && user.user_metadata.nama) || S.email.split('@')[0]; S.peran = 'Guru'; }
     if (navigator.onLine) {
       try {
         const { data: p } = await S.sb.from('profil').select('nama, peran, aktif').eq('id', user.id).maybeSingle();
         if (p) {
           S.nama = p.nama || S.nama;
-          const { data: r } = await S.sb.from('peran').select('nama').eq('kode', p.peran).maybeSingle();
+          const { data: r } = await S.sb.from('peran').select('nama, akses').eq('kode', p.peran).maybeSingle();
           S.peran = (r && r.nama) || p.peran;
+          const akses = (r && r.akses) || [];
+          S.admin = akses.includes('*');
+          S.bisaPanel = S.admin || akses.some(a => a !== 'aplikasi_guru');
           if (p.peran === 'menunggu' || !p.aktif) return halamanTolak('Akun Anda sedang menunggu persetujuan admin atau dinonaktifkan. Hubungi admin sekolah.');
           const { data: boleh } = await S.sb.rpc('boleh', { bagian: 'aplikasi_guru' });
           if (boleh === false) S.galat = 'akses';
         } else return halamanTolak('Akun ini bukan akun guru/staf. Calon santri silakan membuka dasbor PPDB.');
       } catch (e) { /* offline / lambat: pakai data tersimpan */ }
     }
-    tulis('dmguru:akun', JSON.stringify({ uid: S.uid, nama: S.nama, email: S.email, peran: S.peran }));
+    tulis('dmguru:akun', JSON.stringify({ uid: S.uid, nama: S.nama, email: S.email, peran: S.peran, admin: S.admin, bisaPanel: S.bisaPanel }));
     tulis('dm-aplikasi-terakhir', 'guru');
     mulaiAplikasi();
     muatGuru(); sinkron();
@@ -1279,7 +1294,7 @@
     window.addEventListener('beforeunload', (e) => { if (window.__kotor && window.__kotor()) { e.preventDefault(); e.returnValue = ''; } });
   }
   function mulaiDemo() {
-    S.mode = 'demo'; S.uid = 'demo-guru'; S.nama = 'Ustadz Ahmad Fauzi, S.Pd.'; S.email = 'contoh@darulmarhamahabs.my.id'; S.peran = 'Guru (contoh)';
+    S.mode = 'demo'; S.uid = 'demo-guru'; S.nama = 'Ustadz Ahmad Fauzi, S.Pd.'; S.email = 'contoh@darulmarhamahabs.my.id'; S.peran = 'Guru (contoh)'; S.admin = true;
     KUNCI = 'dmguru:demo'; muatLokal();
     if (!daftar('kelas').length) isiContoh();
     mulaiAplikasi();
