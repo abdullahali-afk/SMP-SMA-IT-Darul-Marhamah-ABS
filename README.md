@@ -44,6 +44,10 @@ Aplikasi harian untuk guru mata pelajaran umum (tampilan meniru portal dosen: ka
 
 **Menu**: Jadwal Mengajar · Daftar Hadir & Jurnal (per pertemuan, H/T/S/I/A, materi terisi otomatis dari rencana) · Rencana Pembelajaran (materi per pertemuan + tautan modul ajar) · Dokumen Elektronik (tautan Drive) · Input Nilai (komponen berbobot, total & huruf otomatis, Berita Acara, Terbitkan = kunci) · Tugas & Ujian · Bank Soal (PG/esai → naskah ujian siap cetak + kunci) · Kelas Ajar Saya · Kelas & Santri (tempel daftar dari Excel) · Rekap Wali Kelas · Akun (nama, ganti password).
 
+**Membagi tugas mengajar (admin)**: Panel Admin → **Pembagian Mengajar** (`#/mengajar`). (1) tambah kelas (bisa tempel banyak) dan pilih wali kelas, (2) pilih guru + mata pelajaran + centang kelas → Simpan pembagian, (3) atur jam mengajar tiap kelas lewat "Jadwal / Ubah". Hasilnya langsung muncul di Portal Guru guru tersebut. Tabel "Beban mengajar" menampilkan jumlah kelas & jam per pekan setiap guru.
+
+**Akun guru banyak sekaligus**: Panel Admin → **Pengguna** → "Buat banyak akun guru sekaligus". Tempel dari Excel (Nama; Email; Password opsional, password kosong dibuat otomatis), pilih peran Guru → Buat semua akun → **Salin daftar akun & password** untuk dibagikan. Bila Supabase membatasi pendaftaran beruntun, proses berhenti dan baris yang belum berhasil bisa diulang 5–10 menit kemudian.
+
 **Pasang sekali**: Supabase → SQL Editor → jalankan `supabase/aplikasi-guru.sql` (sudah termasuk di `setup.sql`). File ini membuat tabel `ag_*`, memberi peran **Guru** akses `aplikasi_guru`, dan mengatur keamanan (guru hanya bisa mengubah datanya sendiri; kelas & santri dipakai bersama). Peran lain dibuka di Panel Admin → **Peran & Hak Akses** → kolom **Portal Guru**.
 
 **Lancar walau sinyal lemah**: setiap isian langsung tersimpan di perangkat (localStorage), lalu dikirim ke Supabase otomatis saat online (status di kanan atas: Tersimpan / n menunggu / Offline). Tampilan portal disimpan oleh `sw.js`, jadi tetap terbuka tanpa internet. Sebelum SQL dijalankan, data tetap tersimpan di perangkat dan terkirim setelah tabel dibuat.
