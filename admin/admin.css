@@ -340,3 +340,8 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-santri-daftar li{padding:4px 0;border-bottom:1px dashed var(--garis)}.kur-santri-daftar li:last-child{border-bottom:0}
 .kur-santri-daftar li{display:list-item}.kur-santri-daftar li>span{display:inline-block;width:calc(100% - 40px)}.kur-santri-daftar li small{color:var(--abu)}
 .kur-santri-daftar .ikon-btn{width:26px;height:26px;vertical-align:middle}
+.kur-dialog.kur-dialog-lebar{max-width:880px}
+.kur-tabel-unggah{max-height:52vh;overflow:auto}
+.kur-tabel-unggah td{font-size:13px;padding:6px 8px}
+.kur-baris-salah td{background:#fdecec}.kur-baris-salah td:last-child{color:#a12622}
+.kur-baris-lewat td{color:var(--abu)}

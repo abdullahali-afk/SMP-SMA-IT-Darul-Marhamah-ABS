@@ -65,6 +65,7 @@ Jalankan sekali `supabase/kurikulum.sql` di Supabase → SQL Editor (setelah `ap
 - **RPS dulu**: guru tidak bisa mengisi daftar hadir sebelum materi semua pertemuan di RPS terisi (dijaga aplikasi dan database).
 - Guru hanya bisa mengubah RPS di kelas ajarnya; jadwal, target pertemuan, KKM, dan bobot nilai dikunci untuk Bidang Kurikulum.
 - **Daftar santri**: Kurikulum & Jadwal → Kelas & Wali → **Unduh templat santri semua kelas** (Excel, kolom Kelas berpilihan) → isi → **Unggah daftar santri**. Ringkasan per kelas tampil sebelum disimpan; nama yang sudah ada tidak digandakan, kelas yang tidak dikenal dilewati. Per kelas: tombol **👥 santri** (unduh templat, unggah .xlsx/.csv, atau tempel). Pembaca/penulis Excel ada di `assets/lembar.js` (tanpa pustaka luar; file .xls lama perlu disimpan ulang sebagai .xlsx).
+- **Pembagian dari Excel**: tab Pembagian → **Unduh templat pembagian** (Nama Guru, Mata Pelajaran, Kelas, JP per Pekan, Maks JP Berurutan, Target; daftar pilihan guru/kelas/mapel di lembar "Daftar") → isi → **Unggah pembagian**. Satu baris boleh beberapa kelas ("VII A, VII B" atau "Semua"). Pratinjau menandai baris baru, yang sudah ada/dipegang guru lain (dilewati), dan yang bermasalah (guru belum punya akun, kelas tidak dikenal, JP bukan angka); setelah disimpan jadwal langsung disusun otomatis. Akun guru juga bisa dibuat dari Excel: Pengguna → **Unduh templat akun guru** → isi Nama Lengkap & Email → **Unggah file** → Buat semua akun → **Unduh daftar akun (Excel)**.
 
 ## Struktur file
 | File / folder | Isi |

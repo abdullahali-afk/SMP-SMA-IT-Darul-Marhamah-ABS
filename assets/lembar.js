@@ -76,7 +76,9 @@
     const val = kol.map((k, i) => {
       const s = `${hurufKol(i)}2:${hurufKol(i)}${batas}`;
       if (k.pilihan) return `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak sah" error="Pilih dari daftar." sqref="${s}"><formula1>"${esc(k.pilihan.join(','))}"</formula1></dataValidation>`;
-      if (k.rujukan) return `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak sah" error="Pilih dari daftar." sqref="${s}"><formula1>${esc(k.rujukan)}</formula1></dataValidation>`;
+      if (k.rujukan) return k.bebas
+        ? `<dataValidation type="list" errorStyle="warning" allowBlank="1" showErrorMessage="1" errorTitle="Tidak ada di daftar" error="${esc(k.bebas === true ? 'Isian ini tidak ada di daftar. Klik Yes untuk tetap memakainya.' : k.bebas)}" sqref="${s}"><formula1>${esc(k.rujukan)}</formula1></dataValidation>`
+        : `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak sah" error="Pilih dari daftar." sqref="${s}"><formula1>${esc(k.rujukan)}</formula1></dataValidation>`;
       return '';
     }).filter(Boolean);
     const beku = kol.length ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '';
@@ -163,6 +165,31 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  /* ---------- Tabel umum: cari baris judul lalu ambil kolom ----------
+     kolom: {kunci: RegExp untuk judul kolom}; wajib: kunci yang harus ada.
+     Hasil: {baris:[{kunci: teks, _baris: nomor baris di file}], ada:{kunci: true}} atau null bila judul tidak ketemu. */
+  function tabel(lembar, kolom, wajib, polaLembar) {
+    const urutan = lembar.slice().sort((a, b) => (polaLembar && polaLembar.test(b.nama) ? 1 : 0) - (polaLembar && polaLembar.test(a.nama) ? 1 : 0));
+    for (const l of urutan) {
+      const rows = l.baris;
+      for (let i = 0; i < Math.min(rows.length, 8); i++) {
+        const peta = {};
+        (rows[i] || []).forEach((x, c) => { const t = rapi(x).replace(/[*:]+$/, '').trim(); for (const k in kolom) if (peta[k] === undefined && kolom[k].test(t)) { peta[k] = c; break; } });
+        if (peta[wajib] === undefined) continue;
+        const baris = [];
+        rows.slice(i + 1).forEach((b, j) => {
+          if (!b || !b.some((x) => String(x || '').trim())) return;
+          const o = { _baris: i + j + 2 };
+          for (const k in peta) o[k] = String(b[peta[k]] == null ? '' : b[peta[k]]).replace(/\s+/g, ' ').trim();
+          baris.push(o);
+        });
+        const ada = {}; for (const k in peta) ada[k] = true;
+        return { baris, ada, lembar: l.nama };
+      }
+    }
+    return null;
+  }
+
   /* ---------- Khusus daftar santri ---------- */
   const rapi = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const jkDari = (x) => { const t = rapi(x); if (/^(l|lk|laki|laki-laki|laki laki|putra|ikhwan)$/.test(t)) return 'L'; if (/^(p|pr|perempuan|putri|akhwat|wanita)$/.test(t)) return 'P'; return ''; };
@@ -221,5 +248,5 @@
     samaKelas: (a, b) => rapi(a) === rapi(b)
   };
 
-  akar.Lembar = { buatXlsx, baca, bacaCsv, unduh, santri, rapi };
+  akar.Lembar = { buatXlsx, baca, bacaCsv, unduh, santri, rapi, tabel };
 })(typeof window !== 'undefined' ? window : globalThis);
