@@ -420,11 +420,14 @@ function tabJadwal(c) {
           let isi = null;
           for (const a of c.ajar) {
             if (a.kelas_id !== k.id) continue;
-            const e = (ST.draf[a.id] || []).find(e2 => Number(e2.hari) === x && menit(e2.mulai) < menit(jam[p].selesai) && menit(jam[p].mulai) < menit(e2.selesai));
-            if (e) { isi = { a, e }; break; }
+            const i = (ST.draf[a.id] || []).findIndex(e2 => Number(e2.hari) === x && menit(e2.mulai) < menit(jam[p].selesai) && menit(jam[p].mulai) < menit(e2.selesai));
+            if (i >= 0) { isi = { a, e: ST.draf[a.id][i], i }; break; }
           }
-          tr.append(isi ? h('td', { class: 'kur-induk-isi', style: 'background:' + warnaMapel(isi.a.mapel), title: isi.a.mapel + ' · ' + namaGuru(isi.a.guru_id) }, h('b', null, isi.a.mapel), h('small', null, singkat(namaGuru(isi.a.guru_id))))
-            : h('td', { class: 'kur-induk-kosong' }, '–'));
+          const buka = isi ? () => dialogEntri(isi.a, isi.i) : () => dialogTambah('kelas', k.id, x, p);
+          tr.append(h('td', { class: isi ? 'kur-induk-isi' + (isi.e.kunci ? ' terkunci' : '') : 'kur-induk-kosong', style: isi ? 'background:' + warnaMapel(isi.a.mapel) : null, tabindex: '0',
+            title: isi ? isi.a.mapel + ' · ' + namaGuru(isi.a.guru_id) + ' — klik untuk kunci/pindah/hapus' : 'Klik untuk mengisi manual: ' + k.nama + ', ' + HARI[x] + ' JP ' + (p + 1),
+            onclick: buka, onkeydown: (ev) => { if (ev.key === 'Enter') buka(); } },
+            isi ? [h('b', null, isi.a.mapel), h('small', null, singkat(namaGuru(isi.a.guru_id))), isi.e.kunci ? h('span', { class: 'kur-gembok' }, '🔒') : null] : '+'));
         });
         tbody.append(tr);
       }
@@ -474,7 +477,7 @@ function tabJadwal(c) {
   function dialogTambah(mode, kunci, x, p) {
     const calon = c.ajar.filter(a => mode === 'kelas' ? a.kelas_id === kunci : a.guru_id === kunci)
       .map(a => ({ a, sisa: (Number(a.jp) || 0) - jpTerjadwal(ST.draf[a.id], jam) })).sort((u, v) => v.sisa - u.sisa || u.a.mapel.localeCompare(v.a.mapel, 'id'));
-    if (!calon.length) return toast(mode === 'kelas' ? 'Kelas ini belum punya pembagian mengajar.' : 'Guru ini belum punya pembagian di program ini.', true);
+    if (!calon.length) return toast(mode === 'kelas' ? 'Kelas ' + namaKelas(kunci) + ' belum punya pembagian mengajar. Bagikan dulu mapel & gurunya di tab Pembagian Mengajar, lalu isi jamnya di sini.' : 'Guru ini belum punya pembagian di program ini. Tambahkan dulu di tab Pembagian Mengajar.', true);
     const pA = h('select', null, calon.map(({ a, sisa }) => h('option', { value: a.id }, a.mapel + ' · ' + (mode === 'kelas' ? namaGuru(a.guru_id) : namaKelas(a.kelas_id)) + (sisa > 0 ? ' — sisa ' + sisa + ' JP' : ' — sudah lengkap'))));
     const pL = h('select', null, [1, 2, 3, 4].filter(n => p + n <= maksJam(x)).map(n => h('option', { value: n }, n + ' JP')));
     const setL = () => { const a = c.ajar.find(z => z.id === pA.value); const sisa = calon.find(z => z.a.id === pA.value).sisa; const mau = Math.max(1, Math.min(Number(a.blok) || 2, sisa > 0 ? sisa : Number(a.blok) || 2)); pL.value = String(Math.min(mau, pL.options.length)); };
@@ -490,7 +493,7 @@ function tabJadwal(c) {
   }
 
   return [h('div', { class: 'panel kur-panel-alat' }, alat, h('div', { class: 'kur-baris', style: 'margin-top:12px' }, tampil, fokus), ringkas,
-      h('p', { class: 'ket' }, 'Klik pelajaran untuk mengunci 🔒, memindah, atau menghapusnya. Klik sel "+" untuk mengatur manual. Abu-abu = guru mengajar di program lain.')),
+      h('p', { class: 'ket kur-cara' }, h('b', null, 'Atur manual: '), 'klik sel "+" yang kosong untuk memasang pelajaran, atau klik pelajaran untuk mengunci 🔒, memindah, atau menghapusnya (bisa di semua tampilan). Setelah selesai, klik "💾 Simpan jadwal". Abu-abu = guru mengajar di program lain.')),
     daftarKurang, ...kotak];
 }
 
