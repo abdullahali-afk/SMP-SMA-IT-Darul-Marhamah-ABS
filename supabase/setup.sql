@@ -1526,3 +1526,16 @@ begin
 end $$;
 revoke execute on function public.ag_kurikulum_hapus_akun(uuid[]) from public, anon;
 grant execute on function public.ag_kurikulum_hapus_akun(uuid[]) to authenticated;
+
+-- ---------- Daftar guru: hanya akun berperan Guru ----------
+-- Admin dan Bidang Kurikulum bukan guru, jadi tidak tampil di daftar guru,
+-- hari mengajar, pembagian mengajar, maupun pilihan wali kelas.
+create or replace function public.ag_daftar_guru() returns table (id uuid, nama text)
+language sql stable security definer set search_path = public as $$
+  select p.id, coalesce(nullif(p.nama, ''), split_part(p.email, '@', 1))
+    from public.profil p
+   where public.ag_pembaca() and p.aktif and p.peran = 'guru'
+   order by 2
+$$;
+revoke execute on function public.ag_daftar_guru() from public, anon;
+grant execute on function public.ag_daftar_guru() to authenticated;

@@ -353,3 +353,4 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-bahaya-isi>div.kur-bahaya-kosong{background:#f1f8f4;border-color:#cfe7d8}
 .kur-sudah{color:var(--hijau,#1e7a46);font-weight:600;margin:8px 0 0}
 .pesan.sukses{background:#eaf6ef;border-color:#bfe3cc;color:#14532d}
+.kur-yatim td{background:#fdecec}

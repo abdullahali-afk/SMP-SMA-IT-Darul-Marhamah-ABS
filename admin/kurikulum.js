@@ -62,7 +62,8 @@ function ctx() {
   atur.jml = atur.jml || {};
   return { prog, kelas, ajar, lain, atur, aturTersimpan: !!d.atur[prog] };
 }
-const namaGuru = (id) => { const g = ST.data.guru.find(x => x.id === id); return g ? g.nama : '(guru tidak aktif)'; };
+const namaGuru = (id) => { const g = ST.data.guru.find(x => x.id === id); return g ? g.nama : '(bukan akun guru)'; };
+const adaGuru = (id) => ST.data.guru.some(x => x.id === id);
 const singkat = (nama) => { const b = String(nama || '').replace(/,.*$/, '').replace(/^(ustadz(ah)?|ust\.?|ustz\.?|bapak|ibu|pak|bu|drs?\.?|hj?\.?)\s+/i, '').trim().split(/\s+/); return b.slice(0, 2).join(' '); };
 const namaKelas = (id) => { const k = ST.data.kelas.find(x => x.id === id); return k ? k.nama : '(kelas terhapus)'; };
 const tersedia = () => { const m = {}; Object.values(ST.data.sedia).forEach(r => { if (r.hari && r.hari.length) m[r.guru_id] = r.hari.map(Number); }); return m; };
@@ -430,6 +431,10 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
 function tabPembagian(c) {
   const d = D();
   const guru = ST.data.guru;
+  const yatim = c.ajar.filter(a => !adaGuru(a.guru_id));
+  const infoYatim = yatim.length ? h('div', { class: 'pesan peringatan', style: 'margin-bottom:14px' },
+    h('b', null, yatim.length + ' pembagian dipegang akun yang bukan Guru'), ' (admin, Bidang Kurikulum, atau akun nonaktif). Admin dan Bidang Kurikulum tidak dihitung sebagai guru. ',
+    'Pada baris bertanda ⚠ di daftar bawah, klik ', h('b', null, 'Ubah'), ' lalu pilih guru pengganti, atau hapus barisnya.') : null;
   const opsiGuru = (v) => [h('option', { value: '' }, '— pilih guru —'), ...guru.map(g => h('option', { value: g.id, selected: g.id === v }, g.nama))];
   const aGuru = h('select', { onchange: () => { ST.filterGuru = aGuru.value; } }, ...opsiGuru(ST.filterGuru));
   const mapelAda = [...new Set([...MAPEL_UMUM, ...ST.data.ajar.map(a => a.mapel), ...Object.values(c.atur.bobot).map(b => b.mapel)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'id'));
@@ -521,7 +526,8 @@ function tabPembagian(c) {
     const daftar = urut.filter(a => !ST.filterGuru || a.guru_id === ST.filterGuru);
     tb.replaceChildren(...(daftar.length ? daftar.map(a => {
       const tj = jpTerjadwal(a.jadwal, c.atur.jam), jp = Number(a.jp) || 0;
-      const tr = h('tr', null, h('td', null, namaGuru(a.guru_id)), h('td', null, h('b', null, a.mapel)), h('td', null, namaKelas(a.kelas_id)),
+      const yatim = !adaGuru(a.guru_id);
+      const tr = h('tr', { class: yatim ? 'kur-yatim' : null }, h('td', null, yatim ? h('span', { style: 'color:var(--merah,#b42318)', title: 'Akun ini bukan Guru (admin, Bidang Kurikulum, atau tidak aktif). Klik Ubah lalu pilih guru.' }, '⚠ ' + namaGuru(a.guru_id)) : namaGuru(a.guru_id)), h('td', null, h('b', null, a.mapel)), h('td', null, namaKelas(a.kelas_id)),
         h('td', null, h('span', { class: 'kur-jp ' + (tj >= jp ? 'ok' : 'kurang'), title: (a.jadwal || []).map(teksEntri).join('\n') || 'Belum terjadwal' }, tj + '/' + jp + ' JP')),
         h('td', null, rpsLengkap(a) ? h('span', { class: 'kur-jp ok' }, '✓ Lengkap') : h('span', { class: 'kur-jp kurang', title: 'Guru belum bisa mengisi daftar hadir sampai RPS lengkap' }, rpsTerisi(a) + '/' + (a.target || 0))),
         h('td', { style: 'white-space:nowrap' },
@@ -549,7 +555,7 @@ function tabPembagian(c) {
   }).filter(b => b.n && (!ST.filterGuru || b.g.id === ST.filterGuru));
   const belumMengajar = guru.filter(g => !c.ajar.some(a => a.guru_id === g.id));
 
-  return [dl,
+  return [dl, infoYatim,
     h('div', { class: 'panel' }, h('h2', null, 'Bagikan mata pelajaran ke guru'),
       c.kelas.length ? h('div', { class: 'kur-baris kur-unggah', style: 'gap:8px;margin-bottom:14px' },
         h('button', { class: 'btn btn-garis', type: 'button', onclick: () => unduhTemplatPembagian(c, mapelAda) }, '⬇ Unduh templat pembagian (Excel)'),
@@ -1193,13 +1199,18 @@ function tabGuru(c) {
   const sedia = ST.data.sedia;
   const guruProgram = new Set(c.ajar.map(a => a.guru_id));
   const daftar = ST.data.guru.slice().sort((a, b) => (guruProgram.has(b.id) - guruProgram.has(a.id)) || urutNama(a, b));
+  const yatim = new Set(c.ajar.filter(a => !adaGuru(a.guru_id)).map(a => a.guru_id));
   const tbody = h('tbody', null, daftar.map(g => {
     const r = sedia[g.id];
     const hari = new Set(r && r.hari && r.hari.length ? r.hari.map(Number) : c.atur.hari);
-    const jp = c.ajar.filter(a => a.guru_id === g.id).reduce((n, a) => n + (Number(a.jp) || 0), 0) + c.lain.filter(a => a.guru_id === g.id).reduce((n, a) => n + (Number(a.jp) || 0), 0);
+    const jpSini = c.ajar.filter(a => a.guru_id === g.id).reduce((n, a) => n + (Number(a.jp) || 0), 0);
+    const jpLain = c.lain.filter(a => a.guru_id === g.id).reduce((n, a) => n + (Number(a.jp) || 0), 0);
+    const jp = jpSini + jpLain;
+    const ket = jpSini && jpLain ? jpSini + ' JP di program ini + ' + jpLain + ' JP di program lain'
+      : jpSini ? null : jpLain ? 'Mengajar ' + jpLain + ' JP di program lain' : 'Belum mengajar';
     const kap = () => [...hari].filter(x => c.atur.hari.includes(x)).reduce((n, x) => n + Math.min(c.atur.jam.length, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : c.atur.jam.length), 0);
     const info = h('td', null);
-    const segarInfo = () => { const k = kap(); info.replaceChildren(h('span', { class: 'kur-jp ' + (jp <= k ? 'ok' : 'kurang'), title: 'JP mengajar per pekan / jam yang tersedia di hari-hari itu' }, jp + ' / ' + k + ' JP')); };
+    const segarInfo = () => { const k = kap(); info.replaceChildren(h('span', { class: 'kur-jp ' + (jp <= k ? 'ok' : 'kurang'), title: 'JP mengajar per pekan (semua program) / jam yang tersedia di hari-hari itu' + (jpLain ? '\n' + jpSini + ' JP di program ini, ' + jpLain + ' JP di program lain' : '') }, jp + ' / ' + k + ' JP')); };
     segarInfo();
     const cat = h('input', { type: 'text', value: (r && r.catatan) || '', placeholder: 'Contoh: mengajar di sekolah lain Kamis', style: 'min-width:200px' });
     let tTunda;
@@ -1215,11 +1226,12 @@ function tabGuru(c) {
       }, 500);
     };
     cat.addEventListener('change', simpan);
-    return h('tr', null, h('td', null, h('b', null, g.nama), guruProgram.has(g.id) ? null : h('small', { style: 'display:block;color:var(--abu)' }, 'Belum mengajar di program ini')),
+    return h('tr', null, h('td', null, h('b', null, g.nama), ket ? h('small', { style: 'display:block;color:var(--abu)' }, ket) : null),
       [1, 2, 3, 4, 5, 6, 7].map(x => h('td', { class: 'tengah' + (c.atur.hari.includes(x) ? '' : ' kur-libur') }, h('input', { type: 'checkbox', 'aria-label': g.nama + ' ' + HARI[x], checked: hari.has(x), onchange: (e) => { if (e.target.checked) hari.add(x); else hari.delete(x); segarInfo(); simpan(); } }))),
       info, h('td', null, cat));
   }));
-  return [...panelAkunGuru(c), h('h2', { style: 'margin:18px 0 10px' }, 'Hari mengajar guru'), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Centang hari guru BISA mengajar. Penyusun jadwal otomatis hanya menaruh pelajaran di hari itu. Berlaku untuk semua program. Tersimpan otomatis.'),
+  return [...panelAkunGuru(c), h('h2', { style: 'margin:18px 0 10px' }, 'Hari mengajar guru'), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Centang hari guru BISA mengajar. Penyusun jadwal otomatis hanya menaruh pelajaran di hari itu. Berlaku untuk semua program. Tersimpan otomatis. Hanya akun berperan Guru yang tampil; admin dan Bidang Kurikulum tidak termasuk.'),
+    yatim.size ? h('div', { class: 'pesan peringatan', style: 'margin-bottom:14px' }, yatim.size + ' akun yang bukan Guru masih memegang pembagian di program ini. ', h('a', { href: '#/mengajar/pembagian' }, 'Pindahkan ke guru di tab Pembagian'), '.') : null,
     h('div', { class: 'panel' }, h('div', { class: 'tabel-wrap' }, h('table', { class: 'kur-tabel-hari' }, h('thead', null, h('tr', null, h('th', null, 'Guru'), [1, 2, 3, 4, 5, 6, 7].map(x => h('th', { class: 'tengah' }, HARI[x].slice(0, 3))), h('th', null, 'Beban'), h('th', null, 'Catatan'))), tbody)))];
 }
 

@@ -214,9 +214,8 @@ create trigger cek_rps before insert on public.ag_pertemuan for each row execute
 create or replace function public.ag_daftar_guru() returns table (id uuid, nama text)
 language sql stable security definer set search_path = public as $$
   select p.id, coalesce(nullif(p.nama, ''), split_part(p.email, '@', 1))
-    from public.profil p join public.peran r on r.kode = p.peran
-   where public.ag_pembaca() and p.aktif
-     and ('*' = any(r.akses) or 'aplikasi_guru' = any(r.akses))
+    from public.profil p
+   where public.ag_pembaca() and p.aktif and p.peran = 'guru'   -- admin & Bidang Kurikulum bukan guru
    order by 2
 $$;
 revoke execute on function public.ag_daftar_guru() from public, anon;
