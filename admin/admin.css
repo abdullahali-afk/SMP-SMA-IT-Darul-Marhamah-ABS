@@ -269,3 +269,58 @@ fieldset.badan-item.terkunci{border:0;margin:0;min-width:0;opacity:.75}
 .tanda-foto:not(.kosong){padding:0;border:0;background:none}
 .item>.kepala-item .judul-item{min-width:70px}
 @media (max-width:600px){.tanda-foto .tf-teks{display:none}.tanda-foto.kosong{padding:1px 6px}}
+/* ---------- Bidang Kurikulum & jadwal ---------- */
+input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;background:#fff;font:inherit}
+.kur-atas .saklar-program{margin-bottom:12px}
+.kur-periode{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.kur-periode>div{min-width:140px}.kur-periode .ket{flex:1;min-width:220px;margin:0}
+.kur-tab{margin-top:4px}
+.kur-baris{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.kur-baris h2{margin:0;flex:1;min-width:200px}.kur-baris select{width:auto;min-width:180px}
+.kur-pilih-kelas{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:4px}
+.kur-pilih-kelas label{display:flex;gap:8px;align-items:center;font-weight:500;border:1px solid var(--garis);border-radius:7px;padding:7px 10px;cursor:pointer;margin:0}
+.kur-pilih-kelas label:has(input:checked){border-color:var(--hijau);background:var(--hijau-muda)}
+.kur-pilih-kelas small{display:block;color:var(--abu);font-weight:400;font-size:.74rem}
+.kur-jp{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.kur-jp.ok{background:var(--hijau-muda);color:var(--hijau-tua)}.kur-jp.kurang{background:#fff4e5;color:#8a4b0f}
+.kur-kosong{color:var(--abu);text-align:center;padding:18px}
+.kur-editor>td{background:#fafcfb}
+.kur-alat{display:flex;gap:8px;flex-wrap:wrap}
+.kur-seg{display:inline-flex;border:1px solid var(--garis);border-radius:8px;overflow:hidden}
+.kur-seg button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:.86rem;font-weight:600;color:var(--hijau-tua);cursor:pointer}
+.kur-seg button+button{border-left:1px solid var(--garis)}.kur-seg button.aktif{background:var(--hijau);color:#fff}
+.kur-ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kur-ringkas div{border:1px solid var(--garis);border-radius:10px;padding:10px 12px}.kur-ringkas b{display:block;font-size:1.3rem;color:var(--hijau-tua)}.kur-ringkas small{color:var(--abu)}
+.kur-ringkas .belum{border-color:#f3c77b;background:#fffaf0}.kur-ringkas .belum b{color:#8a4b0f}
+.kur-kurang ul{margin:6px 0 0 18px}.kur-kurang li{margin:3px 0}.kur-kurang small{display:block;opacity:.85}
+.kur-grid table{table-layout:fixed;min-width:640px}
+.kur-grid th,.kur-grid td{border:1px solid var(--garis);padding:6px;text-align:center;vertical-align:middle}
+.kur-grid thead th{position:sticky;top:0}
+.kur-jam{width:92px;text-align:left!important;background:#f7faf8}.kur-jam b{display:block;font-size:.82rem}.kur-jam small{color:var(--abu);font-weight:400;font-size:.72rem}
+.kur-isi{cursor:pointer;position:relative;font-size:.82rem;line-height:1.25}.kur-isi b{display:block;color:#1f2d26}.kur-isi small{color:#45534b}
+.kur-isi:hover,.kur-isi:focus{outline:2px solid var(--hijau);outline-offset:-2px}
+.kur-isi.terkunci{box-shadow:inset 0 0 0 2px #c9a227}.kur-isi.luar{cursor:default;color:var(--abu)}
+.kur-gembok{position:absolute;top:2px;right:4px;font-size:.7rem}
+.kur-kosong-sel{color:#b9c6bf;cursor:pointer;font-size:1.1rem}.kur-kosong-sel:hover,.kur-kosong-sel:focus{background:var(--hijau-muda);color:var(--hijau)}
+.kur-mati{background:repeating-linear-gradient(45deg,#f4f6f5,#f4f6f5 6px,#eceff0 6px,#eceff0 12px)}
+.kur-jeda td,.kur-jeda th{background:#fbf7ec;color:#8a6d1f;font-size:.74rem;padding:3px!important}
+.kur-induk{min-width:0!important}.kur-induk th,.kur-induk td{font-size:.74rem;padding:4px}
+.kur-hari{writing-mode:vertical-rl;transform:rotate(180deg);background:#f2f6f4;width:28px}
+.kur-hari-baru td,.kur-hari-baru th{border-top:2px solid var(--hijau)}
+.kur-jam-kecil{white-space:nowrap;color:var(--abu);width:78px}
+.kur-induk-isi b{display:block;font-size:.74rem}.kur-induk-isi small{font-size:.68rem;color:#45534b}.kur-induk-kosong{color:#c9d3ce}
+.kur-lapis{position:fixed;inset:0;background:rgba(10,30,20,.45);display:grid;place-items:center;z-index:200;padding:16px}
+.kur-dialog{background:#fff;border-radius:12px;max-width:520px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.kur-dialog h3{color:var(--hijau-tua);margin-bottom:10px}.kur-dialog p{margin:4px 0}
+.kur-dialog-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.kur-hari-cek{display:flex;gap:8px;flex-wrap:wrap}
+.kur-cek{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--garis);border-radius:8px;padding:7px 12px;cursor:pointer;margin:0}
+.kur-cek:has(input:checked){border-color:var(--hijau);background:var(--hijau-muda)}
+.kur-jml{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.kur-tabel-hari td.tengah,.kur-tabel-hari th.tengah{text-align:center}.kur-libur{background:#f4f6f5}
+.kur-tabel-hari input[type=checkbox]{width:18px;height:18px}
+.kur-komponen{display:grid;grid-template-columns:1fr 110px 30px;gap:8px;align-items:center;margin-bottom:6px}
+.kur-persen{display:flex;gap:4px;align-items:center}
+.kur-total{font-weight:600;font-size:.86rem;padding:4px 10px;border-radius:99px}.kur-total.ok{background:var(--hijau-muda);color:var(--hijau-tua)}.kur-total.salah{background:#fdecea;color:var(--merah)}
+.kur-kkm{display:inline-flex;gap:6px;align-items:center;margin:0 0 0 auto}
+@media(max-width:700px){.kur-komponen{grid-template-columns:1fr 90px 30px}.kur-kkm{margin-left:0}}
+@media print{.samping,.atas,.kur-atas,.kur-tab,.kur-panel-alat,.kur-kurang,.isi>.sub,#toast{display:none!important}.kerangka{display:block!important}.isi{padding:0!important}.isi>h1{display:none}
+  .kur-grid{break-inside:avoid;border:0;padding:0;margin-bottom:14px}.kur-kosong-sel{color:transparent}.kur-isi.terkunci{box-shadow:none}.kur-gembok{display:none}.tabel-wrap{overflow:visible!important}.kur-grid table{min-width:0}}

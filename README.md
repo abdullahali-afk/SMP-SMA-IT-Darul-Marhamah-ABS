@@ -56,6 +56,15 @@ Aplikasi harian untuk guru mata pelajaran umum (tampilan meniru portal dosen: ka
 
 **Catatan**: tahun ajaran & semester dipilih dari tombol hijau di kanan atas; "Salin ke semester ini" di Kelas Ajar Saya menyalin kelas ajar semester sebelumnya. Huruf nilai: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, E < 60 (di `guru/app.js`, fungsi `huruf`).
 
+### Bidang Kurikulum & jadwal otomatis (sejak 8 Des 2026)
+Jalankan sekali `supabase/kurikulum.sql` di Supabase → SQL Editor (setelah `aplikasi-guru.sql`; aman diulang).
+
+- **Akun kurikulum per program**: di Panel Admin → Pengguna, beri peran **Bidang Kurikulum** dan pilih kolom Program (Program Tahfizh / Program Takhassus). Akun itu hanya mengatur kelas, pembagian, jadwal, dan bobot nilai program tersebut. "Semua program" = keduanya.
+- **Kurikulum & Jadwal** (`#/mengajar`): Pembagian Mengajar (pilih nama guru, mapel, JP/pekan, kelas → langsung terjadwal otomatis), Jadwal (lengkapi/susun ulang otomatis, atur manual dengan klik sel, kunci 🔒, per kelas/per guru/jadwal induk, cetak), Kelas & Wali, Jam Pelajaran, Hari Mengajar Guru, Bobot Nilai per mapel.
+- **Tidak ada bentrok**: database menolak jadwal yang membuat guru atau kelas terpakai dua kali pada jam yang sama (juga lintas program). Penyusun otomatis ada di `admin/penjadwal.js`.
+- **RPS dulu**: guru tidak bisa mengisi daftar hadir sebelum materi semua pertemuan di RPS terisi (dijaga aplikasi dan database).
+- Guru hanya bisa mengubah RPS di kelas ajarnya; jadwal, target pertemuan, KKM, dan bobot nilai dikunci untuk Bidang Kurikulum.
+
 ## Struktur file
 | File / folder | Isi |
 |---|---|

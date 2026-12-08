@@ -59,8 +59,9 @@ function sibuk(btn, ya, teks) { btn.disabled = ya; if (teks) btn.textContent = t
 /* ---------- Hak akses ---------- */
 const adalahAdmin = () => !!(peranSaya && peranSaya.akses.includes('*'));
 const boleh = (bagian) => adalahAdmin() || !!(peranSaya && peranSaya.akses.includes(bagian));
-const semuaBagian = () => [window.BAGIAN_BERITA, window.BAGIAN_ARTIKEL, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI, window.BAGIAN_GURU].filter(Boolean);
-const hrefBagian = (b) => b.kunci === 'aplikasi_guru' ? '../guru/' : b.kunci === 'berita' || b.kunci === 'artikel' ? '#/' + b.kunci : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
+const semuaBagian = () => [window.BAGIAN_BERITA, window.BAGIAN_ARTIKEL, ...window.SKEMA, window.BAGIAN_PENDAFTAR, window.BAGIAN_NILAI, window.BAGIAN_GURU, window.BAGIAN_KURIKULUM].filter(Boolean);
+const BAGIAN_MENGAJAR = ['aplikasi_guru', 'kurikulum'];
+const hrefBagian = (b) => b.kunci === 'aplikasi_guru' ? '../guru/' : b.kunci === 'kurikulum' ? '#/mengajar' : b.kunci === 'berita' || b.kunci === 'artikel' ? '#/' + b.kunci : b.kunci === 'pendaftar' ? '#/pendaftar' : b.kunci === 'nilai_ppdb' ? '#/nilai-tes' : '#/konten/' + b.kunci;
 
 /* ---------- Mulai ---------- */
 async function mulai() {
@@ -197,9 +198,10 @@ function kerangka(judul, sub, ...isi) {
   if (profil.peran !== 'menunggu') {
     const spmb = ['pendaftar', 'nilai_ppdb'];
     const terbuka = semuaBagian().filter(b => boleh(b.kunci));
-    const isiWeb = terbuka.filter(b => !spmb.includes(b.kunci) && b.kunci !== 'aplikasi_guru'), menuSpmb = terbuka.filter(b => spmb.includes(b.kunci));
-    if (terbuka.some(b => b.kunci === 'aplikasi_guru')) samping.append(h('h4', null, 'Mengajar'), tautan('../guru/', '🧑‍🏫', 'Portal Guru'));
-    if (adalahAdmin()) samping.append(tautan('#/mengajar', '🗂️', 'Pembagian Mengajar'));
+    const isiWeb = terbuka.filter(b => !spmb.includes(b.kunci) && !BAGIAN_MENGAJAR.includes(b.kunci)), menuSpmb = terbuka.filter(b => spmb.includes(b.kunci));
+    if (terbuka.some(b => BAGIAN_MENGAJAR.includes(b.kunci))) samping.append(h('h4', null, 'Mengajar'));
+    if (bolehKurikulum()) samping.append(tautan('#/mengajar', '🗓️', 'Kurikulum & Jadwal'));
+    if (terbuka.some(b => b.kunci === 'aplikasi_guru')) samping.append(tautan('../guru/', '🧑‍🏫', 'Portal Guru'));
     if (isiWeb.length) { samping.append(h('h4', null, 'Isi Website')); isiWeb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
     if (menuSpmb.length) { samping.append(h('h4', null, 'SPMB')); menuSpmb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
   }
@@ -240,7 +242,7 @@ function rute() {
   if (r[0] === 'berita' || r[0] === 'artikel') return !boleh(r[0]) ? tolak() : (r[1] ? halamanTulisanForm(r[0], r[1]) : halamanTulisan(r[0]));
   if (r[0] === 'pengguna') return adalahAdmin() ? halamanPengguna() : tolak();
   if (r[0] === 'peran') return adalahAdmin() ? halamanPeran() : tolak();
-  if (r[0] === 'mengajar') return adalahAdmin() ? halamanMengajar() : tolak();
+  if (r[0] === 'mengajar') return bolehKurikulum() && window.halamanKurikulum ? window.halamanKurikulum(r[1]) : tolak();
   return halamanDasbor();
 }
 function tolak() { kerangka('Tidak ada akses', null, h('div', { class: 'pesan galat' }, 'Peran Anda tidak memiliki akses ke bagian ini. Hubungi admin.')); }
@@ -252,11 +254,10 @@ function halamanDasbor() {
       h('div', { class: 'pesan peringatan' }, 'Akun Anda sudah terdaftar dan sedang menunggu persetujuan admin. Setelah admin memberi peran (misalnya Guru atau Pegawai), menu pengelolaan akan muncul di sini.'));
   }
   const ubin = semuaBagian().filter(b => boleh(b.kunci)).map(b =>
-    h('a', { class: 'ubin', href: hrefBagian(b) }, h('span', { class: 'ik' }, b.ikon), h('div', null, h('b', null, b.label), h('small', null, b.kunci === 'aplikasi_guru' ? 'Jadwal, daftar hadir, nilai' : 'Kelola')) ));
+    h('a', { class: 'ubin', href: hrefBagian(b) }, h('span', { class: 'ik' }, b.ikon), h('div', null, h('b', null, b.label), h('small', null, b.kunci === 'aplikasi_guru' ? 'Jadwal, daftar hadir, nilai' : b.kunci === 'kurikulum' ? 'Pembagian, jadwal otomatis, bobot nilai' : 'Kelola')) ));
   if (adalahAdmin()) ubin.push(
     h('a', { class: 'ubin', href: '#/pengguna' }, h('span', { class: 'ik' }, '👥'), h('div', null, h('b', null, 'Pengguna'), h('small', null, 'Akun & peran'))),
-    h('a', { class: 'ubin', href: '#/peran' }, h('span', { class: 'ik' }, '🔐'), h('div', null, h('b', null, 'Peran & Hak Akses'), h('small', null, 'Buka/tutup akses'))),
-    h('a', { class: 'ubin', href: '#/mengajar' }, h('span', { class: 'ik' }, '🗂️'), h('div', null, h('b', null, 'Pembagian Mengajar'), h('small', null, 'Mapel & kelas tiap guru'))));
+    h('a', { class: 'ubin', href: '#/peran' }, h('span', { class: 'ik' }, '🔐'), h('div', null, h('b', null, 'Peran & Hak Akses'), h('small', null, 'Buka/tutup akses'))));
   kerangka('Assalamu\'alaikum, ' + (profil.nama || ''), 'Pilih bagian yang ingin Anda kelola.',
     h('div', { class: 'pesan info', style: 'margin-bottom:18px' }, 'Perubahan yang disimpan tampil di website dalam ±3 menit. Jika belum terlihat, muat ulang (refresh) halaman website.'),
     h('div', { class: 'kisi' }, ubin));
@@ -795,7 +796,7 @@ async function halamanPengguna() {
   const tbody = h('tbody');
   // Kolom program_ppdb ada setelah ppdb-online.sql versi terbaru dijalankan
   const adaProgram = (org || []).some(p => p && 'program_ppdb' in p);
-  const pilihProgramAkun = (v) => h('select', { title: 'Program yang boleh dikelola akun ini (data PPDB dan isi website)' },
+  const pilihProgramAkun = (v) => h('select', { title: 'Program yang boleh dikelola akun ini (data PPDB, isi website, dan Bidang Kurikulum)' },
     [['', 'Semua program'], ...PROGRAM_PPDB].map(([k, t]) => h('option', { value: k, selected: (v || '') === k }, t)));
   (org || []).forEach(p => {
     const nama = h('input', { type: 'text', value: p.nama || '' });
@@ -871,7 +872,7 @@ async function halamanPengguna() {
     panelBanyakAkun(),
     h('div', { class: 'panel tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Nama'), h('th', null, 'Email'), h('th', null, 'Peran'),
       adaProgram ? h('th', null, 'Program') : null, h('th', { class: 'tengah' }, 'Aktif'), h('th', null, ''))), tbody)),
-    adaProgram ? h('div', { class: 'pesan info' }, 'Program PPDB: pilih "Program Tahfizh" atau "Program Takhassus" untuk akun panitia/penguji yang hanya boleh mengelola satu program, misalnya peran "Ketua Panitia PPDB". Akun itu hanya melihat pendaftar program tersebut (dan pendaftar yang belum memilih program). "Semua program" = tanpa batasan. Admin selalu melihat semua program.')
+    adaProgram ? h('div', { class: 'pesan info' }, 'Kolom Program: pilih "Program Tahfizh" atau "Program Takhassus" untuk akun yang hanya boleh mengelola satu program, misalnya peran "Ketua Panitia PPDB" atau "Bidang Kurikulum". Akun Bidang Kurikulum Program Tahfizh hanya mengatur kelas, pembagian mengajar, jadwal, dan bobot nilai Program Tahfizh (begitu juga Takhassus). "Semua program" = tanpa batasan. Admin selalu melihat semua program.')
       : h('div', { class: 'pesan peringatan' }, 'Untuk membatasi akun panitia per program (Tahfizh/Takhassus), jalankan ulang file supabase/ppdb-online.sql versi terbaru di Supabase → SQL Editor.'));
 }
 
@@ -945,186 +946,13 @@ function panelBanyakAkun() {
     ta, pratinjau, h('div', { style: 'display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px' }, h('div', null, h('label', null, 'Peran'), tPeran), btn), hasil);
 }
 
-/* ---------- Pembagian mengajar (admin) ---------- */
-const HARI_AJAR = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu', 'Ahad'];
-const MAPEL_UMUM = ['Pendidikan Agama Islam', 'Bahasa Indonesia', 'Bahasa Inggris', 'Bahasa Arab', 'Matematika', 'IPA', 'IPS', 'Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi', 'Sejarah', 'PPKn / Pendidikan Pancasila', 'Informatika', 'Seni Budaya', 'PJOK', 'Prakarya', 'Bahasa Daerah'];
-const KOMPONEN_AWAL = () => [
-  { id: 'k1', nama: 'Keaktifan & Sikap', bobot: 15, ket: 'Partisipasi, adab, dan kedisiplinan di kelas' },
-  { id: 'k2', nama: 'Praktik / Proyek', bobot: 15, ket: 'Hasil praktik, proyek, atau portofolio' },
-  { id: 'k3', nama: 'Tugas', bobot: 20, ket: 'Rata-rata tugas harian' },
-  { id: 'k4', nama: 'Penilaian Tengah Semester', bobot: 20, ket: 'PTS' },
-  { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
-function periodeAwal() { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? { ta: y + '/' + (y + 1), sem: 'Ganjil' } : { ta: (y - 1) + '/' + y, sem: 'Genap' }; }
-let periodeMengajar = periodeAwal(), filterGuruMengajar = '';
-async function halamanMengajar() {
-  const J = '🗂️ Pembagian Mengajar';
-  kerangka(J, 'Memuat…');
-  const P = periodeMengajar;
-  const [rP, rK, rS, rA, rR] = await Promise.all([
-    sb.from('profil').select('id,nama,email,peran,aktif').order('nama'),
-    sb.from('ag_kelas').select('*').eq('dihapus', false).order('nama'),
-    sb.from('ag_siswa').select('kelas_id').eq('dihapus', false),
-    sb.from('ag_ajar').select('*').eq('dihapus', false).eq('tahun_ajaran', P.ta).eq('semester', P.sem),
-    sb.from('peran').select('*')]);
-  const gagal = [rP, rK, rS, rA, rR].find(r => r.error);
-  if (gagal) {
-    const belum = /PGRST205|42P01|does not exist|schema cache/i.test((gagal.error.message || '') + ' ' + (gagal.error.code || ''));
-    return kerangka(J, null, h('div', { class: 'pesan ' + (belum ? 'peringatan' : 'galat') }, belum
-      ? 'Database Portal Guru belum dipasang. Buka Supabase → SQL Editor → New query, tempel seluruh isi file supabase/aplikasi-guru.sql, lalu klik Run. Setelah itu muat ulang halaman ini.' : pesanGalat(gagal.error)));
-  }
-  const peranGuru = new Set((rR.data || []).filter(r => r.akses.includes('*') || r.akses.includes('aplikasi_guru')).map(r => r.kode));
-  const guru = (rP.data || []).filter(p => p.aktif && peranGuru.has(p.peran)).sort((a, b) => (a.nama || a.email).localeCompare(b.nama || b.email, 'id'));
-  const namaG = id => { const g = (rP.data || []).find(p => p.id === id); return g ? (g.nama || g.email) : '(akun terhapus)'; };
-  const kelas = rK.data || [];
-  const namaK = id => { const k = kelas.find(x => x.id === id); return k ? k.nama : '(kelas terhapus)'; };
-  const jmlSantri = {}; (rS.data || []).forEach(s => { jmlSantri[s.kelas_id] = (jmlSantri[s.kelas_id] || 0) + 1; });
-  const ajar = (rA.data || []).sort((a, b) => (namaG(a.guru_id) + a.mapel + namaK(a.kelas_id)).localeCompare(namaG(b.guru_id) + b.mapel + namaK(b.kelas_id), 'id'));
-  const jamTeks = j => HARI_AJAR[j.hari] + ' ' + (j.mulai || '') + (j.selesai ? '–' + j.selesai : '') + (j.ruang ? ' · ' + j.ruang : '');
-  const opsiGuru = (v) => [h('option', { value: '' }, '— pilih guru —'), ...guru.map(g => h('option', { value: g.id, selected: g.id === v }, (g.nama || g.email)))];
-
-  // Periode
-  const y = new Date().getFullYear();
-  const pTa = h('select', { onchange: () => { periodeMengajar = { ta: pTa.value, sem: pSem.value }; halamanMengajar(); } }, [y - 1, y, y + 1].map(t => t + '/' + (t + 1)).map(t => h('option', { value: t, selected: t === P.ta }, t)));
-  const pSem = h('select', { onchange: () => { periodeMengajar = { ta: pTa.value, sem: pSem.value }; halamanMengajar(); } }, ['Ganjil', 'Genap'].map(s => h('option', { value: s, selected: s === P.sem }, s)));
-
-  // ---- Kelas
-  const kNama = h('input', { type: 'text', placeholder: 'Contoh: VII A Putra' });
-  const kJenjang = h('select', null, h('option', { value: 'SMP' }, 'SMP'), h('option', { value: 'SMA' }, 'SMA'));
-  const kBanyak = h('textarea', { rows: 3, placeholder: 'Atau tempel banyak kelas, satu per baris:\nVII A Putra\nVII B Putri' });
-  const kBtn = h('button', { class: 'btn btn-garis', type: 'button', onclick: async () => {
-    const nama = [kNama.value.trim(), ...kBanyak.value.split(/\r?\n/).map(x => x.trim())].filter(Boolean);
-    if (!nama.length) return toast('Isi nama kelas.', true);
-    const ada = new Set(kelas.map(k => k.nama.toLowerCase()));
-    const baru = [...new Set(nama)].filter(n => !ada.has(n.toLowerCase())).map(n => ({ nama: n, jenjang: kJenjang.value, tahun_ajaran: P.ta }));
-    if (!baru.length) return toast('Kelas itu sudah ada.', true);
-    sibuk(kBtn, true, 'Menyimpan…');
-    const { error } = await sb.from('ag_kelas').insert(baru);
-    if (error) { sibuk(kBtn, false, '+ Tambah kelas'); return toast('Gagal: ' + pesanGalat(error), true); }
-    toast(baru.length + ' kelas ditambahkan.'); halamanMengajar();
-  } }, '+ Tambah kelas');
-  const tabelWali = h('tbody', null, kelas.map(k => {
-    const w = h('select', { onchange: async () => {
-      const { error } = await sb.from('ag_kelas').update({ wali: w.value || null }).eq('id', k.id);
-      if (error) return toast('Gagal: ' + pesanGalat(error), true);
-      toast('Wali kelas ' + k.nama + ' disimpan.');
-    } }, h('option', { value: '' }, '— belum ada —'), ...guru.map(g => h('option', { value: g.id, selected: g.id === k.wali }, g.nama || g.email)));
-    return h('tr', null, h('td', null, h('b', null, k.nama)), h('td', null, k.jenjang), h('td', null, String(jmlSantri[k.id] || 0)), h('td', null, w),
-      h('td', null, h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
-        if (!confirm('Hapus kelas ' + k.nama + '? Kelas hilang dari Portal Guru semua guru.')) return;
-        const { error } = await sb.from('ag_kelas').update({ dihapus: true }).eq('id', k.id);
-        if (error) return toast('Gagal: ' + pesanGalat(error), true);
-        toast('Kelas dihapus.'); halamanMengajar();
-      } }, 'Hapus')));
-  }));
-
-  // ---- Tambah pembagian
-  const aGuru = h('select', null, ...opsiGuru(filterGuruMengajar));
-  const aMapel = h('input', { type: 'text', list: 'dl-mapel-admin', placeholder: 'Contoh: Matematika' });
-  const dl = h('datalist', { id: 'dl-mapel-admin' }, [...new Set([...MAPEL_UMUM, ...ajar.map(a => a.mapel)])].map(m => h('option', { value: m })));
-  const aKode = h('input', { type: 'text', placeholder: 'Opsional' });
-  const aTarget = h('input', { type: 'number', min: 1, max: 80, value: 16 });
-  const aKkm = h('input', { type: 'number', min: 0, max: 100, value: 75 });
-  const cek = kelas.map(k => ({ k, el: h('input', { type: 'checkbox', value: k.id }) }));
-  const kotakKelas = h('div', { style: 'display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:4px' },
-    cek.map(({ k, el }) => h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--garis);border-radius:7px;padding:7px 10px;cursor:pointer' }, el, k.nama + ' (' + (jmlSantri[k.id] || 0) + ')')));
-  const aBtn = h('button', { class: 'btn btn-emas', type: 'button', onclick: async () => {
-    const dipilih = cek.filter(c => c.el.checked).map(c => c.k.id);
-    if (!aGuru.value) return toast('Pilih guru.', true);
-    if (!aMapel.value.trim()) return toast('Isi mata pelajaran.', true);
-    if (!dipilih.length) return toast('Centang minimal satu kelas.', true);
-    const mapel = aMapel.value.trim();
-    const sudah = new Set(ajar.filter(a => a.guru_id === aGuru.value && a.mapel.toLowerCase() === mapel.toLowerCase()).map(a => a.kelas_id));
-    const baru = dipilih.filter(id => !sudah.has(id)).map(id => ({ guru_id: aGuru.value, kelas_id: id, mapel, kode: aKode.value.trim() || null, tahun_ajaran: P.ta, semester: P.sem,
-      target: Math.max(1, Number(aTarget.value) || 16), kkm: Number(aKkm.value) || 75, jadwal: [], komponen: KOMPONEN_AWAL(), rencana: { link: '', materi: [] } }));
-    if (!baru.length) return toast('Pembagian itu sudah ada.', true);
-    sibuk(aBtn, true, 'Menyimpan…');
-    const { error } = await sb.from('ag_ajar').insert(baru);
-    if (error) { sibuk(aBtn, false, 'Simpan pembagian'); return toast('Gagal: ' + pesanGalat(error), true); }
-    filterGuruMengajar = aGuru.value;
-    toast(baru.length + ' kelas ajar ' + mapel + ' untuk ' + namaG(aGuru.value) + ' disimpan.' + (sudah.size ? ' ' + (dipilih.length - baru.length) + ' sudah ada.' : ''));
-    halamanMengajar();
-  } }, 'Simpan pembagian');
-
-  // ---- Daftar pembagian
-  const fGuru = h('select', { onchange: () => { filterGuruMengajar = fGuru.value; gambarDaftar(); } }, h('option', { value: '' }, 'Semua guru'), ...guru.map(g => h('option', { value: g.id, selected: g.id === filterGuruMengajar }, g.nama || g.email)));
-  const tbDaftar = h('tbody');
-  function editor(a, tr) {
-    const salinA = salin(a); salinA.jadwal = salinA.jadwal || [];
-    const eGuru = h('select', null, ...opsiGuru(a.guru_id));
-    const eMapel = h('input', { type: 'text', value: a.mapel, list: 'dl-mapel-admin' });
-    const eTarget = h('input', { type: 'number', min: 1, value: a.target });
-    const eKkm = h('input', { type: 'number', min: 0, max: 100, value: a.kkm });
-    const wadah = h('div');
-    const gambarJ = () => wadah.replaceChildren(...salinA.jadwal.map((j, i) => h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px' },
-      h('select', { onchange: e => { j.hari = Number(e.target.value); }, style: 'width:auto' }, [1, 2, 3, 4, 5, 6, 7].map(x => h('option', { value: x, selected: x === Number(j.hari) }, HARI_AJAR[x]))),
-      h('input', { type: 'time', value: j.mulai || '', style: 'width:auto', oninput: e => { j.mulai = e.target.value; } }), '–',
-      h('input', { type: 'time', value: j.selesai || '', style: 'width:auto', oninput: e => { j.selesai = e.target.value; } }),
-      h('input', { type: 'text', value: j.ruang || '', placeholder: 'Ruang', style: 'width:120px', oninput: e => { j.ruang = e.target.value; } }),
-      h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { salinA.jadwal.splice(i, 1); gambarJ(); } }, '×'))));
-    gambarJ();
-    const simpanBtn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
-      if (!eGuru.value || !eMapel.value.trim()) return toast('Guru dan mapel wajib diisi.', true);
-      if (salinA.jadwal.some(j => j.mulai && j.selesai && j.selesai <= j.mulai)) return toast('Jam selesai harus setelah jam mulai.', true);
-      sibuk(simpanBtn, true, 'Menyimpan…');
-      const { error } = await sb.from('ag_ajar').update({ guru_id: eGuru.value, mapel: eMapel.value.trim(), target: Math.max(1, Number(eTarget.value) || 16), kkm: Number(eKkm.value) || 0, jadwal: salinA.jadwal }).eq('id', a.id);
-      if (error) { sibuk(simpanBtn, false, 'Simpan'); return toast('Gagal: ' + pesanGalat(error), true); }
-      toast('Tersimpan.'); halamanMengajar();
-    } }, 'Simpan');
-    const ed = h('tr', null, h('td', { colspan: 6, style: 'background:#fafcfb' },
-      h('div', { class: 'form-tambah', style: 'margin-bottom:10px' }, h('div', null, h('label', null, 'Guru'), eGuru), h('div', null, h('label', null, 'Mapel'), eMapel),
-        h('div', null, h('label', null, 'Target pertemuan'), eTarget), h('div', null, h('label', null, 'KKM'), eKkm)),
-      h('label', null, 'Jam mengajar di kelas ' + namaK(a.kelas_id)), wadah,
-      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px' },
-        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { const l = salinA.jadwal[salinA.jadwal.length - 1]; salinA.jadwal.push({ hari: l ? Math.min(7, Number(l.hari) + 1) : 1, mulai: l ? l.mulai : '07:30', selesai: l ? l.selesai : '09:00', ruang: l ? l.ruang : '' }); gambarJ(); } }, '+ Jam'),
-        simpanBtn, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => ed.remove() }, 'Batal'))));
-    tr.after(ed);
-  }
-  function gambarDaftar() {
-    const d = ajar.filter(a => !filterGuruMengajar || a.guru_id === filterGuruMengajar);
-    tbDaftar.replaceChildren(...(d.length ? d.map(a => {
-      const tr = h('tr', null, h('td', null, namaG(a.guru_id)), h('td', null, h('b', null, a.mapel), a.kode ? h('small', { style: 'display:block;color:var(--abu)' }, a.kode) : null),
-        h('td', null, namaK(a.kelas_id)), h('td', null, (a.jadwal || []).length ? a.jadwal.map(j => h('div', null, jamTeks(j))) : h('small', { style: 'color:var(--abu)' }, 'Belum diatur')),
-        h('td', null, String(a.target)), h('td', { style: 'white-space:nowrap' },
-          h('button', { class: 'btn btn-garis btn-kecil', onclick: (e) => { const n = tr.nextElementSibling; if (n && n.querySelector('td[colspan]')) n.remove(); else editor(a, tr); } }, 'Jadwal / Ubah'), ' ',
-          h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
-            if (!confirm('Hapus pembagian ' + a.mapel + ' · ' + namaK(a.kelas_id) + ' dari ' + namaG(a.guru_id) + '? Daftar hadir & nilai yang sudah diisi ikut tersembunyi.')) return;
-            const { error } = await sb.from('ag_ajar').update({ dihapus: true }).eq('id', a.id);
-            if (error) return toast('Gagal: ' + pesanGalat(error), true);
-            toast('Pembagian dihapus.'); halamanMengajar();
-          } }, 'Hapus')));
-      return tr;
-    }) : [h('tr', null, h('td', { colspan: 6, style: 'color:var(--abu);text-align:center;padding:18px' }, 'Belum ada pembagian mengajar di ' + P.ta + ' ' + P.sem + '.'))]));
-  }
-  gambarDaftar();
-  const salinDaftar = h('button', { class: 'btn btn-garis btn-kecil', onclick: () => {
-    const t = [['Guru', 'Mata pelajaran', 'Kode', 'Kelas', 'Jadwal', 'Target'], ...ajar.map(a => [namaG(a.guru_id), a.mapel, a.kode || '', namaK(a.kelas_id), (a.jadwal || []).map(jamTeks).join('; '), a.target])].map(r => r.join('\t')).join('\n');
-    navigator.clipboard.writeText(t).then(() => toast('Disalin. Tempel di Excel.'), () => toast('Gagal menyalin.', true));
-  } }, 'Salin ke Excel');
-
-  // ---- Beban mengajar
-  const beban = guru.map(g => { const a = ajar.filter(x => x.guru_id === g.id); return { g, n: a.length, jam: a.reduce((s, x) => s + (x.jadwal || []).length, 0), mapel: [...new Set(a.map(x => x.mapel))].join(', ') }; });
-
-  kerangka(J, 'Bagikan mata pelajaran & kelas ke setiap guru. Hasilnya langsung muncul di Portal Guru masing-masing (Jadwal, Daftar Hadir, Input Nilai).',
-    h('div', { class: 'panel', style: 'display:flex;gap:12px;align-items:end;flex-wrap:wrap' }, h('div', null, h('label', null, 'Tahun ajaran'), pTa), h('div', null, h('label', null, 'Semester'), pSem),
-      h('p', { class: 'ket', style: 'flex:1;min-width:220px' }, guru.length + ' guru aktif · ' + kelas.length + ' kelas · ' + ajar.length + ' kelas ajar. ', h('a', { href: '#/pengguna' }, 'Tambah akun guru'), ' · ', h('a', { href: '../guru/', target: '_blank' }, 'Buka Portal Guru'))),
-    !guru.length ? h('div', { class: 'pesan peringatan', style: 'margin-bottom:14px' }, 'Belum ada akun guru. Buat dulu di menu Pengguna (bisa banyak sekaligus).') : null,
-    h('div', { class: 'panel' }, h('h2', null, '1. Kelas & wali kelas'),
-      h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama kelas'), kNama), h('div', null, h('label', null, 'Jenjang'), kJenjang), h('div', null, kBtn)),
-      h('div', { style: 'margin-top:10px' }, kBanyak),
-      h('p', { class: 'ket', style: 'margin-top:8px' }, 'Daftar santri tiap kelas diisi di Portal Guru → Kelas & Santri (bisa tempel dari Excel) oleh admin atau wali kelasnya. Guru lain hanya melihat.'),
-      kelas.length ? h('div', { class: 'tabel-wrap', style: 'margin-top:12px' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Kelas'), h('th', null, 'Jenjang'), h('th', null, 'Santri'), h('th', null, 'Wali kelas'), h('th', null, ''))), tabelWali)) : null),
-    h('div', { class: 'panel' }, h('h2', null, '2. Bagikan mata pelajaran ke guru'), dl,
-      kelas.length ? [h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel), h('div', null, h('label', null, 'Kode (opsional)'), aKode),
-        h('div', null, h('label', null, 'Target pertemuan'), aTarget), h('div', null, h('label', null, 'KKM'), aKkm)),
-      h('label', { style: 'margin-top:12px' }, 'Kelas yang diajar (centang satu atau lebih)'), kotakKelas,
-      h('div', { style: 'margin-top:12px' }, aBtn), h('p', { class: 'ket', style: 'margin-top:8px' }, 'Jam mengajar diatur per kelas lewat tombol "Jadwal / Ubah" di daftar bawah, atau oleh guru sendiri di Portal Guru.')]
-        : h('div', { class: 'pesan info' }, 'Tambahkan kelas terlebih dahulu di langkah 1.')),
-    h('div', { class: 'panel' }, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, h('h2', { style: 'margin:0;flex:1' }, '3. Daftar pembagian ' + P.ta + ' ' + P.sem), fGuru, salinDaftar),
-      h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Guru'), h('th', null, 'Mapel'), h('th', null, 'Kelas'), h('th', null, 'Jadwal'), h('th', null, 'Target'), h('th', null, ''))), tbDaftar))),
-    guru.length ? h('div', { class: 'panel' }, h('h2', null, 'Beban mengajar'), h('div', { class: 'tabel-wrap' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', null, 'Guru'), h('th', null, 'Kelas ajar'), h('th', null, 'Jam per pekan'), h('th', null, 'Mata pelajaran'))),
-      h('tbody', null, beban.map(b => h('tr', null, h('td', null, b.g.nama || b.g.email), h('td', null, String(b.n)), h('td', null, String(b.jam)), h('td', null, b.mapel || h('small', { style: 'color:var(--merah)' }, 'Belum ada'))))))) ) : null);
-}
+/* ---------- Bidang Kurikulum: lihat admin/kurikulum.js ---------- */
+const bolehKurikulum = () => adalahAdmin() || boleh('kurikulum');
+window.DMA = {
+  get sb() { return sb; }, get profil() { return profil; }, get cfg() { return cfg; },
+  h, toast, pesanGalat, salin, sibuk, kerangka, adalahAdmin, boleh, tandaiKotor, bersih,
+  programSaya: () => programSaya(), namaProgram: (k) => namaProgram(k), get PROGRAM_PPDB() { return PROGRAM_PPDB; },
+};
 
 /* ---------- Peran & hak akses (admin) ---------- */
 async function halamanPeran() {
