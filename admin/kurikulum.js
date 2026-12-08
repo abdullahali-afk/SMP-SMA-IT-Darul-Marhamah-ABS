@@ -310,6 +310,7 @@ function tabJadwal(c) {
   if (!NP) return h('div', { class: 'pesan peringatan' }, 'Jam pelajaran belum diatur. ', h('a', { href: '#/mengajar/jam' }, 'Atur jam pelajaran'), '.');
   if (!c.ajar.length) return h('div', { class: 'pesan info' }, 'Belum ada pembagian mengajar. ', h('a', { href: '#/mengajar/pembagian' }, 'Bagikan mata pelajaran ke guru'), ' — jadwal langsung tersusun otomatis.');
   const maksJam = (x) => Math.min(NP, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : NP);
+  const namaJeda = (m1, m2) => ((c.atur.istirahat || []).filter(b => menit(b.mulai) < menit(m2) && menit(m1) < menit(b.selesai)).map(b => b.nama).join(' / ')) || 'Istirahat';
   const ubah = drafBerubah(c);
   const totalJp = c.ajar.reduce((n, a) => n + (Number(a.jp) || 0), 0);
   const terjadwal = c.ajar.reduce((n, a) => n + Math.min(Number(a.jp) || 0, jpTerjadwal(ST.draf[a.id], jam)), 0);
@@ -386,7 +387,7 @@ function tabJadwal(c) {
       });
       tbody.append(tr);
       if (p < NP - 1 && menit(jam[p + 1].mulai) - menit(jam[p].selesai) > 0)
-        tbody.append(h('tr', { class: 'kur-jeda' }, h('th', null, ''), h('td', { colspan: c.atur.hari.length }, 'Istirahat ' + jam[p].selesai + '–' + jam[p + 1].mulai)));
+        tbody.append(h('tr', { class: 'kur-jeda' }, h('th', null, ''), h('td', { colspan: c.atur.hari.length }, namaJeda(jam[p].selesai, jam[p + 1].mulai) + ' ' + jam[p].selesai + '–' + jam[p + 1].mulai)));
     }
     return h('div', { class: 'panel kur-grid' }, h('h2', null, judul),
       h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, ''), c.atur.hari.map(x => h('th', null, HARI[x])))), tbody)));
@@ -552,49 +553,123 @@ function tabKelas(c) {
 /* ---------- Tab: Jam pelajaran ---------- */
 function tabJam(c) {
   const d = D();
-  const kerja = JSON.parse(JSON.stringify({ hari: c.atur.hari, jam: c.atur.jam, jml: c.atur.jml }));
-  const wadah = h('div'), wadahJml = h('div', { class: 'kur-jml' });
+  const f2 = (x) => String(x).padStart(2, '0');
+  const keTeks = (m) => f2(Math.floor(m / 60) % 24) + ':' + f2(m % 60);
+  // Susunan waktu: JP dan istirahat ditulis sendiri-sendiri (jam & menit)
+  const slot = c.atur.jam.map(p => ({ jenis: 'jp', mulai: p.mulai, selesai: p.selesai }));
+  const ist = Array.isArray(c.atur.istirahat) ? c.atur.istirahat : null;
+  if (ist) ist.forEach(b => slot.push({ jenis: 'istirahat', mulai: b.mulai, selesai: b.selesai, nama: b.nama || 'Istirahat' }));
+  else for (let i = 1; i < c.atur.jam.length; i++) if (menit(c.atur.jam[i].mulai) > menit(c.atur.jam[i - 1].selesai)) slot.push({ jenis: 'istirahat', mulai: c.atur.jam[i - 1].selesai, selesai: c.atur.jam[i].mulai, nama: 'Istirahat' });
+  const kerja = { hari: c.atur.hari.slice(), jml: Object.assign({}, c.atur.jml), slot };
+  const urut = () => kerja.slot.sort((a, b) => menit(a.mulai) - menit(b.mulai) || (a.jenis === 'jp' ? -1 : 1));
+  const jpSaja = () => kerja.slot.filter(s => s.jenis === 'jp');
+  const wadah = h('div'), wadahJml = h('div', { class: 'kur-jml' }), info = h('div', { 'aria-live': 'polite' });
+
+  // Pilihan jam & menit (00–23 dan 00–59)
+  function pilihWaktu(nilai, ubah, label) {
+    const m = menit(nilai);
+    const j = h('select', { 'aria-label': label + ' (jam)', class: 'kur-jam-pilih' }, Array.from({ length: 24 }, (_, i) => h('option', { value: i, selected: Math.floor(m / 60) === i }, f2(i))));
+    const n = h('select', { 'aria-label': label + ' (menit)', class: 'kur-jam-pilih' }, Array.from({ length: 60 }, (_, i) => h('option', { value: i, selected: m % 60 === i }, f2(i))));
+    const ganti = () => ubah(f2(j.value) + ':' + f2(n.value));
+    j.addEventListener('change', ganti); n.addEventListener('change', ganti);
+    return h('span', { class: 'kur-waktu' }, j, h('b', null, ':'), n);
+  }
+  function periksa() {
+    const pesan = [];
+    kerja.slot.forEach(s => { if (!(menit(s.mulai) < menit(s.selesai))) pesan.push((s.jenis === 'jp' ? 'Ada JP' : 'Ada istirahat') + ' (' + s.mulai + '–' + s.selesai + ') yang selesainya tidak setelah mulai.'); });
+    for (let i = 1; i < kerja.slot.length; i++) {
+      const a = kerja.slot[i - 1], b = kerja.slot[i];
+      if (menit(b.mulai) < menit(a.selesai)) pesan.push(a.mulai + '–' + a.selesai + ' beririsan dengan ' + b.mulai + '–' + b.selesai + '.');
+    }
+    return pesan;
+  }
+  function gambar() {
+    urut();
+    let ke = 0;
+    const baris = kerja.slot.map((s, i) => {
+      const jp = s.jenis === 'jp'; if (jp) ke++;
+      const lama = menit(s.selesai) - menit(s.mulai);
+      const sebelum = kerja.slot[i - 1];
+      const celah = sebelum && menit(s.mulai) > menit(sebelum.selesai) ? h('tr', { class: 'kur-celah' }, h('td', { colspan: 6 }, 'Jeda ' + sebelum.selesai + '–' + s.mulai + ' (tidak dipakai)')) : null;
+      return [celah, h('tr', { class: jp ? null : 'kur-baris-ist' },
+        h('td', null, jp ? h('b', null, 'JP ' + ke) : h('span', { class: 'kur-label-ist' }, '☕')),
+        h('td', null, jp ? 'Jam pelajaran' : h('input', { type: 'text', value: s.nama || 'Istirahat', 'aria-label': 'Nama istirahat', placeholder: 'Istirahat / Sholat Dzuhur', oninput: (e) => { s.nama = e.target.value; } })),
+        h('td', null, pilihWaktu(s.mulai, (v) => { const dur = menit(s.selesai) - menit(s.mulai); s.mulai = v; if (dur > 0 && menit(s.selesai) <= menit(v)) s.selesai = keTeks(menit(v) + dur); gambar(); }, 'Mulai')),
+        h('td', null, pilihWaktu(s.selesai, (v) => { s.selesai = v; gambar(); }, 'Selesai')),
+        h('td', { class: lama > 0 ? null : 'kur-salah' }, lama + ' menit'),
+        h('td', null, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', 'aria-label': 'Hapus', onclick: () => { kerja.slot.splice(kerja.slot.indexOf(s), 1); gambar(); } }, '×')))];
+    }).flat();
+    wadah.replaceChildren(h('div', { class: 'tabel-wrap' }, h('table', { class: 'kur-tabel-jam' },
+      h('thead', null, h('tr', null, ['', 'Jenis', 'Mulai (jam : menit)', 'Selesai (jam : menit)', 'Lama', ''].map(t => h('th', null, t)))),
+      h('tbody', null, baris.length ? baris : h('tr', null, h('td', { colspan: 6, class: 'kur-kosong' }, 'Belum ada jam. Klik "+ JP" atau pakai "Buat cepat" di bawah.'))))));
+    const p = periksa();
+    info.replaceChildren(...(p.length ? [h('div', { class: 'pesan galat', style: 'margin-top:10px' }, p.join(' '))] : []));
+    gambarJml();
+  }
+  function tambah(jenis) {
+    urut();
+    const akhir = kerja.slot[kerja.slot.length - 1];
+    const jpAkhir = jpSaja().slice(-1)[0];
+    const dur = jenis === 'jp' ? (jpAkhir ? menit(jpAkhir.selesai) - menit(jpAkhir.mulai) : Number(lamaJp.value) || 40) : 15;
+    const m = akhir ? menit(akhir.selesai) : 7 * 60 + 30;
+    kerja.slot.push(jenis === 'jp' ? { jenis, mulai: keTeks(m), selesai: keTeks(m + dur) } : { jenis, mulai: keTeks(m), selesai: keTeks(m + dur), nama: 'Istirahat' });
+    gambar();
+  }
+  function gambarJml() {
+    const n = jpSaja().length;
+    wadahJml.replaceChildren(...kerja.hari.map(x => h('div', null, h('label', null, HARI[x]), h('select', { onchange: (e) => { const v = Number(e.target.value); if (v >= n) delete kerja.jml[x]; else kerja.jml[x] = v; } },
+      Array.from({ length: Math.max(1, n) }, (_, i) => i + 1).map(k => h('option', { value: k, selected: k === Math.min(n, Number(kerja.jml[x]) > 0 ? Number(kerja.jml[x]) : n) }, k + ' JP'))))));
+  }
   const cbHari = [1, 2, 3, 4, 5, 6, 7].map(x => h('label', { class: 'kur-cek' }, h('input', { type: 'checkbox', checked: kerja.hari.includes(x), onchange: (e) => {
     kerja.hari = e.target.checked ? [...new Set([...kerja.hari, x])].sort() : kerja.hari.filter(y => y !== x); gambarJml();
   } }), HARI[x]));
-  function gambarJam() {
-    kerja.jam.sort((a, b) => menit(a.mulai) - menit(b.mulai));
-    wadah.replaceChildren(h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Jam ke', 'Mulai', 'Selesai', 'Lama', ''].map(t => h('th', null, t)))),
-      h('tbody', null, kerja.jam.map((p, i) => {
-        const lama = h('td', null, (menit(p.selesai) - menit(p.mulai)) + ' menit');
-        const segar = () => { lama.textContent = (menit(p.selesai) - menit(p.mulai)) + ' menit'; };
-        const jeda = i > 0 && menit(p.mulai) - menit(kerja.jam[i - 1].selesai) > 0 ? h('tr', { class: 'kur-jeda' }, h('td', { colspan: 5 }, 'Istirahat ' + kerja.jam[i - 1].selesai + '–' + p.mulai)) : null;
-        return [jeda, h('tr', null, h('td', null, h('b', null, String(i + 1))),
-          h('td', null, h('input', { type: 'time', value: p.mulai, onchange: (e) => { p.mulai = e.target.value; segar(); gambarJam(); } })),
-          h('td', null, h('input', { type: 'time', value: p.selesai, onchange: (e) => { p.selesai = e.target.value; segar(); gambarJam(); } })), lama,
-          h('td', null, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: () => { kerja.jam.splice(i, 1); gambarJam(); gambarJml(); } }, '×')))];
-      })))));
-  }
-  function gambarJml() {
-    wadahJml.replaceChildren(...kerja.hari.map(x => h('div', null, h('label', null, HARI[x]), h('select', { onchange: (e) => { const v = Number(e.target.value); if (v >= kerja.jam.length) delete kerja.jml[x]; else kerja.jml[x] = v; } },
-      Array.from({ length: kerja.jam.length }, (_, n) => n + 1).map(n => h('option', { value: n, selected: n === Math.min(kerja.jam.length, Number(kerja.jml[x]) > 0 ? Number(kerja.jml[x]) : kerja.jam.length) }, n + ' jam'))))));
-  }
-  gambarJam(); gambarJml();
-  const tambah = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
-    const l = kerja.jam[kerja.jam.length - 1]; const m = l ? menit(l.selesai) : 450; const f = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
-    kerja.jam.push({ mulai: f(m), selesai: f(m + 40) }); gambarJam(); gambarJml();
-  } }, '+ Tambah jam');
+
+  // Buat cepat: jam mulai, lama 1 JP, jumlah JP, istirahat setelah JP ke-…
+  let mulaiCepat = '07:30';
+  const lamaJp = h('input', { type: 'number', min: 10, max: 120, value: 40 });
+  const jmlJp = h('input', { type: 'number', min: 1, max: 16, value: 8 });
+  const istCepat = h('input', { type: 'text', value: '3:15, 6:75', placeholder: '3:15, 6:75' });
+  const buatCepat = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
+    const L = Number(lamaJp.value) || 40, N = Math.max(1, Math.min(16, Number(jmlJp.value) || 8));
+    const jeda = {}; String(istCepat.value).split(/[,;]/).forEach(t => { const m = /^\s*(\d+)\s*[:=]\s*(\d+)\s*$/.exec(t); if (m) jeda[Number(m[1])] = Number(m[2]); });
+    if (kerja.slot.length && !confirm('Ganti susunan waktu yang ada dengan hasil "Buat cepat"?')) return;
+    const baru = []; let m = menit(mulaiCepat);
+    for (let i = 1; i <= N; i++) {
+      baru.push({ jenis: 'jp', mulai: keTeks(m), selesai: keTeks(m + L) }); m += L;
+      if (jeda[i] && i < N) { baru.push({ jenis: 'istirahat', mulai: keTeks(m), selesai: keTeks(m + jeda[i]), nama: jeda[i] >= 45 ? 'Ishoma' : 'Istirahat' }); m += jeda[i]; }
+    }
+    kerja.slot = baru; gambar(); toast('Susunan waktu dibuat. Ubah jam/menit tiap baris bila perlu, lalu simpan.');
+  } }, 'Buat cepat');
+
   const simpan = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    urut();
     if (!kerja.hari.length) return toast('Pilih minimal satu hari sekolah.', true);
-    if (!kerja.jam.length) return toast('Tambahkan jam pelajaran.', true);
-    if (kerja.jam.some(p => !(menit(p.mulai) < menit(p.selesai)))) return toast('Ada jam yang selesainya tidak setelah mulai.', true);
-    for (let i = 1; i < kerja.jam.length; i++) if (menit(kerja.jam[i].mulai) < menit(kerja.jam[i - 1].selesai)) return toast('Jam ke-' + i + ' dan ke-' + (i + 1) + ' beririsan.', true);
-    const data = Object.assign({}, ST.data.atur[c.prog] || {}, { hari: kerja.hari, jam: kerja.jam, jml: kerja.jml });
+    if (!jpSaja().length) return toast('Tambahkan minimal satu JP.', true);
+    const p = periksa(); if (p.length) return toast(p[0], true);
+    const jam = jpSaja().map(s => ({ mulai: s.mulai, selesai: s.selesai }));
+    const istirahat = kerja.slot.filter(s => s.jenis === 'istirahat').map(s => ({ mulai: s.mulai, selesai: s.selesai, nama: String(s.nama || 'Istirahat').trim() || 'Istirahat' }));
+    const jml = {}; Object.entries(kerja.jml).forEach(([x, v]) => { if (Number(v) > 0 && Number(v) < jam.length) jml[x] = Number(v); });
+    const data = Object.assign({}, ST.data.atur[c.prog] || {}, { hari: kerja.hari, jam, istirahat, jml });
     d.sibuk(simpan, true, 'Menyimpan…');
     const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
     d.sibuk(simpan, false, 'Simpan jam pelajaran');
     if (error) return toast('Gagal: ' + galat(error), true);
-    toast('Jam pelajaran ' + d.namaProgram(c.prog) + ' disimpan. Jadwal yang sudah ada tidak berubah; klik "Susun ulang semua" di tab Jadwal bila perlu.'); muatUlang();
+    toast('Jam pelajaran ' + d.namaProgram(c.prog) + ' disimpan. Jadwal yang sudah ada tidak berubah; klik "Susun ulang semua" di tab Jadwal bila jamnya ikut berubah.'); muatUlang();
   } }, 'Simpan jam pelajaran');
-  return [!c.aturTersimpan ? h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Ini jam pelajaran contoh (1 JP = 40 menit). Sesuaikan lalu simpan.') : null,
+  gambar();
+  return [!c.aturTersimpan ? h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Ini susunan waktu contoh (1 JP = 40 menit). Sesuaikan lalu simpan.') : null,
     h('div', { class: 'panel' }, h('h2', null, 'Hari sekolah'), h('div', { class: 'kur-hari-cek' }, cbHari)),
-    h('div', { class: 'panel' }, h('h2', null, 'Jam pelajaran (JP)'), h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Jeda di antara dua jam otomatis dianggap istirahat. Pelajaran berurutan diusahakan tidak terpotong istirahat.'), wadah, h('div', { style: 'margin-top:10px' }, tambah)),
-    h('div', { class: 'panel' }, h('h2', null, 'Jumlah jam per hari'), h('p', { class: 'ket', style: 'margin-bottom:10px' }, "Misalnya Jum'at hanya sampai jam ke-5."), wadahJml),
+    h('div', { class: 'panel' }, h('h2', null, 'Susunan waktu: jam pelajaran (JP) & istirahat'),
+      h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Isi jam dan menit mulai/selesai setiap JP dan setiap istirahat. Lama tiap JP boleh berbeda. Pelajaran berurutan diusahakan tidak terpotong istirahat.'),
+      wadah, info,
+      h('div', { class: 'kur-alat', style: 'margin-top:10px' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => tambah('jp') }, '+ JP'), h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => tambah('istirahat') }, '+ Istirahat')),
+      h('details', { class: 'kur-cepat' }, h('summary', null, 'Buat cepat (isi otomatis lalu ubah seperlunya)'),
+        h('div', { class: 'form-tambah', style: 'margin-top:10px' },
+          h('div', null, h('label', null, 'Mulai JP 1'), pilihWaktu(mulaiCepat, (v) => { mulaiCepat = v; }, 'Mulai JP 1')),
+          h('div', null, h('label', null, 'Lama 1 JP (menit)'), lamaJp), h('div', null, h('label', null, 'Jumlah JP'), jmlJp),
+          h('div', null, h('label', null, 'Istirahat setelah JP ke : menit'), istCepat), h('div', null, buatCepat)),
+        h('p', { class: 'ket', style: 'margin-top:6px' }, 'Contoh "3:15, 6:75" = istirahat 15 menit setelah JP 3 dan 75 menit (ishoma) setelah JP 6.'))),
+    h('div', { class: 'panel' }, h('h2', null, 'Jumlah JP per hari'), h('p', { class: 'ket', style: 'margin-bottom:10px' }, "Misalnya Jum'at hanya sampai JP ke-5."), wadahJml),
     h('div', null, simpan)];
 }
 
