@@ -324,3 +324,9 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 @media(max-width:700px){.kur-komponen{grid-template-columns:1fr 90px 30px}.kur-kkm{margin-left:0}}
 @media print{.samping,.atas,.kur-atas,.kur-tab,.kur-panel-alat,.kur-kurang,.isi>.sub,#toast{display:none!important}.kerangka{display:block!important}.isi{padding:0!important}.isi>h1{display:none}
   .kur-grid{break-inside:avoid;border:0;padding:0;margin-bottom:14px}.kur-kosong-sel{color:transparent}.kur-isi.terkunci{box-shadow:none}.kur-gembok{display:none}.tabel-wrap{overflow:visible!important}.kur-grid table{min-width:0}}
+.kur-waktu{display:inline-flex;align-items:center;gap:4px}.kur-waktu select.kur-jam-pilih{width:auto;min-width:64px;padding:7px 8px}
+.kur-tabel-jam td{vertical-align:middle}.kur-tabel-jam input[type=text]{min-width:150px}
+.kur-baris-ist td{background:#fbf7ec}.kur-label-ist{font-size:1.1rem}
+.kur-celah td{background:#f4f6f5;color:var(--abu);font-size:.78rem;padding:4px 10px!important}
+.kur-salah{color:var(--merah);font-weight:600}
+.kur-cepat{margin-top:14px;border:1px dashed var(--garis);border-radius:8px;padding:10px 12px}.kur-cepat summary{cursor:pointer;font-weight:600;color:var(--hijau-tua)}
