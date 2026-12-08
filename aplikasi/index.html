@@ -120,13 +120,14 @@
           { auth: { storageKey: pendaftar ? KUNCI_PPDB : KUNCI_PANEL, detectSessionInUrl: false } });
         var s = await tujuan.auth.setSession({ access_token: r.data.session.access_token, refresh_token: r.data.session.refresh_token });
         if (s.error) throw s.error;
-        // Guru (bukan admin) langsung ke Portal Guru; admin & staf lain ke panel.
+        // Guru (bukan admin/kurikulum) langsung ke Portal Guru; admin, kurikulum & staf lain ke panel.
         var keGuru = false;
         if (!pendaftar) {
           try {
             var g = await tujuan.rpc('boleh', { bagian: 'aplikasi_guru' });
             var a = await tujuan.rpc('adalah_admin');
-            keGuru = g.data === true && a.data !== true;
+            var k = await tujuan.rpc('boleh', { bagian: 'kurikulum' });
+            keGuru = g.data === true && a.data !== true && k.data !== true;
           } catch (e2) { /* abaikan: buka panel */ }
         }
         tulis(TERAKHIR, pendaftar ? 'ppdb' : keGuru ? 'guru' : 'panel');

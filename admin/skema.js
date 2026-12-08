@@ -1303,3 +1303,4 @@ window.BAGIAN_ARTIKEL = {kunci:'artikel',label:'Artikel',ikon:'✍️'};
 window.BAGIAN_PENDAFTAR = {kunci:'pendaftar',label:'Pendaftar PPDB',ikon:'🧾'};
 window.BAGIAN_NILAI = {kunci:'nilai_ppdb',label:'Input Nilai SPMB',ikon:'📝'};
 window.BAGIAN_GURU = {kunci:'aplikasi_guru',label:'Portal Guru',ikon:'🧑‍🏫'};
+window.BAGIAN_KURIKULUM = {kunci:'kurikulum',label:'Kurikulum & Jadwal',ikon:'🗓️'};
