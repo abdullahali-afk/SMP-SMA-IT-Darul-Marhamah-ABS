@@ -350,3 +350,6 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-bahaya-isi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .kur-bahaya-isi>div{border:1px solid #f4d0cd;border-radius:10px;padding:12px;background:#fff8f7}
 .kur-bahaya-isi .ket{margin:6px 0 10px}
+.kur-bahaya-isi>div.kur-bahaya-kosong{background:#f1f8f4;border-color:#cfe7d8}
+.kur-sudah{color:var(--hijau,#1e7a46);font-weight:600;margin:8px 0 0}
+.pesan.sukses{background:#eaf6ef;border-color:#bfe3cc;color:#14532d}
