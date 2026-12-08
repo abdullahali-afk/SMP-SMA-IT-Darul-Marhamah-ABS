@@ -345,3 +345,8 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-tabel-unggah td{font-size:13px;padding:6px 8px}
 .kur-baris-salah td{background:#fdecec}.kur-baris-salah td:last-child{color:#a12622}
 .kur-baris-lewat td{color:var(--abu)}
+.kur-bahaya{border-color:#f1b0ac}
+.kur-bahaya>summary{cursor:pointer;font-weight:700;color:#a12622}
+.kur-bahaya-isi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.kur-bahaya-isi>div{border:1px solid #f4d0cd;border-radius:10px;padding:12px;background:#fff8f7}
+.kur-bahaya-isi .ket{margin:6px 0 10px}

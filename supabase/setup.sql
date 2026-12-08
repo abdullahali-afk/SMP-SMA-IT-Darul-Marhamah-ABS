@@ -1503,3 +1503,26 @@ grant execute on function public.ag_kurikulum_boleh_akun(uuid) to authenticated;
 grant execute on function public.ag_kurikulum_siapkan_guru(uuid, text, text, text) to authenticated;
 grant execute on function public.ag_kurikulum_daftar_akun() to authenticated;
 grant execute on function public.ag_kurikulum_atur_akun(uuid, text, text, boolean) to authenticated;
+
+-- Hapus akun guru program sendiri (permanen). Daftar hadir, nilai, dan data
+-- mengajar guru itu ikut terhapus. Guru yang masih punya pembagian mengajar di
+-- program LAIN dilewati agar data program lain tidak ikut hilang.
+create or replace function public.ag_kurikulum_hapus_akun(p_ids uuid[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_prog text; n int := 0; lewat int := 0;
+begin
+  if not public.boleh('kurikulum') then raise exception 'Hanya Bidang Kurikulum yang boleh menghapus akun guru' using errcode = '42501'; end if;
+  foreach v_id in array coalesce(p_ids, '{}'::uuid[]) loop
+    if not public.ag_kurikulum_boleh_akun(v_id) then lewat := lewat + 1; continue; end if;
+    select program_ppdb into v_prog from public.profil where id = v_id;
+    if exists (select 1 from public.ag_ajar a join public.ag_kelas k on k.id = a.kelas_id
+               where a.guru_id = v_id and not a.dihapus and not k.dihapus and coalesce(k.program, '') <> coalesce(v_prog, '')) then
+      lewat := lewat + 1; continue;
+    end if;
+    delete from auth.users where id = v_id;
+    n := n + 1;
+  end loop;
+  return jsonb_build_object('dihapus', n, 'dilewati', lewat);
+end $$;
+revoke execute on function public.ag_kurikulum_hapus_akun(uuid[]) from public, anon;
+grant execute on function public.ag_kurikulum_hapus_akun(uuid[]) to authenticated;
