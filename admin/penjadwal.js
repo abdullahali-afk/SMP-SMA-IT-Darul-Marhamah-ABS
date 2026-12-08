@@ -146,12 +146,54 @@
         }
         if (!beres) gagal.push(ui);
       }
+      // Tahap 2 — perbaikan "min-konflik": blok yang belum dapat jam dipaksa masuk ke slot
+      // dengan halangan paling sedikit; blok yang menghalangi dicabut lalu dicarikan tempat lagi.
+      // Aturan wajib tetap: tidak bentrok, hari guru, jam terakhir per hari, jadwal dikunci.
+      if (gagal.length && batasPerbaikan > 0) perbaiki(gagal);
+      function perbaiki(antre) {
+        const tenggat = Math.min(mulaiWaktu + batasWaktu, Date.now() + batasPerbaikan);
+        const jpAntre = () => antre.reduce((x, ui) => x + unit[ui].L, 0);
+        let terbaikJp = jpAntre(), terbaikLetak = letak.slice();
+        const tabu = new Map();
+        for (let it = 0; it < 60000 && antre.length; it++) {
+          if ((it & 31) === 0 && Date.now() > tenggat) break;
+          const qi = Math.floor(acak() * antre.length), ui = antre[qi], u = unit[ui], a = ajar[u.ai];
+          let pilih = null, biaya = Infinity;
+          for (const d of hariGuru(a.guru_id)) {
+            const g = G[a.guru_id][d], k = K[a.kelas_id][d]; if (!g || !k) continue;
+            for (let s = 0; s + u.L <= maksJam(d); s++) {
+              const hal = new Set(); let boleh = true;
+              for (let p = s; p < s + u.L && boleh; p++) for (const v of [g[p], k[p]]) { if (v === -1) { boleh = false; break; } if (v > 0) hal.add(v - 1); }
+              if (!boleh) continue;
+              if (hal.size && (tabu.get(ui + ':' + d + ':' + s) || 0) > it) continue;
+              let x = hal.size * 1.0;
+              hal.forEach(h2 => { x += unit[h2].L * 0.15; });
+              if (hariAjar[u.ai][d]) x += u.bedaHari ? 0.9 : 0.3;
+              x += acak() * 0.6;
+              if (x < biaya) { biaya = x; pilih = { d, s, hal }; }
+            }
+          }
+          if (!pilih) continue;
+          antre.splice(qi, 1);
+          pilih.hal.forEach(h2 => { const l = letak[h2]; tabu.set(h2 + ':' + l.d + ':' + l.s, it + 6 + Math.floor(acak() * 12)); lepas(h2); antre.push(h2); });
+          pasang(ui, pilih.d, pilih.s);
+          const jp = jpAntre();
+          if (jp < terbaikJp) { terbaikJp = jp; terbaikLetak = letak.slice(); }
+        }
+        // Kembalikan ke keadaan terbaik yang pernah dicapai
+        const sekarang = letak.slice();
+        sekarang.forEach((l, ui) => { if (l) lepas(ui); });
+        terbaikLetak.forEach((l, ui) => { if (l) pasang(ui, l.d, l.s); });
+        gagal.length = 0;
+        letak.forEach((l, ui) => { if (!l) gagal.push(ui); });
+      }
       let total = 0;
       letak.forEach((l, ui) => { if (l) total += skor(ui, l.d, l.s) - 0; });
       return { letak, gagal, total };
     }
 
     const batasWaktu = o.waktu == null ? 1500 : o.waktu, batasCoba = o.percobaan || 400;
+    const batasPerbaikan = o.perbaikan === false ? 0 : Math.max(150, batasWaktu * 0.35);
     const acak = acakDari(o.seed || 20261208);
     let best = null, tanpaPerbaikan = 0;
     for (let n = 0; n < batasCoba; n++) {

@@ -75,6 +75,49 @@ const sibukLain = (c) => c.lain.flatMap(a => (a.jadwal || []).map(e => ({ guru_i
 const warnaMapel = (m) => { let x = 0; for (const ch of kunciMapel(m)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return 'hsl(' + (x % 360) + ' 62% 92%)'; };
 const targetAwal = (jp, blok) => 16 * Math.max(1, Math.ceil((Number(jp) || 1) / Math.max(1, Number(blok) || 2)));
 
+/* ---------- Pemeriksaan: kenapa pembagian belum dapat jam ---------- */
+// Menghitung hal yang membuat jadwal MUSTAHIL lengkap (beban melebihi jam yang tersedia).
+function diagnosaJadwal(c) {
+  const NP = c.atur.jam.length;
+  const slot = (x) => Math.min(NP, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : NP);
+  const hariTeks = (hs) => hs.map(x => HARI[x]).join(', ');
+  const perAjar = {}, umum = [];
+  const tambah = (a, t) => { (perAjar[a.id] = perAjar[a.id] || []).push(t); };
+  const kapKelas = c.atur.hari.reduce((n, x) => n + slot(x), 0);
+  c.kelas.forEach(k => {
+    const aj = c.ajar.filter(a => a.kelas_id === k.id), butuh = aj.reduce((n, a) => n + (Number(a.jp) || 0), 0);
+    if (butuh > kapKelas) {
+      const nk = /^kelas\b/i.test(k.nama) ? k.nama : 'Kelas ' + k.nama;
+      const t = nk + ' butuh ' + butuh + ' JP per pekan, padahal jam pelajaran hanya ' + kapKelas + ' JP. Kurangi JP mapel di kelas ini atau tambah jam/hari di tab Jam Pelajaran.';
+      umum.push(t); aj.forEach(a => tambah(a, nk + ' kelebihan ' + (butuh - kapKelas) + ' JP.'));
+    }
+  });
+  const guruIds = [...new Set(c.ajar.map(a => a.guru_id))];
+  guruIds.forEach(gid => {
+    const di = c.ajar.filter(a => a.guru_id === gid), luar = c.lain.filter(a => a.guru_id === gid);
+    const hg = hariGuru(gid, c.atur), nama = namaGuru(gid);
+    if (!hg.length) { umum.push(nama + ': hari mengajarnya tidak ada yang sama dengan hari sekolah program ini. Atur di tab Guru & Akun.'); di.forEach(a => tambah(a, 'Hari mengajar guru tidak cocok dengan hari sekolah.')); return; }
+    const kap = hg.reduce((n, x) => n + slot(x), 0);
+    const butuh = di.reduce((n, a) => n + (Number(a.jp) || 0), 0) + luar.reduce((n, a) => n + jpTerjadwal(a.jadwal, c.atur.jam), 0);
+    if (butuh > kap) {
+      umum.push(nama + ' mengajar ' + butuh + ' JP per pekan' + (luar.length ? ' (termasuk program lain)' : '') + ', padahal hari mengajarnya (' + hariTeks(hg) + ') hanya memuat ' + kap + ' JP. Tambah hari mengajarnya, kurangi bebannya, atau bagi ke guru lain.');
+      di.forEach(a => tambah(a, nama + ' kelebihan beban ' + (butuh - kap) + ' JP.'));
+      return;
+    }
+    // Blok panjang: misalnya 12 kelas × 3 JP berurutan butuh 12 blok, tetapi sehari hanya muat 2 blok
+    for (let L = 4; L >= 2; L--) {
+      const n = di.reduce((x, a) => { const b = Math.max(1, Math.min(Number(a.blok) || 2, NP)); const jp = Number(a.jp) || 0; return x + (b >= L ? Math.floor(jp / b) : 0); }, 0);
+      const muat = hg.reduce((x, d) => x + Math.floor(slot(d) / L), 0);
+      if (n > muat) {
+        umum.push(nama + ' punya ' + n + ' blok ' + L + ' JP berurutan, padahal hari mengajarnya hanya muat ' + muat + ' blok sepanjang itu. Kecilkan "Maks JP berurutan" (tombol Ubah di Pembagian) atau tambah hari mengajarnya.');
+        di.filter(a => (Number(a.blok) || 2) >= L).forEach(a => tambah(a, 'Blok ' + L + ' JP ' + nama + ' terlalu banyak.'));
+        break;
+      }
+    }
+  });
+  return { umum, perAjar };
+}
+
 /* ---------- Kerangka halaman ---------- */
 async function halaman(tab) {
   const d = D();
@@ -487,9 +530,18 @@ function tabJadwal(c) {
     h('div', null, h('b', null, String(kurang.length)), h('small', null, 'pembagian belum lengkap')),
     h('div', null, h('b', null, String(c.ajar.reduce((n, a) => n + (ST.draf[a.id] || []).filter(e => e.kunci).length, 0))), h('small', null, 'jam dikunci 🔒')),
     h('div', { class: ubah.length ? 'belum' : null }, h('b', null, String(ubah.length)), h('small', null, 'perubahan belum disimpan')));
-  const daftarKurang = kurang.length ? h('div', { class: 'pesan peringatan kur-kurang' }, h('b', null, 'Belum mendapat jam:'),
-    h('ul', null, kurang.map(({ a, sisa }) => h('li', null, a.mapel + ' · ' + namaKelas(a.kelas_id) + ' (' + namaGuru(a.guru_id) + '): kurang ' + sisa + ' JP. ',
-      h('small', null, (ST.gagal[a.id] && ST.gagal[a.id].alasan) || 'Klik "⚡ Lengkapi otomatis", atau klik sel kosong di jadwal kelasnya untuk mengatur manual.'))))) : null;
+  const dg = diagnosaJadwal(c);
+  const tanpaBagian = ST.data.guru.filter(g => !c.ajar.some(a => a.guru_id === g.id) && !c.lain.some(a => a.guru_id === g.id));
+  const daftarKurang = kurang.length ? h('div', { class: 'pesan peringatan kur-kurang' },
+    h('b', null, kurang.length + ' pembagian belum mendapat jam lengkap (' + kurang.reduce((n, x) => n + x.sisa, 0) + ' JP).'),
+    dg.umum.length ? [h('p', { style: 'margin:6px 0 2px' }, h('b', null, '🔎 Penyebab yang membuat jadwal tidak mungkin lengkap:')), h('ul', null, dg.umum.map(t => h('li', null, t)))]
+      : h('p', { style: 'margin:6px 0 2px' }, 'Beban guru dan kelas masih muat. Klik "⚡ Lengkapi otomatis" (atau "↻ Susun ulang semua" untuk hasil terbaik), lalu "💾 Simpan jadwal".'),
+    h('details', { open: kurang.length <= 8 ? true : null }, h('summary', null, 'Lihat daftar pembagian yang kurang'),
+      h('ul', null, kurang.map(({ a, sisa }) => h('li', null, a.mapel + ' · ' + namaKelas(a.kelas_id) + ' (' + namaGuru(a.guru_id) + '): kurang ' + sisa + ' JP. ',
+        h('small', null, (dg.perAjar[a.id] || []).join(' ') || (ST.gagal[a.id] && ST.gagal[a.id].alasan) || 'Klik "⚡ Lengkapi otomatis", atau klik sel kosong di jadwal kelasnya untuk mengatur manual.'))))))
+    : null;
+  const infoTanpa = tanpaBagian.length ? h('div', { class: 'pesan info', style: 'margin-bottom:10px' }, h('b', null, tanpaBagian.length + ' akun belum punya pembagian mengajar'),
+    ' (jadi belum punya jadwal): ', tanpaBagian.map(g => g.nama).join(', ').replace(/\.?$/, '. '), h('a', { href: '#/mengajar/pembagian' }, 'Bagikan mata pelajaran'), ' (bisa lewat unggah Excel).') : null;
 
   // Grid
   function petakan(item) { // item: {a, e, i}
@@ -625,7 +677,7 @@ function tabJadwal(c) {
 
   return [h('div', { class: 'panel kur-panel-alat' }, alat, h('div', { class: 'kur-baris', style: 'margin-top:12px' }, tampil, fokus), ringkas,
       h('p', { class: 'ket kur-cara' }, h('b', null, 'Atur manual: '), 'klik sel "+" yang kosong untuk memasang pelajaran, atau klik pelajaran untuk mengunci 🔒, memindah, atau menghapusnya (bisa di semua tampilan). Setelah selesai, klik "💾 Simpan jadwal". Abu-abu = guru mengajar di program lain.')),
-    daftarKurang, ...kotak];
+    infoTanpa, daftarKurang, ...kotak];
 }
 
 /* ---------- Daftar santri per kelas (tempel dari Excel) ---------- */
