@@ -576,6 +576,54 @@ function tabPembagian(c) {
 }
 
 /* ---------- Tab: Jadwal ---------- */
+/* ---------- Unduh jadwal sebagai Excel (per kelas / per guru) ---------- */
+function unduhJadwalExcel(c, jenis) {
+  const L = window.Lembar, d = D();
+  const jam = c.atur.jam, NP = jam.length, hari = c.atur.hari;
+  const maks = (x) => Math.min(NP, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : NP);
+  const jdw = (a) => (ST.draf && ST.draf[a.id]) || a.jadwal || [];
+  const namaJeda = (m1, m2) => ((c.atur.istirahat || []).filter(b => menit(b.mulai) < menit(m2) && menit(m1) < menit(b.selesai)).map(b => b.nama).join(' / ')) || 'Istirahat';
+  // Baris: JP dan istirahat di antaranya
+  const baris = []; jam.forEach((p, i) => {
+    baris.push({ p: i, label: 'JP ' + (i + 1) + '\n' + p.mulai + '–' + p.selesai });
+    if (jam[i + 1] && menit(jam[i + 1].mulai) > menit(p.selesai)) baris.push({ jeda: true, label: namaJeda(p.selesai, jam[i + 1].mulai) + '\n' + p.selesai + '–' + jam[i + 1].mulai });
+  });
+  const tutup = (e, p) => menit(e.mulai) < menit(jam[p].selesai) && menit(jam[p].mulai) < menit(e.selesai);
+  function lembarUntuk(nama, daftar, teks) { // daftar: [{a, e}]
+    const isi = baris.map(b => [b.label, ...hari.map(x => {
+      if (b.jeda) return '';
+      if (b.p >= maks(x)) return '—';
+      return daftar.filter(({ e }) => Number(e.hari) === x && tutup(e, b.p)).map(teks).join('\n');
+    })]);
+    return { nama, kolom: [{ judul: 'Jam', lebar: 16 }, ...hari.map(x => ({ judul: HARI[x], lebar: 24 }))], baris: isi, bungkus: true, tinggi: 34 };
+  }
+  const entri = (ajar) => ajar.flatMap(a => jdw(a).map(e => ({ a, e })));
+  const np = d.namaProgram(c.prog), per = ST.periode.ta + ' ' + ST.periode.sem;
+  const lembar = [];
+  if (jenis === 'kelas') {
+    // Jadwal induk: baris hari+jam, kolom kelas
+    const induk = [];
+    hari.forEach(x => baris.forEach(b => {
+      if (b.p >= maks(x)) return;
+      induk.push([HARI[x], b.label, ...c.kelas.map(k => b.jeda ? '' : c.ajar.filter(a => a.kelas_id === k.id).flatMap(a => jdw(a).filter(e => Number(e.hari) === x && tutup(e, b.p)).map(() => a.mapel + '\n' + singkat(namaGuru(a.guru_id)))).join('\n'))]);
+    }));
+    lembar.push({ nama: 'Jadwal Induk', kolom: [{ judul: 'Hari', lebar: 10 }, { judul: 'Jam', lebar: 16 }, ...c.kelas.map(k => ({ judul: k.nama, lebar: 20 }))], baris: induk, bungkus: true, tinggi: 34 });
+    c.kelas.forEach(k => lembar.push(lembarUntuk(k.nama, entri(c.ajar.filter(a => a.kelas_id === k.id)), ({ a }) => a.mapel + '\n' + namaGuru(a.guru_id))));
+  } else {
+    const guruIds = [...new Set(c.ajar.map(a => a.guru_id))].sort((x, y) => namaGuru(x).localeCompare(namaGuru(y), 'id'));
+    const rekap = guruIds.map(gid => {
+      const di = c.ajar.filter(a => a.guru_id === gid), luar = c.lain.filter(a => a.guru_id === gid);
+      const jp = di.reduce((n, a) => n + jpTerjadwal(jdw(a), jam), 0), harus = di.reduce((n, a) => n + (Number(a.jp) || 0), 0);
+      return [namaGuru(gid), [...new Set(di.map(a => a.mapel))].join(', '), [...new Set(di.map(a => namaKelas(a.kelas_id)))].join(', '), jp + '/' + harus, luar.length ? luar.reduce((n, a) => n + jpTerjadwal(a.jadwal, jam), 0) : '', [...new Set(di.flatMap(a => jdw(a).map(e => Number(e.hari))))].sort().map(x => HARI[x]).join(', ')];
+    });
+    lembar.push({ nama: 'Rekap Guru', kolom: [{ judul: 'Guru', lebar: 32 }, { judul: 'Mata pelajaran', lebar: 30 }, { judul: 'Kelas', lebar: 34 }, { judul: 'JP terjadwal', lebar: 13 }, { judul: 'JP program lain', lebar: 15 }, { judul: 'Hari mengajar', lebar: 36 }], baris: rekap, bungkus: true, tinggi: 30 });
+    guruIds.forEach(gid => lembar.push(lembarUntuk(namaGuru(gid), [...entri(c.ajar.filter(a => a.guru_id === gid)), ...entri(c.lain.filter(a => a.guru_id === gid)).map(x => Object.assign({}, x, { luar: true }))],
+      ({ a, luar }) => a.mapel + '\n' + namaKelas(a.kelas_id) + (luar ? ' (program lain)' : ''))));
+  }
+  L.unduh('jadwal-' + (jenis === 'kelas' ? 'per-kelas' : 'per-guru') + '-' + amanFile(np) + '-' + amanFile(per) + '.xlsx', L.buatXlsx(lembar));
+  if (ST.draf && drafBerubah(c).length) toast('Catatan: file berisi jadwal di layar, termasuk perubahan yang belum disimpan.');
+}
+
 function tabJadwal(c) {
   const d = D();
   pastikanDraf(c);
@@ -614,7 +662,9 @@ function tabJadwal(c) {
     h('button', { class: 'btn btn-garis', onclick: () => { if (confirm('Susun ulang semua jadwal ' + d.namaProgram(c.prog) + '? Jam yang dikunci 🔒 tetap di tempatnya; yang lain diatur ulang. Belum tersimpan sampai Anda klik Simpan.')) jalankan('ulang'); } }, '↻ Susun ulang semua'),
     btnSimpan,
     ubah.length ? h('button', { class: 'btn btn-garis', onclick: () => { ST.draf = null; ST.gagal = {}; d.bersih(); gambar(); } }, 'Batalkan perubahan') : null,
-    h('button', { class: 'btn btn-garis', onclick: () => window.print() }, '🖨️ Cetak'));
+    h('button', { class: 'btn btn-garis', onclick: () => window.print() }, '🖨️ Cetak'),
+    window.Lembar ? h('button', { class: 'btn btn-garis', onclick: () => unduhJadwalExcel(c, 'kelas'), title: 'Jadwal induk + satu lembar per kelas' }, '⬇ Excel per kelas') : null,
+    window.Lembar ? h('button', { class: 'btn btn-garis', onclick: () => unduhJadwalExcel(c, 'guru'), title: 'Rekap beban + satu lembar per guru' }, '⬇ Excel per guru') : null);
 
   // Pilihan tampilan
   const tampil = h('div', { class: 'kur-seg', role: 'group', 'aria-label': 'Tampilan' }, [['kelas', 'Per kelas'], ['guru', 'Per guru'], ['induk', 'Jadwal induk']].map(([k, t]) =>
