@@ -75,6 +75,72 @@ const sibukLain = (c) => c.lain.flatMap(a => (a.jadwal || []).map(e => ({ guru_i
 const warnaMapel = (m) => { let x = 0; for (const ch of kunciMapel(m)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return 'hsl(' + (x % 360) + ' 62% 92%)'; };
 const targetAwal = (jp, blok) => 16 * Math.max(1, Math.ceil((Number(jp) || 1) / Math.max(1, Number(blok) || 2)));
 
+/* ---------- Kosongkan data program (konfirmasi dengan mengetik nama program) ---------- */
+function konfirmasiKetik(judul, uraian, kata, aksi, label) {
+  const inp = h('input', { type: 'text', autocomplete: 'off', placeholder: kata });
+  const btn = h('button', { class: 'btn btn-merah', type: 'button', disabled: true }, label || 'Hapus');
+  inp.addEventListener('input', () => { btn.disabled = inp.value.trim().toLowerCase() !== kata.toLowerCase(); });
+  const tutup = dialog(judul, [h('div', { class: 'pesan galat', style: 'margin-bottom:12px' }, uraian),
+    h('label', null, 'Ketik ', h('b', null, kata), ' untuk melanjutkan'), inp],
+    [h('button', { class: 'btn btn-garis', type: 'button', onclick: () => tutup() }, 'Batal'), btn]);
+  btn.addEventListener('click', async () => { D().sibuk(btn, true, 'Memproses…'); try { await aksi(); } finally { tutup(); } });
+  setTimeout(() => inp.focus(), 30);
+}
+function panelKosongkan(c) {
+  const d = D(), np = d.namaProgram(d.programSaya() || c.prog), per = ST.periode.ta + ' ' + ST.periode.sem;
+  const terjadwal = c.ajar.filter(a => (a.jadwal || []).length);
+  const kosongkanJadwal = () => konfirmasiKetik('Kosongkan semua jadwal ' + np,
+    'Semua jam pelajaran ' + terjadwal.length + ' pembagian di ' + np + ' ' + per + ' dihapus, termasuk yang dikunci 🔒. Pembagian mengajar (guru, mapel, kelas, JP) tetap ada, jadi jadwal bisa disusun ulang dengan "↻ Susun ulang semua". Program lain tidak tersentuh.',
+    np, async () => {
+      const ids = terjadwal.map(a => a.id);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await d.sb.from('ag_ajar').update({ jadwal: [] }).in('id', ids.slice(i, i + 200));
+        if (error) { toast('Gagal: ' + galat(error), true); return muatUlang(); }
+      }
+      ST.draf = null; ST.gagal = {}; d.bersih();
+      toast('Jadwal ' + ids.length + ' pembagian ' + np + ' dikosongkan.'); muatUlang();
+    }, 'Kosongkan jadwal');
+  const hapusPembagian = () => konfirmasiKetik('Hapus semua pembagian mengajar ' + np,
+    c.ajar.length + ' pembagian mengajar ' + np + ' ' + per + ' beserta jadwalnya akan dihapus. Daftar hadir, RPS, dan nilai yang sudah diisi guru untuk pembagian itu ikut tersembunyi dari Portal Guru. Kelas, santri, dan akun guru tetap ada. Program lain dan semester lain tidak tersentuh.',
+    np, async () => {
+      const ids = c.ajar.map(a => a.id);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await d.sb.from('ag_ajar').update({ dihapus: true }).in('id', ids.slice(i, i + 200));
+        if (error) { toast('Gagal: ' + galat(error), true); return muatUlang(); }
+      }
+      ST.draf = null; ST.gagal = {}; d.bersih();
+      toast(ids.length + ' pembagian mengajar ' + np + ' dihapus.'); muatUlang();
+    }, 'Hapus semua pembagian');
+  const hapusAkun = async () => {
+    const { data, error } = await d.sb.rpc('ag_kurikulum_daftar_akun');
+    if (error) return toast('Gagal memuat akun guru: ' + galat(error), true);
+    const prog = d.programSaya() || c.prog;
+    const akun = (data || []).filter(a => a.program === prog);
+    if (!akun.length) return toast('Tidak ada akun guru yang tercatat di ' + np + '.', true);
+    konfirmasiKetik('Hapus semua akun guru ' + np,
+      h('span', null, akun.length + ' akun guru yang tercatat di ' + np + ' akan dihapus PERMANEN: ', h('b', null, akun.map(a => a.nama).join(', ').replace(/\.$/, '')),
+        '. Guru tidak bisa masuk lagi, dan daftar hadir, nilai, RPS, serta pembagian mereka ikut terhapus. Guru yang masih mengajar di program lain dilewati. Akun admin, Bidang Kurikulum, dan guru program lain tidak tersentuh.'),
+      np, async () => {
+        const { data: r, error: e2 } = await d.sb.rpc('ag_kurikulum_hapus_akun', { p_ids: akun.map(a => a.id) });
+        if (e2) {
+          const belum = /PGRST202|42883|could not find|schema cache/i.test((e2.message || '') + ' ' + (e2.code || ''));
+          return toast(belum ? 'Fitur ini butuh versi terbaru supabase/kurikulum-akun.sql. Jalankan ulang file itu di Supabase → SQL Editor.' : 'Gagal: ' + galat(e2), true);
+        }
+        toast(r.dihapus + ' akun guru dihapus' + (r.dilewati ? '; ' + r.dilewati + ' dilewati karena masih mengajar di program lain' : '') + '.', !!r.dilewati);
+        muatUlang();
+      }, 'Hapus akun guru');
+  };
+  return h('details', { class: 'panel kur-bahaya' }, h('summary', null, '⚠️ Kosongkan data ' + np),
+    h('p', { class: 'ket', style: 'margin:10px 0' }, 'Untuk memulai ulang pengaturan ' + np + '. Hanya berlaku untuk program ini; setiap tombol meminta Anda mengetik nama program sebagai konfirmasi.'),
+    h('div', { class: 'kur-bahaya-isi' },
+      h('div', null, h('b', null, '1. Kosongkan jadwal'), h('p', { class: 'ket' }, 'Jam pelajaran dihapus, pembagian tetap (' + terjadwal.length + ' terjadwal, ' + per + ').'),
+        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', disabled: !terjadwal.length, onclick: kosongkanJadwal }, 'Kosongkan jadwal…')),
+      h('div', null, h('b', null, '2. Hapus semua pembagian mengajar'), h('p', { class: 'ket' }, 'Pembagian & jadwalnya dihapus (' + c.ajar.length + ' pembagian, ' + per + ').'),
+        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', disabled: !c.ajar.length, onclick: hapusPembagian }, 'Hapus pembagian…')),
+      h('div', null, h('b', null, '3. Hapus semua akun guru program'), h('p', { class: 'ket' }, 'Akun guru yang tercatat di ' + np + ' dihapus permanen beserta datanya.'),
+        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: hapusAkun }, 'Hapus akun guru…'))));
+}
+
 /* ---------- Pemeriksaan: kenapa pembagian belum dapat jam ---------- */
 // Menghitung hal yang membuat jadwal MUSTAHIL lengkap (beban melebihi jam yang tersedia).
 function diagnosaJadwal(c) {
@@ -155,7 +221,8 @@ function gambar() {
   const pSem = h('select', { onchange: () => { ST.periode = { ta: pTa.value, sem: pSem.value }; halaman(ST.tab); } }, ['Ganjil', 'Genap'].map(s => h('option', { value: s, selected: s === ST.periode.sem }, s)));
   const tanpaProgram = ST.data.kelas.filter(k => !k.program);
   const tab = h('nav', { class: 'tab-ppdb kur-tab' }, TAB.map(([k, ik, t]) => h('a', { href: '#/mengajar/' + k, class: k === ST.tab ? 'aktif' : null }, ik + ' ' + t)));
-  const isi = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
+  const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
+  const isi = ST.tab === 'pembagian' ? [].concat(isi0, panelKosongkan(c)) : isi0;
   d.kerangka(J, 'Diatur oleh Bidang Kurikulum. Hasilnya langsung tampil di Portal Guru: jadwal mengajar, daftar hadir, dan komponen nilai.',
     h('div', { class: 'panel kur-atas' }, saklar,
       h('div', { class: 'kur-periode' }, h('div', null, h('label', null, 'Tahun ajaran'), pTa), h('div', null, h('label', null, 'Semester'), pSem),
