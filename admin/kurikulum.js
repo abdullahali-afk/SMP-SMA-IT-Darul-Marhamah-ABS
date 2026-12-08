@@ -497,6 +497,62 @@ function tabJadwal(c) {
     daftarKurang, ...kotak];
 }
 
+/* ---------- Daftar santri per kelas (tempel dari Excel) ---------- */
+function uraiSantri(teks) {
+  return String(teks || '').split(/\r?\n/).map(b => b.trim()).filter(Boolean).map(b => {
+    const c = b.split(/\t|;|,(?=\s*\S)/).map(x => x.trim()).filter(x => x !== '');
+    if (c.some(x => /^(nama( lengkap)?|nama santri|nama siswa|nis|nisn|no\.?|jk|l\/p)$/i.test(x)) && !c.some(x => /^\d{3,}$/.test(x))) return null;
+    let nis = '', nama = '', jk = '';
+    c.forEach(x => { if (/^\d[\d.\-/]*$/.test(x) && !nis) nis = x; else if (/^(L|P|Laki-laki|Perempuan)$/i.test(x) && !jk) jk = x[0].toUpperCase(); else if (!nama) nama = x; });
+    return { nis, nama, jk };
+  }).filter(x => x && x.nama);
+}
+async function dialogSantri(k) {
+  const d = D();
+  const daftarEl = h('div', { class: 'kur-santri-daftar' }, 'Memuat…');
+  const ta = h('textarea', { rows: 7, placeholder: 'Salin dari Excel lalu tempel di sini, satu santri per baris:\n2526001\tAhmad Fauzan\tL\n2526002\tMuhammad Hafiz\tL\n…atau cukup nama saja per baris' });
+  const pratinjau = h('p', { class: 'ket', style: 'margin-top:6px' });
+  let ada = [];
+  async function muatSantri() {
+    const { data, error } = await d.sb.from('ag_siswa').select('id,nama,nis,jk').eq('kelas_id', k.id).eq('dihapus', false).order('nama');
+    if (error) { daftarEl.replaceChildren(h('div', { class: 'pesan galat' }, galat(error))); return; }
+    ada = data || [];
+    ST.data.santri[k.id] = ada.length;
+    daftarEl.replaceChildren(ada.length ? h('ol', null, ada.map(x => h('li', null, h('span', null, x.nama, x.nis || x.jk ? h('small', null, ' ' + [x.nis, x.jk].filter(Boolean).join(' · ')) : null),
+      h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus ' + x.nama, title: 'Hapus dari kelas', onclick: async () => {
+        if (!confirm('Hapus ' + x.nama + ' dari kelas ' + k.nama + '?')) return;
+        const { error: e } = await d.sb.from('ag_siswa').update({ dihapus: true }).eq('id', x.id);
+        if (e) return toast('Gagal: ' + galat(e), true);
+        muatSantri();
+      } }, '×')))) : h('p', { class: 'ket' }, 'Belum ada santri di kelas ini.'));
+    judul.textContent = 'Santri kelas ' + k.nama + ' (' + ada.length + ')';
+  }
+  ta.addEventListener('input', () => { const x = uraiSantri(ta.value); pratinjau.textContent = x.length ? x.length + ' santri terbaca. Contoh: ' + x.slice(0, 3).map(y => y.nama).join(', ') + (x.length > 3 ? ', …' : '') : ''; });
+  const btn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    const x = uraiSantri(ta.value);
+    if (!x.length) return toast('Tempel daftar nama santri dulu.', true);
+    const sudah = new Set(ada.map(y => y.nama.toLowerCase()));
+    const baru = x.filter(y => !sudah.has(y.nama.toLowerCase())).map(y => ({ kelas_id: k.id, nama: y.nama, nis: y.nis || null, jk: y.jk || null }));
+    if (!baru.length) return toast('Semua nama itu sudah ada di kelas ini.', true);
+    d.sibuk(btn, true, 'Menyimpan…');
+    const { error } = await d.sb.from('ag_siswa').insert(baru);
+    d.sibuk(btn, false, 'Tambahkan ke kelas');
+    if (error) return toast('Gagal: ' + galat(error), true);
+    toast(baru.length + ' santri ditambahkan ke ' + k.nama + (x.length > baru.length ? ' (' + (x.length - baru.length) + ' nama sudah ada)' : '') + '.');
+    ta.value = ''; pratinjau.textContent = ''; muatSantri();
+  } }, 'Tambahkan ke kelas');
+  const salinBtn = h('button', { class: 'btn btn-garis', type: 'button', onclick: () => {
+    const t = [['No', 'NIS', 'Nama', 'L/P'], ...ada.map((y, i) => [i + 1, y.nis || '', y.nama, y.jk || ''])].map(r => r.join('\t')).join('\n');
+    navigator.clipboard.writeText(t).then(() => toast('Daftar santri disalin. Tempel di Excel.'), () => toast('Gagal menyalin.', true));
+  } }, 'Salin ke Excel');
+  const tutup = dialog('Santri kelas ' + k.nama, [
+    h('label', null, 'Tempel daftar santri (kolom NIS, Nama, L/P — boleh hanya Nama)'), ta, pratinjau, h('div', { style: 'margin:8px 0 14px' }, btn),
+    daftarEl],
+    [salinBtn, h('button', { class: 'btn btn-garis', onclick: () => { tutup(); gambar(); } }, 'Selesai')]);
+  const judul = document.querySelector('.kur-dialog h3');
+  muatSantri();
+}
+
 /* ---------- Tab: Kelas & wali ---------- */
 function tabKelas(c) {
   const d = D();
@@ -522,7 +578,8 @@ function tabKelas(c) {
       k.wali = w.value || null; toast('Wali kelas ' + k.nama + ' disimpan.');
     } }, h('option', { value: '' }, '— belum ada —'), ...ST.data.guru.map(g => h('option', { value: g.id, selected: g.id === k.wali }, g.nama)));
     const jp = c.ajar.filter(a => a.kelas_id === k.id).reduce((n, a) => n + (Number(a.jp) || 0), 0);
-    return h('tr', null, h('td', null, h('b', null, k.nama)), h('td', null, k.jenjang), h('td', null, String(ST.data.santri[k.id] || 0)), h('td', null, jp + ' JP'), h('td', null, w),
+    return h('tr', null, h('td', null, h('b', null, k.nama)), h('td', null, k.jenjang),
+      h('td', null, h('button', { class: 'btn btn-garis btn-kecil', onclick: () => dialogSantri(k) }, '👥 ' + (ST.data.santri[k.id] || 0) + ' santri · Isi/ubah')), h('td', null, jp + ' JP'), h('td', null, w),
       h('td', null, h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
         if (!confirm('Hapus kelas ' + k.nama + '? Kelas hilang dari Portal Guru semua guru.')) return;
         const { error } = await d.sb.from('ag_kelas').update({ dihapus: true }).eq('id', k.id);
@@ -550,7 +607,7 @@ function tabKelas(c) {
     h('div', { class: 'panel' }, h('h2', null, 'Kelas & wali kelas ' + d.namaProgram(c.prog)),
       c.kelas.length ? h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Kelas', 'Jenjang', 'Santri', 'Beban', 'Wali kelas', ''].map(t => h('th', null, t)))), h('tbody', null, baris)))
         : h('p', { class: 'ket' }, 'Belum ada kelas.'),
-      h('p', { class: 'ket', style: 'margin-top:10px' }, 'Daftar santri diisi di Portal Guru → Kelas & Santri oleh wali kelas (bisa tempel dari Excel).'))];
+      h('p', { class: 'ket', style: 'margin-top:10px' }, 'Klik tombol "👥 santri" pada kelas untuk mengisi nama-nama santri: salin kolom NIS, Nama, L/P dari Excel lalu tempel. Wali kelas juga bisa mengisinya di Portal Guru → Kelas & Santri.'))];
 }
 
 /* ---------- Tab: Jam pelajaran ---------- */
