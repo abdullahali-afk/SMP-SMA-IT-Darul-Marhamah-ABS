@@ -97,7 +97,7 @@ function panelKosongkan(c) {
         const { error } = await d.sb.from('ag_ajar').update({ jadwal: [] }).in('id', ids.slice(i, i + 200));
         if (error) { toast('Gagal: ' + galat(error), true); return muatUlang(); }
       }
-      ST.draf = null; ST.gagal = {}; d.bersih();
+      ST.draf = null; ST.gagal = {}; d.bersih(); ST.bukaBahaya = true;
       toast('Jadwal ' + ids.length + ' pembagian ' + np + ' dikosongkan.'); muatUlang();
     }, 'Kosongkan jadwal');
   const hapusPembagian = () => konfirmasiKetik('Hapus semua pembagian mengajar ' + np,
@@ -108,7 +108,7 @@ function panelKosongkan(c) {
         const { error } = await d.sb.from('ag_ajar').update({ dihapus: true }).in('id', ids.slice(i, i + 200));
         if (error) { toast('Gagal: ' + galat(error), true); return muatUlang(); }
       }
-      ST.draf = null; ST.gagal = {}; d.bersih();
+      ST.draf = null; ST.gagal = {}; d.bersih(); ST.bukaBahaya = true;
       toast(ids.length + ' pembagian mengajar ' + np + ' dihapus.'); muatUlang();
     }, 'Hapus semua pembagian');
   const hapusAkun = async () => {
@@ -126,19 +126,46 @@ function panelKosongkan(c) {
           const belum = /PGRST202|42883|could not find|schema cache/i.test((e2.message || '') + ' ' + (e2.code || ''));
           return toast(belum ? 'Fitur ini butuh versi terbaru supabase/kurikulum-akun.sql. Jalankan ulang file itu di Supabase → SQL Editor.' : 'Gagal: ' + galat(e2), true);
         }
+        ST.bukaBahaya = true;
         toast(r.dihapus + ' akun guru dihapus' + (r.dilewati ? '; ' + r.dilewati + ' dilewati karena masih mengajar di program lain' : '') + '.', !!r.dilewati);
         muatUlang();
       }, 'Hapus akun guru');
   };
-  return h('details', { class: 'panel kur-bahaya' }, h('summary', null, '⚠️ Kosongkan data ' + np),
-    h('p', { class: 'ket', style: 'margin:10px 0' }, 'Untuk memulai ulang pengaturan ' + np + '. Hanya berlaku untuk program ini; setiap tombol meminta Anda mengetik nama program sebagai konfirmasi.'),
+  // Kartu: bila datanya sudah kosong, tampil "✓ Sudah kosong" (bukan tombol pudar)
+  const isiKartu = (judul, ket, n, tombol, aksi, kosong) => [h('b', null, judul),
+    ...(n ? [h('p', { class: 'ket' }, ket), h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: aksi }, tombol)] : [h('p', { class: 'kur-sudah' }, '✓ ' + kosong)])];
+  const kartu = (judul, ket, n, tombol, aksi, kosong) => h('div', { class: n ? null : 'kur-bahaya-kosong' }, ...isiKartu(judul, ket, n, tombol, aksi, kosong));
+  const kartuAkun = h('div', null, h('b', null, 'Akun guru'), h('p', { class: 'ket' }, 'Memeriksa…'));
+  let jmlAkun = null;
+  const langkah = h('div');
+  function segarLangkah() {
+    if (c.ajar.length) return langkah.replaceChildren();
+    const semuaKosong = jmlAkun === 0;
+    langkah.replaceChildren(h('div', { class: 'pesan sukses', style: 'margin-top:14px' },
+      h('b', null, semuaKosong ? '✓ ' + np + ' sudah kosong. ' : '✓ Pembagian & jadwal ' + np + ' ' + per + ' sudah kosong. '), 'Langkah berikutnya:',
+      h('ol', { style: 'margin:6px 0 0 18px' },
+        semuaKosong ? h('li', null, h('a', { href: '#/mengajar/guru' }, 'Buat akun guru'), ' (tab Guru & Akun, bisa unggah Excel).') : null,
+        h('li', null, 'Isi pembagian mengajar: klik "⬇ Unduh templat pembagian" di bagian atas halaman ini, isi di Excel, lalu "⬆ Unggah pembagian".'),
+        h('li', null, 'Jadwal tersusun otomatis tanpa bentrok. Periksa di tab ', h('a', { href: '#/mengajar/jadwal' }, 'Jadwal'), '.'))));
+  }
+  (async () => {
+    const { data, error } = await d.sb.rpc('ag_kurikulum_daftar_akun');
+    const prog = d.programSaya() || c.prog;
+    jmlAkun = error ? -1 : (data || []).filter(a => a.program === prog).length;
+    kartuAkun.className = jmlAkun === 0 ? 'kur-bahaya-kosong' : '';
+    kartuAkun.replaceChildren(...isiKartu('Akun guru', jmlAkun > 0 ? jmlAkun + ' akun guru tercatat di ' + np + '. Dihapus permanen beserta daftar hadir & nilainya.' : 'Akun guru yang tercatat di ' + np + ' dihapus permanen beserta datanya.',
+      jmlAkun === 0 ? 0 : 1, 'Hapus akun guru…', hapusAkun, 'Tidak ada akun guru'));
+    segarLangkah();
+  })();
+  segarLangkah();
+  const terbuka = !c.ajar.length || ST.bukaBahaya;
+  return h('details', { class: 'panel kur-bahaya', open: terbuka ? true : null, ontoggle: (e) => { ST.bukaBahaya = e.target.open; } }, h('summary', null, '⚠️ Kosongkan / mulai ulang data ' + np),
+    h('p', { class: 'ket', style: 'margin:10px 0' }, 'Hanya berlaku untuk ' + np + '. Setiap tombol meminta Anda mengetik nama program sebagai konfirmasi.'),
     h('div', { class: 'kur-bahaya-isi' },
-      h('div', null, h('b', null, '1. Kosongkan jadwal'), h('p', { class: 'ket' }, 'Jam pelajaran dihapus, pembagian tetap (' + terjadwal.length + ' terjadwal, ' + per + ').'),
-        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', disabled: !terjadwal.length, onclick: kosongkanJadwal }, 'Kosongkan jadwal…')),
-      h('div', null, h('b', null, '2. Hapus semua pembagian mengajar'), h('p', { class: 'ket' }, 'Pembagian & jadwalnya dihapus (' + c.ajar.length + ' pembagian, ' + per + ').'),
-        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', disabled: !c.ajar.length, onclick: hapusPembagian }, 'Hapus pembagian…')),
-      h('div', null, h('b', null, '3. Hapus semua akun guru program'), h('p', { class: 'ket' }, 'Akun guru yang tercatat di ' + np + ' dihapus permanen beserta datanya.'),
-        h('button', { class: 'btn btn-merah btn-kecil', type: 'button', onclick: hapusAkun }, 'Hapus akun guru…'))));
+      kartu('Jadwal', terjadwal.length + ' pembagian sudah terjadwal (' + per + '). Jam pelajarannya dihapus; pembagian tetap, jadi bisa disusun ulang.', terjadwal.length, 'Kosongkan jadwal…', kosongkanJadwal, 'Jadwal sudah kosong'),
+      kartu('Pembagian mengajar', c.ajar.length + ' pembagian (' + per + ') beserta jadwalnya akan dihapus.', c.ajar.length, 'Hapus pembagian…', hapusPembagian, 'Pembagian sudah kosong'),
+      kartuAkun),
+    langkah);
 }
 
 /* ---------- Pemeriksaan: kenapa pembagian belum dapat jam ---------- */
@@ -519,7 +546,8 @@ function tabPembagian(c) {
   const beban = guru.map(g => {
     const di = c.ajar.filter(a => a.guru_id === g.id), luar = c.lain.filter(a => a.guru_id === g.id);
     return { g, n: di.length, jp: di.reduce((s, a) => s + (Number(a.jp) || 0), 0), luar: luar.reduce((s, a) => s + (Number(a.jp) || 0), 0), hari: sedia[g.id] };
-  }).filter(b => b.n || b.luar || !ST.filterGuru);
+  }).filter(b => b.n && (!ST.filterGuru || b.g.id === ST.filterGuru));
+  const belumMengajar = guru.filter(g => !c.ajar.some(a => a.guru_id === g.id));
 
   return [dl,
     h('div', { class: 'panel' }, h('h2', null, 'Bagikan mata pelajaran ke guru'),
@@ -537,10 +565,14 @@ function tabPembagian(c) {
     h('div', { class: 'panel' }, h('div', { class: 'kur-baris' }, h('h2', null, 'Daftar pembagian ' + ST.periode.ta + ' ' + ST.periode.sem), fGuru, salinBtn),
       h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Guru', 'Mapel', 'Kelas', 'Terjadwal', 'RPS', ''].map(t => h('th', null, t)))), tb)),
       h('p', { class: 'ket', style: 'margin-top:8px' }, 'Kolom RPS: guru baru bisa mengisi daftar hadir setelah materi semua pertemuan di RPS-nya terisi.')),
-    h('div', { class: 'panel' }, h('h2', null, 'Beban mengajar'), h('div', { class: 'tabel-wrap' }, h('table', null,
-      h('thead', null, h('tr', null, ['Guru', 'Kelas ajar', 'JP/pekan di program ini', 'JP di program lain', 'Hari mengajar'].map(t => h('th', null, t)))),
-      h('tbody', null, beban.map(b => h('tr', null, h('td', null, b.g.nama), h('td', null, String(b.n)), h('td', null, String(b.jp)), h('td', null, String(b.luar || '-')),
-        h('td', null, b.hari && b.hari.hari && b.hari.hari.length ? b.hari.hari.map(x => HARI[x].slice(0, 3)).join(', ') : h('small', { style: 'color:var(--abu)' }, 'Semua hari sekolah'))))))))];
+    h('div', { class: 'panel' }, h('h2', null, 'Beban mengajar'),
+      beban.length ? h('div', { class: 'tabel-wrap' }, h('table', null,
+        h('thead', null, h('tr', null, ['Guru', 'Kelas ajar', 'JP/pekan di program ini', 'JP di program lain', 'Hari mengajar'].map(t => h('th', null, t)))),
+        h('tbody', null, beban.map(b => h('tr', null, h('td', null, b.g.nama), h('td', null, String(b.n)), h('td', null, String(b.jp)), h('td', null, String(b.luar || '-')),
+          h('td', null, b.hari && b.hari.hari && b.hari.hari.length ? b.hari.hari.map(x => HARI[x].slice(0, 3)).join(', ') : h('small', { style: 'color:var(--abu)' }, 'Semua hari sekolah')))))))
+        : h('p', { class: 'ket' }, 'Belum ada guru yang mengajar di ' + D().namaProgram(c.prog) + ' ' + ST.periode.ta + ' ' + ST.periode.sem + '.'),
+      belumMengajar.length && !ST.filterGuru ? h('details', { style: 'margin-top:10px' }, h('summary', { class: 'ket', style: 'cursor:pointer' }, belumMengajar.length + ' akun belum mengajar di program ini'),
+        h('p', { class: 'ket', style: 'margin-top:6px' }, belumMengajar.map(g => g.nama).join(', '))) : null)];
 }
 
 /* ---------- Tab: Jadwal ---------- */
