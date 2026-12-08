@@ -877,9 +877,12 @@ async function halamanPengguna() {
 }
 
 /* ---------- Buat banyak akun sekaligus (admin) ---------- */
-function panelBanyakAkun() {
+// opsi.kurikulum: dipakai Bidang Kurikulum (peran selalu Guru, lewat RPC ag_kurikulum_siapkan_guru)
+function panelBanyakAkun(opsi) {
+  opsi = opsi || {};
+  const kur = !!opsi.kurikulum;
   const ta = h('textarea', { rows: 6, placeholder: 'Satu guru per baris: Nama; email; password (opsional)\nAhmad Fauzi, S.Pd.; ahmad.fauzi@gmail.com\nSiti Aisyah, S.Pd.; siti.aisyah@gmail.com; rahasia123', style: 'font-family:inherit' });
-  const tPeran = h('select', null, ...opsiPeran('guru').filter(o => o.value !== 'menunggu'));
+  const tPeran = kur ? null : h('select', null, ...opsiPeran('guru').filter(o => o.value !== 'menunggu'));
   const btn = h('button', { class: 'btn btn-emas', type: 'button' }, 'Buat semua akun');
   const hasil = h('div');
   const pratinjau = h('p', { class: 'ket' });
@@ -901,7 +904,7 @@ function panelBanyakAkun() {
       { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
         ['1. Satu guru per baris. Nama Lengkap dan Email wajib; email dipakai untuk masuk ke Portal Guru.'],
         ['2. Password boleh dikosongkan: sistem membuatkan password acak (minimal 6 karakter bila diisi sendiri).'],
-        ['3. Simpan file (tetap .xlsx), lalu unggah di Panel Admin → Pengguna → "Unggah file", pilih peran, klik "Buat semua akun".'],
+        [kur ? '3. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Guru & Akun → "Unggah file", klik "Buat semua akun".' : '3. Simpan file (tetap .xlsx), lalu unggah di Panel Admin → Pengguna → "Unggah file", pilih peran, klik "Buat semua akun".'],
         ['4. Setelah selesai, unduh daftar akun & password untuk dibagikan ke guru.']] }])) }, '⬇ Unduh templat akun guru (Excel)'),
     h('button', { class: 'btn btn-garis', type: 'button', onclick: () => {
       const inp = h('input', { type: 'file', accept: '.xlsx,.csv,.txt,.xls', style: 'display:none', onchange: async () => {
@@ -913,7 +916,7 @@ function panelBanyakAkun() {
           if (!b.length) return toast('Belum ada guru di ' + f.name + '.', true);
           ta.value = b.map(x => [x.nama, x.email, x.pw].filter(Boolean).join('; ')).join('\n');
           ta.dispatchEvent(new Event('input'));
-          pratinjau.textContent += ' Dari ' + f.name + '. Periksa, pilih peran, lalu klik "Buat semua akun".';
+          pratinjau.textContent += ' Dari ' + f.name + '. Periksa' + (kur ? '' : ', pilih peran') + ', lalu klik "Buat semua akun".';
         } catch (e) { toast((e && e.message) || 'File tidak bisa dibaca.', true); }
       } });
       document.body.append(inp); inp.click();
@@ -921,7 +924,8 @@ function panelBanyakAkun() {
   btn.addEventListener('click', async () => {
     const d = urai();
     if (!d.length) return toast('Tempel daftar guru terlebih dahulu.', true);
-    if (!confirm('Buat ' + d.length + ' akun dengan peran "' + tPeran.options[tPeran.selectedIndex].text + '"?')) return;
+    if (!confirm(kur ? 'Buat ' + d.length + ' akun guru' + (opsi.namaProgram ? ' untuk ' + opsi.namaProgram : '') + '? Akun ini hanya bisa membuka Portal Guru.'
+      : 'Buat ' + d.length + ' akun dengan peran "' + tPeran.options[tPeran.selectedIndex].text + '"?')) return;
     sibuk(btn, true, 'Membuat akun…');
     const baris = d.map(x => ({ ...x, pw: x.pw || buatSandi(), status: 'Menunggu' }));
     const tbody = h('tbody');
@@ -940,9 +944,14 @@ function panelBanyakAkun() {
         const { data, error } = await sb2.auth.signUp({ email: x.email, password: x.pw, options: { data: { nama: x.nama } } });
         if (error) throw error;
         if (!data.user || (data.user.identities && data.user.identities.length === 0)) throw new Error('Email ini sudah terdaftar.');
-        if (!data.session) { const r = await sb.rpc('admin_atur_password', { pengguna: data.user.id, password_baru: x.pw }); if (r.error) throw r.error; }
-        const { error: e2 } = await sb.from('profil').update({ nama: x.nama, peran: tPeran.value, aktif: true }).eq('id', data.user.id);
-        if (e2) throw e2;
+        if (kur) {
+          const r = await sb.rpc('ag_kurikulum_siapkan_guru', { p_id: data.user.id, p_nama: x.nama, p_password: x.pw, p_program: opsi.program || null });
+          if (r.error) throw r.error;
+        } else {
+          if (!data.session) { const r = await sb.rpc('admin_atur_password', { pengguna: data.user.id, password_baru: x.pw }); if (r.error) throw r.error; }
+          const { error: e2 } = await sb.from('profil').update({ nama: x.nama, peran: tPeran.value, aktif: true }).eq('id', data.user.id);
+          if (e2) throw e2;
+        }
         x.status = 'Berhasil';
       } catch (err) {
         const m = pesanGalat(err);
@@ -964,19 +973,19 @@ function panelBanyakAkun() {
       window.Lembar ? h('button', { class: 'btn btn-garis btn-kecil', onclick: () => window.Lembar.unduh('akun-guru-' + new Date().toISOString().slice(0, 10) + '.xlsx', window.Lembar.buatXlsx([{ nama: 'Akun',
         kolom: [{ judul: 'Nama', lebar: 34 }, { judul: 'Email', lebar: 34 }, { judul: 'Password awal', lebar: 18, teks: true }, { judul: 'Status', lebar: 40 }], baris: baris.map(x => [x.nama, x.email, x.pw, x.status]) }])) }, 'Unduh daftar akun (Excel)') : null,
       sisa.length ? h('button', { class: 'btn btn-garis btn-kecil', onclick: () => { ta.value = sisa.filter(x => !/sudah terdaftar/.test(x.status)).map(x => x.nama + '; ' + x.email + '; ' + x.pw).join('\n'); ta.dispatchEvent(new Event('input')); } }, 'Masukkan yang belum berhasil ke kotak') : null,
-      h('button', { class: 'btn btn-kecil', onclick: () => halamanPengguna() }, 'Muat ulang daftar pengguna')),
+      h('button', { class: 'btn btn-kecil', onclick: () => (opsi.selesai ? opsi.selesai() : halamanPengguna()) }, kur ? 'Muat ulang daftar akun' : 'Muat ulang daftar pengguna')),
       h('p', { class: 'ket', style: 'margin-top:8px' }, 'Password awal hanya tampil sekarang. Salin dan bagikan ke masing-masing guru; mereka bisa menggantinya di Portal Guru → Akun.'));
   });
-  return h('div', { class: 'panel' }, h('h2', null, 'Buat banyak akun guru sekaligus'),
+  return h('div', { class: 'panel' }, h('h2', null, opsi.judul || 'Buat banyak akun guru sekaligus'),
     h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Paling cepat: unduh templat akun guru, isi Nama Lengkap dan Email (Password boleh kosong, dibuatkan otomatis), lalu unggah. Bisa juga tempel langsung dari Excel atau pisahkan kolom dengan titik koma (;).'),
-    alatFile, ta, pratinjau, h('div', { style: 'display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px' }, h('div', null, h('label', null, 'Peran'), tPeran), btn), hasil);
+    alatFile, ta, pratinjau, h('div', { style: 'display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px' }, tPeran ? h('div', null, h('label', null, 'Peran'), tPeran) : null, btn), hasil);
 }
 
 /* ---------- Bidang Kurikulum: lihat admin/kurikulum.js ---------- */
 const bolehKurikulum = () => adalahAdmin() || boleh('kurikulum');
 window.DMA = {
   get sb() { return sb; }, get profil() { return profil; }, get cfg() { return cfg; },
-  h, toast, pesanGalat, salin, sibuk, kerangka, adalahAdmin, boleh, tandaiKotor, bersih,
+  h, toast, pesanGalat, salin, sibuk, kerangka, adalahAdmin, boleh, tandaiKotor, bersih, panelBanyakAkun,
   programSaya: () => programSaya(), namaProgram: (k) => namaProgram(k), get PROGRAM_PPDB() { return PROGRAM_PPDB; },
 };
 
