@@ -18,7 +18,7 @@ const KOMPONEN_AWAL = () => [
   { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
-const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Hari Mengajar Guru'], ['bobot', '⚖️', 'Bobot Nilai']];
+const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai']];
 const J = '🗓️ Kurikulum & Jadwal';
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
@@ -940,6 +940,53 @@ function tabJam(c) {
 }
 
 /* ---------- Tab: Hari mengajar guru ---------- */
+/* ---------- Akun guru (dibuat & dikelola Bidang Kurikulum programnya) ---------- */
+const sandiAcak = () => { const k = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = 'dm'; crypto.getRandomValues(new Uint32Array(6)).forEach(x => { s += k[x % k.length]; }); return s; };
+function panelAkunGuru(c) {
+  const d = D();
+  const isi = h('div', null, h('p', { class: 'ket' }, 'Memuat akun guru…'));
+  const lingkup = d.programSaya() ? d.namaProgram(d.programSaya()) : 'semua program';
+  function gantiSandi(a) {
+    const inp = h('input', { type: 'text', value: sandiAcak(), autocomplete: 'off' });
+    const hasil = h('div');
+    const btn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      if (inp.value.length < 6) return toast('Password minimal 6 karakter.', true);
+      d.sibuk(btn, true, 'Menyimpan…');
+      const { error } = await d.sb.rpc('ag_kurikulum_atur_akun', { p_id: a.id, p_password: inp.value });
+      d.sibuk(btn, false, 'Simpan password');
+      if (error) return toast('Gagal: ' + galat(error), true);
+      const teks = 'Akun Portal Guru\nNama: ' + a.nama + '\nEmail: ' + a.email + '\nPassword: ' + inp.value;
+      hasil.replaceChildren(h('div', { class: 'pesan sukses', style: 'margin-top:10px' }, 'Password ' + a.nama + ' diganti. Bagikan ke guru tersebut: ', h('code', null, inp.value), ' ',
+        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => navigator.clipboard.writeText(teks).then(() => toast('Disalin.'), () => toast('Gagal menyalin.', true)) }, 'Salin')));
+    } }, 'Simpan password');
+    dialog('Ganti password ' + a.nama, [h('label', null, 'Password baru (minimal 6 karakter)'), inp, hasil], [h('button', { class: 'btn btn-garis', type: 'button', onclick: (e) => e.target.closest('.kur-lapis').remove() }, 'Tutup'), btn]);
+  }
+  (async () => {
+    const { data, error } = await d.sb.rpc('ag_kurikulum_daftar_akun');
+    if (error) {
+      const belum = /PGRST202|42883|could not find|does not exist|schema cache/i.test((error.message || '') + ' ' + (error.code || ''));
+      return isi.replaceChildren(h('div', { class: 'pesan ' + (belum ? 'peringatan' : 'galat') }, belum
+        ? h('span', null, 'Pembuatan akun guru oleh Bidang Kurikulum belum dipasang. Admin: buka Supabase → SQL Editor → New query, tempel seluruh isi ', h('b', null, 'supabase/kurikulum-akun.sql'), ', klik Run, lalu muat ulang halaman ini.')
+        : galat(error)));
+    }
+    const akun = data || [];
+    isi.replaceChildren(akun.length ? h('div', { class: 'tabel-wrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['Nama', 'Email (untuk masuk)', 'Program', 'Aktif', ''].map(t => h('th', null, t)))),
+      h('tbody', null, akun.map(a => h('tr', null, h('td', null, h('b', null, a.nama || '-')), h('td', null, a.email), h('td', null, a.program ? d.namaProgram(a.program) : 'Semua program'),
+        h('td', null, h('input', { type: 'checkbox', checked: a.aktif, 'aria-label': 'Aktif ' + a.nama, onchange: async (e) => {
+          const { error: e2 } = await d.sb.rpc('ag_kurikulum_atur_akun', { p_id: a.id, p_aktif: e.target.checked });
+          if (e2) { e.target.checked = !e.target.checked; return toast('Gagal: ' + galat(e2), true); }
+          toast(a.nama + (e.target.checked ? ' diaktifkan.' : ' dinonaktifkan; tidak bisa masuk Portal Guru.'));
+        } })),
+        h('td', null, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => gantiSandi(a) }, 'Ganti password')))))))
+      : h('p', { class: 'ket' }, 'Belum ada akun guru ' + lingkup + '. Buat di bawah.'));
+  })();
+  return [h('div', { class: 'panel' }, h('h2', null, 'Akun guru ' + lingkup),
+      h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Akun yang dibuat di sini berperan Guru: hanya bisa membuka Portal Guru, tercatat di ' + (d.programSaya() ? d.namaProgram(d.programSaya()) : d.namaProgram(c.prog)) + '. Bidang Kurikulum hanya bisa mengganti password dan mengaktifkan/menonaktifkan akun guru programnya; peran lain tetap diatur admin.'),
+      isi),
+    d.panelBanyakAkun ? d.panelBanyakAkun({ kurikulum: true, program: c.prog, namaProgram: d.namaProgram(d.programSaya() || c.prog), judul: 'Buat akun guru ' + d.namaProgram(d.programSaya() || c.prog), selesai: () => muatUlang() }) : null];
+}
+
 function tabGuru(c) {
   const d = D();
   const sedia = ST.data.sedia;
@@ -971,7 +1018,7 @@ function tabGuru(c) {
       [1, 2, 3, 4, 5, 6, 7].map(x => h('td', { class: 'tengah' + (c.atur.hari.includes(x) ? '' : ' kur-libur') }, h('input', { type: 'checkbox', 'aria-label': g.nama + ' ' + HARI[x], checked: hari.has(x), onchange: (e) => { if (e.target.checked) hari.add(x); else hari.delete(x); segarInfo(); simpan(); } }))),
       info, h('td', null, cat));
   }));
-  return [h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Centang hari guru BISA mengajar. Penyusun jadwal otomatis hanya menaruh pelajaran di hari itu. Berlaku untuk semua program. Tersimpan otomatis.'),
+  return [...panelAkunGuru(c), h('h2', { style: 'margin:18px 0 10px' }, 'Hari mengajar guru'), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Centang hari guru BISA mengajar. Penyusun jadwal otomatis hanya menaruh pelajaran di hari itu. Berlaku untuk semua program. Tersimpan otomatis.'),
     h('div', { class: 'panel' }, h('div', { class: 'tabel-wrap' }, h('table', { class: 'kur-tabel-hari' }, h('thead', null, h('tr', null, h('th', null, 'Guru'), [1, 2, 3, 4, 5, 6, 7].map(x => h('th', { class: 'tengah' }, HARI[x].slice(0, 3))), h('th', null, 'Beban'), h('th', null, 'Catatan'))), tbody)))];
 }
 
