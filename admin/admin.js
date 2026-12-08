@@ -894,6 +894,30 @@ function panelBanyakAkun() {
     }).filter(x => !(/^nama/i.test(x.nama) && !x.email));
   }
   ta.addEventListener('input', () => { const d = urai(); pratinjau.textContent = d.length ? d.length + ' baris terbaca' + (d.some(x => !x.email) ? ' · ada baris tanpa email yang valid' : '') + '.' : ''; });
+  const L = window.Lembar;
+  const alatFile = L ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px' },
+    h('button', { class: 'btn btn-garis', type: 'button', onclick: () => L.unduh('templat-akun-guru.xlsx', L.buatXlsx([
+      { nama: 'Akun Guru', batasBaris: 500, kolom: [{ judul: 'Nama Lengkap', lebar: 36 }, { judul: 'Email', lebar: 34 }, { judul: 'Password (boleh kosong)', lebar: 24, teks: true }], baris: [] },
+      { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
+        ['1. Satu guru per baris. Nama Lengkap dan Email wajib; email dipakai untuk masuk ke Portal Guru.'],
+        ['2. Password boleh dikosongkan: sistem membuatkan password acak (minimal 6 karakter bila diisi sendiri).'],
+        ['3. Simpan file (tetap .xlsx), lalu unggah di Panel Admin → Pengguna → "Unggah file", pilih peran, klik "Buat semua akun".'],
+        ['4. Setelah selesai, unduh daftar akun & password untuk dibagikan ke guru.']] }])) }, '⬇ Unduh templat akun guru (Excel)'),
+    h('button', { class: 'btn btn-garis', type: 'button', onclick: () => {
+      const inp = h('input', { type: 'file', accept: '.xlsx,.csv,.txt,.xls', style: 'display:none', onchange: async () => {
+        const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+        try {
+          const t = L.tabel(await L.baca(f), { nama: /^nama( lengkap| guru)?$/, email: /^(e-?mail|surel|alamat e-?mail)$/, pw: /^(password|kata sandi|sandi)( \(boleh kosong\)| awal)?$/ }, 'nama', /akun|guru/i);
+          if (!t || !t.ada.email) return toast('Kolom "Nama Lengkap" dan "Email" tidak ditemukan. Pakai templat akun guru.', true);
+          const b = t.baris.filter(x => x.nama || x.email);
+          if (!b.length) return toast('Belum ada guru di ' + f.name + '.', true);
+          ta.value = b.map(x => [x.nama, x.email, x.pw].filter(Boolean).join('; ')).join('\n');
+          ta.dispatchEvent(new Event('input'));
+          pratinjau.textContent += ' Dari ' + f.name + '. Periksa, pilih peran, lalu klik "Buat semua akun".';
+        } catch (e) { toast((e && e.message) || 'File tidak bisa dibaca.', true); }
+      } });
+      document.body.append(inp); inp.click();
+    } }, '⬆ Unggah file Excel/CSV')) : null;
   btn.addEventListener('click', async () => {
     const d = urai();
     if (!d.length) return toast('Tempel daftar guru terlebih dahulu.', true);
@@ -937,13 +961,15 @@ function panelBanyakAkun() {
         const t = [['Nama', 'Email', 'Password awal', 'Status'], ...baris.map(x => [x.nama, x.email, x.pw, x.status])].map(r => r.join('\t')).join('\n');
         navigator.clipboard.writeText(t).then(() => toast('Daftar akun disalin. Tempel di Excel/WhatsApp.'), () => toast('Gagal menyalin.', true));
       } }, 'Salin daftar akun & password'),
+      window.Lembar ? h('button', { class: 'btn btn-garis btn-kecil', onclick: () => window.Lembar.unduh('akun-guru-' + new Date().toISOString().slice(0, 10) + '.xlsx', window.Lembar.buatXlsx([{ nama: 'Akun',
+        kolom: [{ judul: 'Nama', lebar: 34 }, { judul: 'Email', lebar: 34 }, { judul: 'Password awal', lebar: 18, teks: true }, { judul: 'Status', lebar: 40 }], baris: baris.map(x => [x.nama, x.email, x.pw, x.status]) }])) }, 'Unduh daftar akun (Excel)') : null,
       sisa.length ? h('button', { class: 'btn btn-garis btn-kecil', onclick: () => { ta.value = sisa.filter(x => !/sudah terdaftar/.test(x.status)).map(x => x.nama + '; ' + x.email + '; ' + x.pw).join('\n'); ta.dispatchEvent(new Event('input')); } }, 'Masukkan yang belum berhasil ke kotak') : null,
       h('button', { class: 'btn btn-kecil', onclick: () => halamanPengguna() }, 'Muat ulang daftar pengguna')),
       h('p', { class: 'ket', style: 'margin-top:8px' }, 'Password awal hanya tampil sekarang. Salin dan bagikan ke masing-masing guru; mereka bisa menggantinya di Portal Guru → Akun.'));
   });
   return h('div', { class: 'panel' }, h('h2', null, 'Buat banyak akun guru sekaligus'),
-    h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Tempel dari Excel: kolom Nama dan Email (dan Password bila ada). Bila password dikosongkan, dibuatkan otomatis. Pisahkan kolom dengan titik koma (;) atau langsung salin-tempel dari Excel.'),
-    ta, pratinjau, h('div', { style: 'display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px' }, h('div', null, h('label', null, 'Peran'), tPeran), btn), hasil);
+    h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Paling cepat: unduh templat akun guru, isi Nama Lengkap dan Email (Password boleh kosong, dibuatkan otomatis), lalu unggah. Bisa juga tempel langsung dari Excel atau pisahkan kolom dengan titik koma (;).'),
+    alatFile, ta, pratinjau, h('div', { style: 'display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px' }, h('div', null, h('label', null, 'Peran'), tPeran), btn), hasil);
 }
 
 /* ---------- Bidang Kurikulum: lihat admin/kurikulum.js ---------- */

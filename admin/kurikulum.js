@@ -163,6 +163,133 @@ function pastikanDraf(c) {
 function tandaiDraf() { const c = ctx(); if (drafBerubah(c).length) D().tandaiKotor(); else D().bersih(); }
 
 /* ---------- Tab: Pembagian ---------- */
+/* ---------- Templat & unggah pembagian mengajar ---------- */
+const kunciGuru = (n) => String(n || '').toLowerCase().replace(/,.*$/, '').replace(/\./g, ' ')
+  .replace(/^\s*((ustadz(ah)?|ustaz(ah)?|ust|ustz|bapak|ibu|pak|bu|dr|drs|dra|h|hj|kh|prof)\s+)+/g, '').replace(/\s+/g, ' ').trim();
+function cariGuru(nama) {
+  const L = window.Lembar, g = ST.data.guru;
+  const persis = g.filter(x => L.rapi(x.nama) === L.rapi(nama));
+  if (persis.length === 1) return { g: persis[0] };
+  const k = kunciGuru(nama); if (!k) return { salah: 'Nama guru kosong' };
+  const mirip = g.filter(x => kunciGuru(x.nama) === k);
+  if (mirip.length === 1) return { g: mirip[0] };
+  if (mirip.length > 1 || persis.length > 1) return { salah: 'Ada lebih dari satu guru bernama "' + nama + '"' };
+  return { salah: 'Guru "' + nama + '" belum punya akun' };
+}
+function unduhTemplatPembagian(c, mapelAda) {
+  const L = window.Lembar, guru = ST.data.guru.map(g => g.nama), kelas = c.kelas.map(k => k.nama);
+  const n = Math.max(guru.length, kelas.length, mapelAda.length, 1);
+  const ref = (kol, jml) => jml ? "'Daftar'!$" + kol + '$2:$' + kol + '$' + (jml + 1) : null;
+  const blob = L.buatXlsx([
+    { nama: 'Pembagian', batasBaris: 1000, kolom: [
+      { judul: 'Nama Guru', lebar: 32, rujukan: ref('A', guru.length), bebas: 'Nama guru ini tidak ada di daftar akun. Klik Yes untuk tetap memakainya (baris akan dilewati bila akunnya belum ada).' },
+      { judul: 'Mata Pelajaran', lebar: 28, rujukan: ref('C', mapelAda.length), bebas: true },
+      { judul: 'Kelas', lebar: 26, rujukan: ref('B', kelas.length), bebas: 'Untuk beberapa kelas sekaligus, pisahkan dengan koma, misalnya: VII A, VII B. Klik Yes untuk tetap memakainya.' },
+      { judul: 'JP per Pekan', lebar: 13 }, { judul: 'Maks JP Berurutan', lebar: 18, pilihan: ['1', '2', '3', '4'] }, { judul: 'Target Pertemuan', lebar: 17 }], baris: [] },
+    { nama: 'Daftar', kolom: [{ judul: 'Guru', lebar: 32 }, { judul: 'Kelas', lebar: 22 }, { judul: 'Mata Pelajaran', lebar: 28 }],
+      baris: Array.from({ length: n }, (_, i) => [guru[i] || '', kelas[i] || '', mapelAda[i] || '']) },
+    { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
+      ['1. Satu baris = satu guru mengajar satu mata pelajaran di satu kelas (atau beberapa kelas, dipisah koma: VII A, VII B; atau tulis "Semua").'],
+      ['2. Nama Guru dipilih dari daftar (lembar "Daftar"). Guru yang belum punya akun dibuat dulu oleh admin di menu Pengguna.'],
+      ['3. Mata Pelajaran boleh dipilih dari daftar atau diketik sendiri.'],
+      ['4. JP per Pekan wajib (contoh 4). Maks JP Berurutan bawaan 2. Target Pertemuan boleh kosong, dihitung otomatis.'],
+      ['5. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Pembagian → "Unggah pembagian". Jadwal disusun otomatis tanpa bentrok.'],
+      ['6. Pembagian yang sudah ada tidak digandakan. Mapel di kelas yang sudah dipegang guru lain dilewati (ubah lewat tombol Ubah).'],
+      ['Program: ' + D().namaProgram(c.prog) + ' · ' + ST.periode.ta + ' ' + ST.periode.sem]] }]);
+  L.unduh('templat-pembagian-' + amanFile(D().namaProgram(c.prog)) + '-' + amanFile(ST.periode.ta + ' ' + ST.periode.sem) + '.xlsx', blob);
+}
+function unggahPembagian(c, mapelAda) {
+  const i = h('input', { type: 'file', accept: TERIMA_FILE, style: 'display:none', onchange: async () => {
+    const f = i.files && i.files[0]; i.remove(); if (!f) return;
+    let t;
+    try {
+      t = window.Lembar.tabel(await window.Lembar.baca(f), {
+        guru: /^(nama )?(guru|pengajar|ustadz(ah)?)( pengampu)?$|^nama$/, mapel: /^(mata pelajaran|mapel|pelajaran|mata pelajaran yang diajar)$/,
+        kelas: /^(kelas|rombel)( yang diajar)?$/, jp: /^(jp|jumlah jp|jp ?\/ ?(per )?(pekan|minggu)|jp per (pekan|minggu)|jam per (pekan|minggu))$/,
+        blok: /^(maks\.? jp berurutan|blok|jp berurutan)$/, target: /^(target( pertemuan)?|jumlah pertemuan)$/ }, 'mapel', /pembagian/i);
+    } catch (e) { return toast((e && e.message) || 'File tidak bisa dibaca.', true); }
+    if (!t || !t.ada.guru || !t.ada.kelas) return toast('Kolom "Nama Guru", "Mata Pelajaran", dan "Kelas" tidak ditemukan. Pakai "Unduh templat pembagian".', true);
+    if (!t.baris.length) return toast('Belum ada baris pembagian di ' + f.name + '. Isi di bawah judul kolom lalu unggah lagi.', true);
+    dialogUnggahPembagian(c, t.baris, f.name, mapelAda);
+  } });
+  document.body.append(i); i.click();
+}
+function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
+  const d = D(), L = window.Lembar;
+  const resmi = new Map(mapelAda.map(m => [kunciMapel(m), m]));
+  const pegang = new Map(); c.ajar.forEach(a => pegang.set(kunciMapel(a.mapel) + '|' + a.kelas_id, a.guru_id));
+  const hasil = [];
+  baris.forEach(b => {
+    const o = { no: b._baris, guruTeks: b.guru, mapel: resmi.get(kunciMapel(b.mapel)) || b.mapel, kelasTeks: b.kelas, catatan: [] };
+    const jpA = String(b.jp || '').replace(',', '.'), jp = Math.round(Number(jpA));
+    o.jp = jpA === '' ? 2 : Math.max(1, Math.min(20, jp || 0));
+    if (jpA !== '' && !(jp >= 1)) o.salah = 'JP "' + b.jp + '" bukan angka';
+    if (jpA === '') o.catatan.push('JP kosong, dipakai 2');
+    o.blok = Math.max(1, Math.min(4, Math.round(Number(b.blok)) || 2));
+    o.target = Math.round(Number(b.target)) > 0 ? Math.min(120, Math.round(Number(b.target))) : targetAwal(o.jp, o.blok);
+    if (!o.mapel) o.salah = 'Mata pelajaran kosong';
+    const g = cariGuru(b.guru); if (g.g) o.guru = g.g; else o.salah = o.salah || g.salah;
+    const potong = String(b.kelas || '').split(/[,;\n]+|\s+(?:dan|&)\s+/i).map(x => x.trim()).filter(Boolean);
+    let kelas = [];
+    if (potong.some(x => /^semua( kelas)?$/i.test(x))) kelas = c.kelas.slice();
+    else {
+      const tak = [];
+      potong.forEach(x => { const k = c.kelas.find(y => L.santri.samaKelas(y.nama, x)); if (k) kelas.push(k); else tak.push(x); });
+      if (tak.length) o.salah = o.salah || 'Kelas tidak ada di ' + d.namaProgram(c.prog) + ': ' + tak.join(', ');
+    }
+    if (!potong.length) o.salah = o.salah || 'Kelas kosong';
+    if (o.salah) { hasil.push(o); return; }
+    kelas.forEach(k => {
+      const x = Object.assign({}, o, { kelas: k, catatan: o.catatan.slice() });
+      const kunci = kunciMapel(x.mapel) + '|' + k.id, siapa = pegang.get(kunci);
+      if (siapa === x.guru.id) x.lewat = 'Sudah ada';
+      else if (siapa) x.lewat = 'Sudah dipegang ' + namaGuru(siapa);
+      else pegang.set(kunci, x.guru.id);
+      hasil.push(x);
+    });
+  });
+  const baru = hasil.filter(x => !x.salah && !x.lewat);
+  const salah = hasil.filter(x => x.salah), lewat = hasil.filter(x => x.lewat);
+  const auto = h('input', { type: 'checkbox', checked: true });
+  const tb = h('tbody', null, hasil.map(x => h('tr', { class: x.salah ? 'kur-baris-salah' : x.lewat ? 'kur-baris-lewat' : null },
+    h('td', null, x.no), h('td', null, x.guru ? x.guru.nama : x.guruTeks || '-'), h('td', null, x.mapel || '-'), h('td', null, x.kelas ? x.kelas.nama : x.kelasTeks || '-'),
+    h('td', null, x.salah ? '' : x.jp + ' JP'),
+    h('td', null, x.salah ? '✗ ' + x.salah : x.lewat ? '– ' + x.lewat : '✓ Baru' + (x.catatan.length ? ' (' + x.catatan.join('; ') + ')' : '')))));
+  const simpan = h('button', { class: 'btn btn-emas', type: 'button', disabled: !baru.length, onclick: async () => {
+    const isi = baru.map(x => { const bobot = c.atur.bobot[kunciMapel(x.mapel)]; return { guru_id: x.guru.id, kelas_id: x.kelas.id, mapel: x.mapel, tahun_ajaran: ST.periode.ta, semester: ST.periode.sem,
+      jp: x.jp, blok: x.blok, target: x.target, kkm: bobot ? Number(bobot.kkm) || 75 : 75, jadwal: [],
+      komponen: bobot && bobot.komponen && bobot.komponen.length ? bobot.komponen : KOMPONEN_AWAL(), rencana: { link: '', materi: [] } }; });
+    d.sibuk(simpan, true, 'Menyimpan…');
+    const rows = [];
+    for (let i = 0; i < isi.length; i += 300) {
+      const { data, error } = await d.sb.from('ag_ajar').insert(isi.slice(i, i + 300)).select('*');
+      if (error) { d.sibuk(simpan, false, 'Simpan ' + baru.length + ' pembagian'); if (rows.length) muatUlang(); return toast('Gagal: ' + galat(error) + (rows.length ? ' (' + rows.length + ' pembagian pertama sudah tersimpan)' : ''), true); }
+      rows.push(...(data || []));
+    }
+    ST.data.ajar.push(...rows);
+    let pesan = rows.length + ' pembagian disimpan.', buruk = false;
+    if (auto.checked) {
+      d.sibuk(simpan, true, 'Menyusun jadwal…');
+      const r = await jadwalkanDanSimpan(ctx(), new Set(rows.map(x => x.id)));
+      if (r.error || r.pesan) { pesan += ' Jadwal otomatis belum dibuat: ' + (r.pesan || galat(r.error)); buruk = true; }
+      else {
+        const kurang = r.r.gagal.reduce((n, g) => n + g.sisa, 0);
+        r.r.gagal.forEach(g => { ST.gagal[g.id] = g; });
+        pesan += kurang ? ' ' + kurang + ' JP belum dapat jam kosong; lihat tab Jadwal.' : ' Semua langsung terjadwal tanpa bentrok.'; buruk = !!kurang;
+      }
+    }
+    tutup(); toast(pesan, buruk); muatUlang();
+  } }, baru.length ? 'Simpan ' + baru.length + ' pembagian' : 'Tidak ada pembagian baru');
+  const tutup = dialog('Unggah pembagian: ' + namaFile, [
+    h('p', { style: 'margin:0 0 10px' }, h('b', null, baru.length + ' baru'), ' · ' + lewat.length + ' dilewati · ' + salah.length + ' bermasalah'),
+    salah.some(x => /belum punya akun/.test(x.salah)) ? h('div', { class: 'pesan peringatan', style: 'margin-bottom:10px' }, 'Guru yang belum punya akun perlu dibuat dulu oleh admin di menu ',
+      d.adalahAdmin() ? h('a', { href: '#/pengguna' }, 'Pengguna') : 'Pengguna', ' (bisa unggah Excel juga), lalu unggah file ini lagi. Baris lain tetap bisa disimpan sekarang.') : null,
+    h('div', { class: 'tabel-wrap kur-tabel-unggah' }, h('table', null, h('thead', null, h('tr', null, ['Baris', 'Guru', 'Mapel', 'Kelas', 'JP', 'Status'].map(t => h('th', null, t)))), tb)),
+    h('label', { class: 'kur-cek', style: 'margin-top:12px;display:flex;gap:8px;align-items:center' }, auto, 'Langsung susun jadwal otomatis tanpa bentrok')],
+    [h('button', { class: 'btn btn-garis', type: 'button', onclick: () => tutup() }, 'Batal'), simpan]);
+  const kotak = document.querySelector('.kur-dialog'); if (kotak) kotak.classList.add('kur-dialog-lebar');
+}
+
 function tabPembagian(c) {
   const d = D();
   const guru = ST.data.guru;
@@ -286,6 +413,10 @@ function tabPembagian(c) {
 
   return [dl,
     h('div', { class: 'panel' }, h('h2', null, 'Bagikan mata pelajaran ke guru'),
+      c.kelas.length ? h('div', { class: 'kur-baris kur-unggah', style: 'gap:8px;margin-bottom:14px' },
+        h('button', { class: 'btn btn-garis', type: 'button', onclick: () => unduhTemplatPembagian(c, mapelAda) }, '⬇ Unduh templat pembagian (Excel)'),
+        h('button', { class: 'btn', type: 'button', onclick: () => unggahPembagian(c, mapelAda) }, '⬆ Unggah pembagian (Excel/CSV)'),
+        h('span', { class: 'ket' }, 'Isi banyak guru & mapel sekaligus di Excel, lalu unggah. Jadwal langsung disusun otomatis.')) : null,
       c.kelas.length ? [
         h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel),
           h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok), h('div', null, h('label', null, 'Target pertemuan/semester'), aTarget)),
