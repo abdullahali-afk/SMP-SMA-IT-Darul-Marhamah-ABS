@@ -507,12 +507,23 @@ function uraiSantri(teks) {
     return { nis, nama, jk };
   }).filter(x => x && x.nama);
 }
+const amanFile = (x) => String(x || '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'kelas';
+const TERIMA_FILE = '.xlsx,.csv,.txt,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
+// Pilih file Excel/CSV lalu baca daftar santrinya
+function unggahSantri(cb) {
+  const i = h('input', { type: 'file', accept: TERIMA_FILE, style: 'display:none', onchange: async () => {
+    const f = i.files && i.files[0]; i.remove(); if (!f) return;
+    try { cb(window.Lembar.santri.urai(await window.Lembar.baca(f)), f.name); }
+    catch (e) { toast((e && e.message) || 'File tidak bisa dibaca.', true); }
+  } });
+  document.body.append(i); i.click();
+}
 async function dialogSantri(k) {
   const d = D();
   const daftarEl = h('div', { class: 'kur-santri-daftar' }, 'Memuat…');
   const ta = h('textarea', { rows: 7, placeholder: 'Salin dari Excel lalu tempel di sini, satu santri per baris:\n2526001\tAhmad Fauzan\tL\n2526002\tMuhammad Hafiz\tL\n…atau cukup nama saja per baris' });
   const pratinjau = h('p', { class: 'ket', style: 'margin-top:6px' });
-  let ada = [];
+  let ada = [], dariFile = null;
   async function muatSantri() {
     const { data, error } = await d.sb.from('ag_siswa').select('id,nama,nis,jk').eq('kelas_id', k.id).eq('dihapus', false).order('nama');
     if (error) { daftarEl.replaceChildren(h('div', { class: 'pesan galat' }, galat(error))); return; }
@@ -527,30 +538,91 @@ async function dialogSantri(k) {
       } }, '×')))) : h('p', { class: 'ket' }, 'Belum ada santri di kelas ini.'));
     judul.textContent = 'Santri kelas ' + k.nama + ' (' + ada.length + ')';
   }
-  ta.addEventListener('input', () => { const x = uraiSantri(ta.value); pratinjau.textContent = x.length ? x.length + ' santri terbaca. Contoh: ' + x.slice(0, 3).map(y => y.nama).join(', ') + (x.length > 3 ? ', …' : '') : ''; });
+  ta.addEventListener('input', () => { dariFile = null; const x = uraiSantri(ta.value); pratinjau.textContent = x.length ? x.length + ' santri terbaca. Contoh: ' + x.slice(0, 3).map(y => y.nama).join(', ') + (x.length > 3 ? ', …' : '') : ''; });
   const btn = h('button', { class: 'btn', type: 'button', onclick: async () => {
-    const x = uraiSantri(ta.value);
-    if (!x.length) return toast('Tempel daftar nama santri dulu.', true);
+    const x = dariFile || uraiSantri(ta.value);
+    if (!x.length) return toast('Tempel daftar nama santri atau unggah file dulu.', true);
     const sudah = new Set(ada.map(y => y.nama.toLowerCase()));
-    const baru = x.filter(y => !sudah.has(y.nama.toLowerCase())).map(y => ({ kelas_id: k.id, nama: y.nama, nis: y.nis || null, jk: y.jk || null }));
+    const baru = x.filter(y => { const n = y.nama.toLowerCase(); if (sudah.has(n)) return false; sudah.add(n); return true; }).map(y => ({ kelas_id: k.id, nama: y.nama, nis: y.nis || null, jk: y.jk || null }));
     if (!baru.length) return toast('Semua nama itu sudah ada di kelas ini.', true);
     d.sibuk(btn, true, 'Menyimpan…');
     const { error } = await d.sb.from('ag_siswa').insert(baru);
     d.sibuk(btn, false, 'Tambahkan ke kelas');
     if (error) return toast('Gagal: ' + galat(error), true);
     toast(baru.length + ' santri ditambahkan ke ' + k.nama + (x.length > baru.length ? ' (' + (x.length - baru.length) + ' nama sudah ada)' : '') + '.');
-    ta.value = ''; pratinjau.textContent = ''; muatSantri();
+    ta.value = ''; pratinjau.textContent = ''; dariFile = null; muatSantri();
   } }, 'Tambahkan ke kelas');
+  const templatBtn = h('button', { class: 'btn btn-garis', type: 'button', title: 'File Excel berisi kolom NIS, Nama Lengkap, L/P (dan santri yang sudah ada)', onclick: () => {
+    window.Lembar.unduh('templat-santri-' + amanFile(k.nama) + '.xlsx', window.Lembar.santri.templat({ isi: ada }));
+  } }, '⬇ Unduh templat Excel');
+  const unggahBtn = h('button', { class: 'btn btn-garis', type: 'button', onclick: () => unggahSantri((r, nama) => {
+    let b = r.baris;
+    if (r.adaKolomKelas) { const cocok = b.filter(y => !y.kelas || window.Lembar.santri.samaKelas(y.kelas, k.nama)); if (cocok.length) b = cocok; }
+    if (!b.length) return toast('Tidak ada nama santri yang terbaca di ' + nama + '. Pastikan ada kolom "Nama Lengkap".', true);
+    ta.value = b.map(y => [y.nis, y.nama, y.jk].join('\t')).join('\n');
+    ta.dispatchEvent(new Event('input'));
+    dariFile = b;
+    const lain = r.baris.length - b.length;
+    pratinjau.textContent = b.length + ' santri terbaca dari ' + nama + (lain ? ' (' + lain + ' baris untuk kelas lain dilewati)' : '') + '. Periksa daftarnya lalu klik "Tambahkan ke kelas".';
+  }) }, '⬆ Unggah file Excel/CSV');
   const salinBtn = h('button', { class: 'btn btn-garis', type: 'button', onclick: () => {
     const t = [['No', 'NIS', 'Nama', 'L/P'], ...ada.map((y, i) => [i + 1, y.nis || '', y.nama, y.jk || ''])].map(r => r.join('\t')).join('\n');
     navigator.clipboard.writeText(t).then(() => toast('Daftar santri disalin. Tempel di Excel.'), () => toast('Gagal menyalin.', true));
   } }, 'Salin ke Excel');
   const tutup = dialog('Santri kelas ' + k.nama, [
-    h('label', null, 'Tempel daftar santri (kolom NIS, Nama, L/P — boleh hanya Nama)'), ta, pratinjau, h('div', { style: 'margin:8px 0 14px' }, btn),
+    h('div', { class: 'kur-baris', style: 'gap:8px;margin-bottom:10px' }, templatBtn, unggahBtn),
+    h('p', { class: 'ket', style: 'margin-bottom:8px' }, 'Cara cepat: unduh templat, isi di Excel, simpan, lalu unggah. Atau salin kolom NIS, Nama, L/P dari Excel dan tempel di bawah (boleh hanya Nama).'),
+    ta, pratinjau, h('div', { style: 'margin:8px 0 14px' }, btn),
     daftarEl],
     [salinBtn, h('button', { class: 'btn btn-garis', onclick: () => { tutup(); gambar(); } }, 'Selesai')]);
   const judul = document.querySelector('.kur-dialog h3');
   muatSantri();
+}
+
+// Unggah satu file berisi santri banyak kelas (kolom Kelas)
+async function dialogUnggahSemua(c, r, namaFile) {
+  const d = D();
+  if (!r.baris.length) return toast('Tidak ada nama santri yang terbaca di ' + namaFile + '. Pastikan ada kolom "Nama Lengkap".', true);
+  if (!r.adaKolomKelas && c.kelas.length !== 1) return toast('File ini tidak punya kolom "Kelas". Pakai "Unduh templat semua kelas", atau unggah lewat tombol 👥 pada kelasnya.', true);
+  const S = window.Lembar.santri;
+  const per = new Map(c.kelas.map(k => [k.id, []])), asing = new Map(); let tanpa = 0;
+  r.baris.forEach(y => {
+    const k = r.adaKolomKelas ? c.kelas.find(x => S.samaKelas(x.nama, y.kelas)) : c.kelas[0];
+    if (k) per.get(k.id).push(y);
+    else if (!y.kelas) tanpa++;
+    else asing.set(y.kelas, (asing.get(y.kelas) || 0) + 1);
+  });
+  const ids = [...per.keys()].filter(id => per.get(id).length);
+  let sudah = [];
+  if (ids.length) {
+    const { data, error } = await d.sb.from('ag_siswa').select('kelas_id,nama').in('kelas_id', ids).eq('dihapus', false);
+    if (error) return toast('Gagal memuat santri: ' + galat(error), true);
+    sudah = data || [];
+  }
+  const baru = [], ringkas = [];
+  ids.forEach(id => {
+    const ada = new Set(sudah.filter(x => x.kelas_id === id).map(x => x.nama.toLowerCase()));
+    const b = per.get(id).filter(y => { const n = y.nama.toLowerCase(); if (ada.has(n)) return false; ada.add(n); return true; });
+    b.forEach(y => baru.push({ kelas_id: id, nama: y.nama, nis: y.nis || null, jk: y.jk || null }));
+    ringkas.push([c.kelas.find(k => k.id === id).nama, per.get(id).length, b.length, per.get(id).length - b.length]);
+  });
+  const simpan = h('button', { class: 'btn', type: 'button', disabled: !baru.length, onclick: async () => {
+    d.sibuk(simpan, true, 'Menyimpan…');
+    for (let i = 0; i < baru.length; i += 500) {
+      const { error } = await d.sb.from('ag_siswa').insert(baru.slice(i, i + 500));
+      if (error) { d.sibuk(simpan, false, 'Simpan ' + baru.length + ' santri'); return toast('Gagal: ' + galat(error) + (i ? ' (' + i + ' santri pertama sudah tersimpan)' : ''), true); }
+    }
+    baru.forEach(y => { ST.data.santri[y.kelas_id] = (ST.data.santri[y.kelas_id] || 0) + 1; });
+    tutup(); toast(baru.length + ' santri disimpan ke ' + ringkas.filter(x => x[2]).length + ' kelas.'); gambar();
+  } }, baru.length ? 'Simpan ' + baru.length + ' santri' : 'Tidak ada santri baru');
+  const tutup = dialog('Unggah santri: ' + namaFile, [
+    ringkas.length ? h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Kelas', 'Di file', 'Baru', 'Sudah ada'].map(t => h('th', null, t)))),
+      h('tbody', null, ringkas.map(x => h('tr', null, h('td', null, h('b', null, x[0])), h('td', null, x[1]), h('td', null, x[2]), h('td', null, x[3])))))) : null,
+    asing.size ? h('div', { class: 'pesan peringatan', style: 'margin-top:10px' }, h('b', null, 'Tidak disimpan, kelasnya tidak ada di ' + d.namaProgram(c.prog) + ': '),
+      [...asing].map(([n, j]) => '"' + n + '" (' + j + ' santri)').join(', '), '. Tambahkan kelasnya dulu atau perbaiki nama kelas di file.') : null,
+    tanpa ? h('div', { class: 'pesan peringatan', style: 'margin-top:10px' }, tanpa + ' baris tidak diisi kelasnya dan dilewati.') : null,
+    h('p', { class: 'ket', style: 'margin-top:10px' }, 'Nama yang sudah ada di kelasnya tidak digandakan.')],
+    [h('button', { class: 'btn btn-garis', type: 'button', onclick: () => tutup() }, 'Batal'), simpan]);
 }
 
 /* ---------- Tab: Kelas & wali ---------- */
@@ -605,9 +677,12 @@ function tabKelas(c) {
       h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama kelas'), kNama), h('div', null, h('label', null, 'Jenjang'), kJenjang), h('div', null, kBtn)),
       h('div', { style: 'margin-top:10px' }, kBanyak)),
     h('div', { class: 'panel' }, h('h2', null, 'Kelas & wali kelas ' + d.namaProgram(c.prog)),
+      c.kelas.length ? h('div', { class: 'kur-baris', style: 'gap:8px;margin-bottom:12px' },
+        h('button', { class: 'btn btn-garis', type: 'button', onclick: () => window.Lembar.unduh('templat-santri-' + amanFile(d.namaProgram(c.prog)) + '.xlsx', window.Lembar.santri.templat({ daftarKelas: c.kelas.map(k => k.nama) })) }, '⬇ Unduh templat santri semua kelas'),
+        h('button', { class: 'btn', type: 'button', onclick: () => unggahSantri((r, n) => dialogUnggahSemua(c, r, n)) }, '⬆ Unggah daftar santri (Excel/CSV)')) : null,
       c.kelas.length ? h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Kelas', 'Jenjang', 'Santri', 'Beban', 'Wali kelas', ''].map(t => h('th', null, t)))), h('tbody', null, baris)))
         : h('p', { class: 'ket' }, 'Belum ada kelas.'),
-      h('p', { class: 'ket', style: 'margin-top:10px' }, 'Klik tombol "👥 santri" pada kelas untuk mengisi nama-nama santri: salin kolom NIS, Nama, L/P dari Excel lalu tempel. Wali kelas juga bisa mengisinya di Portal Guru → Kelas & Santri.'))];
+      h('p', { class: 'ket', style: 'margin-top:10px' }, 'Paling cepat: unduh templat semua kelas, isi santri (pilih kelasnya di kolom Kelas), simpan, lalu unggah sekaligus. Bisa juga per kelas lewat tombol "👥 santri" (unggah file atau tempel dari Excel). Wali kelas juga bisa mengisinya di Portal Guru → Kelas & Santri.'))];
 }
 
 /* ---------- Tab: Jam pelajaran ---------- */

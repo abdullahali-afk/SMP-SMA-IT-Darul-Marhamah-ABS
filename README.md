@@ -42,7 +42,7 @@ Alamat: **https://darulmarhamahabs.my.id/guru/** · coba tanpa akun: **https://d
 
 Aplikasi harian untuk guru mata pelajaran umum (tampilan meniru portal dosen: kartu sapaan, angka ringkas, Menu Cepat, menu samping). Guru masuk dengan akun yang sama dengan Panel Admin. Guru (bukan admin) yang masuk lewat `/aplikasi/` atau APK langsung dibawa ke Portal Guru.
 
-**Menu**: Jadwal Mengajar · Daftar Hadir & Jurnal (per pertemuan, H/T/S/I/A, materi terisi otomatis dari rencana) · Rencana Pembelajaran (materi per pertemuan + tautan modul ajar) · Dokumen Elektronik (tautan Drive) · Input Nilai (komponen berbobot, total & huruf otomatis, Berita Acara, Terbitkan = kunci) · Tugas & Ujian · Bank Soal (PG/esai → naskah ujian siap cetak + kunci) · Kelas Ajar Saya · Kelas & Santri (tempel daftar dari Excel; diisi admin/wali kelas) · Rekap Wali Kelas · Akun (nama, ganti password).
+**Menu**: Jadwal Mengajar · Daftar Hadir & Jurnal (per pertemuan, H/T/S/I/A, materi terisi otomatis dari rencana) · Rencana Pembelajaran (materi per pertemuan + tautan modul ajar) · Dokumen Elektronik (tautan Drive) · Input Nilai (komponen berbobot, total & huruf otomatis, Berita Acara, Terbitkan = kunci) · Tugas & Ujian · Bank Soal (PG/esai → naskah ujian siap cetak + kunci) · Kelas Ajar Saya · Kelas & Santri (unduh templat Excel lalu unggah .xlsx/.csv, atau tempel dari Excel; diisi admin/wali kelas) · Rekap Wali Kelas · Akun (nama, ganti password).
 
 **Membagi tugas mengajar (admin)**: Panel Admin → **Pembagian Mengajar** (`#/mengajar`). (1) tambah kelas (bisa tempel banyak) dan pilih wali kelas, (2) pilih guru + mata pelajaran + centang kelas → Simpan pembagian, (3) atur jam mengajar tiap kelas lewat "Jadwal / Ubah". Hasilnya langsung muncul di Portal Guru guru tersebut. Tabel "Beban mengajar" menampilkan jumlah kelas & jam per pekan setiap guru.
 
@@ -64,6 +64,7 @@ Jalankan sekali `supabase/kurikulum.sql` di Supabase → SQL Editor (setelah `ap
 - **Tidak ada bentrok**: database menolak jadwal yang membuat guru atau kelas terpakai dua kali pada jam yang sama (juga lintas program). Penyusun otomatis ada di `admin/penjadwal.js`.
 - **RPS dulu**: guru tidak bisa mengisi daftar hadir sebelum materi semua pertemuan di RPS terisi (dijaga aplikasi dan database).
 - Guru hanya bisa mengubah RPS di kelas ajarnya; jadwal, target pertemuan, KKM, dan bobot nilai dikunci untuk Bidang Kurikulum.
+- **Daftar santri**: Kurikulum & Jadwal → Kelas & Wali → **Unduh templat santri semua kelas** (Excel, kolom Kelas berpilihan) → isi → **Unggah daftar santri**. Ringkasan per kelas tampil sebelum disimpan; nama yang sudah ada tidak digandakan, kelas yang tidak dikenal dilewati. Per kelas: tombol **👥 santri** (unduh templat, unggah .xlsx/.csv, atau tempel). Pembaca/penulis Excel ada di `assets/lembar.js` (tanpa pustaka luar; file .xls lama perlu disimpan ulang sebagai .xlsx).
 
 ## Struktur file
 | File / folder | Isi |

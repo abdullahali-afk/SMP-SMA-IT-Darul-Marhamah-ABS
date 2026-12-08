@@ -3,13 +3,14 @@
 //   (data guru disimpan sendiri oleh aplikasinya lalu disinkron ke Supabase saat online).
 // - Halaman lain: selalu dari internet; jika tidak ada koneksi tampil halaman "Tidak ada koneksi".
 // Data Supabase tidak pernah disimpan di cache.
-const CACHE = 'dm-aplikasi-v4';
+const CACHE = 'dm-aplikasi-v5';
 const DASAR = self.registration.scope;
 const OFFLINE = new URL('aplikasi/offline.html', DASAR).href;
 const GURU = new URL('guru/', DASAR).href;
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const KONFIG = new URL('admin/konfigurasi.json', DASAR).href;
-const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=2', GURU + 'app.js?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
+const LEMBAR = new URL('assets/lembar.js', DASAR).href; // baca/buat Excel untuk daftar santri
+const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=2', GURU + 'app.js?v=4', LEMBAR + '?v=1', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -48,6 +49,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(internetDulu(req, kunci).catch(() => caches.match(OFFLINE)));
     return;
   }
+  if (url.split('?')[0] === LEMBAR) { e.respondWith(internetDulu(req)); return; }
   if (url === SUPABASE_JS || url.split('?')[0] === KONFIG) {
     e.respondWith(internetDulu(req, url.split('?')[0] === KONFIG ? KONFIG : undefined));
     return;
