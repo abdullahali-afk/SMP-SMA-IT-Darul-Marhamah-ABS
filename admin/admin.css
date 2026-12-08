@@ -336,3 +336,7 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-induk-kosong{color:#c9d3ce;font-size:1rem}.kur-induk-kosong:hover,.kur-induk-kosong:focus{background:var(--hijau-muda);color:var(--hijau)}
 .kur-cara{background:#f2f8f4;border-radius:8px;padding:8px 12px}
 @media print{.kur-induk-kosong{color:transparent}}
+.kur-santri-daftar ol{margin:0;padding-left:22px;max-height:300px;overflow:auto;border:1px solid var(--garis);border-radius:8px;padding:8px 8px 8px 30px}
+.kur-santri-daftar li{padding:4px 0;border-bottom:1px dashed var(--garis)}.kur-santri-daftar li:last-child{border-bottom:0}
+.kur-santri-daftar li{display:list-item}.kur-santri-daftar li>span{display:inline-block;width:calc(100% - 40px)}.kur-santri-daftar li small{color:var(--abu)}
+.kur-santri-daftar .ikon-btn{width:26px;height:26px;vertical-align:middle}

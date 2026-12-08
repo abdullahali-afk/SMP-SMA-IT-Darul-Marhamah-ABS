@@ -1127,9 +1127,9 @@
     const ss = siswaKelas(id);
     const ubahS = bolehSantri(id);
     const isi = [kepalaHalaman('Kelas ' + k.nama, k.jenjang + ' · ' + (k.tahun_ajaran || '') + (k.wali ? ' · Wali: ' + namaGuru(k.wali) : ''), '#kelas', bolehKelas() ? h('button', { class: 'btn garis kecil', onclick: () => formKelas(k) }, 'Ubah kelas') : null),
-      ubahS ? h('div', { class: 'baris-alat' }, h('button', { class: 'btn', onclick: () => formSiswa(null, id) }, ik('plus'), 'Tambah santri'), h('button', { class: 'btn garis', onclick: () => tempelSiswa(id) }, ik('salin'), 'Tempel daftar dari Excel'))
+      ubahS ? h('div', { class: 'baris-alat' }, h('button', { class: 'btn', onclick: () => formSiswa(null, id) }, ik('plus'), 'Tambah santri'), h('button', { class: 'btn garis', onclick: () => tempelSiswa(id) }, ik('salin'), 'Isi dari Excel (templat/unggah/tempel)'))
         : h('p', { class: 'contoh' }, 'Daftar santri diisi oleh admin atau wali kelas.')];
-    if (!ss.length) return isi.concat(kosong('Belum ada santri', 'Cara tercepat: salin kolom NIS dan Nama dari Excel, lalu klik "Tempel daftar dari Excel".'));
+    if (!ss.length) return isi.concat(kosong('Belum ada santri', ubahS ? 'Cara tercepat: klik "Isi dari Excel", unduh templat, isi, lalu unggah filenya.' : 'Daftar santri diisi oleh admin atau wali kelas.'));
     isi.push(h('div', { class: 'kartu' }, h('table', { class: 'stack' }, h('thead', null, h('tr', null, h('th', { class: 'n' }, 'No'), h('th', null, 'NIS'), h('th', null, 'Nama'), h('th', null, 'L/P'), h('th', null, ''))),
       h('tbody', null, ss.map((s, i) => h('tr', null, h('td', { class: 'n' }, i + 1), h('td', null, s.nis || '-'), h('td', null, h('b', null, s.nama)), h('td', null, s.jk || '-'), h('td', null, h('button', { class: 'btn garis kecil', onclick: () => formSiswa(s, id) }, 'Ubah'))))))));
     return isi;
@@ -1162,11 +1162,29 @@
       }).filter(x => x && x.nama);
     }
     ta.addEventListener('input', () => { const d = urai(); pratinjau.textContent = d.length ? d.length + ' santri terbaca. Contoh: ' + d.slice(0, 3).map(x => x.nama).join(', ') + (d.length > 3 ? ', …' : '') : ''; });
-    const tutup = lembar('Tempel daftar santri', [h('p', { class: 'contoh', style: 'margin:0 0 10px' }, 'Salin kolom NIS, Nama, dan L/P dari Excel (boleh hanya kolom Nama), lalu tempel di bawah.'), ta, pratinjau],
+    let dariFile = null;
+    ta.addEventListener('input', () => { dariFile = null; });
+    const L = window.Lembar;
+    const alatFile = L ? h('div', { class: 'baris-alat', style: 'margin:0 0 10px' },
+      h('button', { class: 'btn garis', type: 'button', onclick: () => L.unduh('templat-santri-' + amanFile(namaKelas(kelasId)) + '.xlsx', L.santri.templat({ isi: siswaKelas(kelasId) })) }, ik('unduh'), 'Unduh templat Excel'),
+      h('button', { class: 'btn garis', type: 'button', onclick: () => {
+        const inp = h('input', { type: 'file', accept: '.xlsx,.csv,.txt,.xls', style: 'display:none', onchange: async () => {
+          const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+          try {
+            const r = L.santri.urai(await L.baca(f)); let b = r.baris;
+            if (r.adaKolomKelas) { const cocok = b.filter(y => !y.kelas || L.santri.samaKelas(y.kelas, namaKelas(kelasId))); if (cocok.length) b = cocok; }
+            if (!b.length) { toast('Tidak ada nama santri yang terbaca. Pastikan ada kolom "Nama Lengkap".'); return; }
+            ta.value = b.map(y => [y.nis, y.nama, y.jk].join('\t')).join('\n'); ta.dispatchEvent(new Event('input'));
+            dariFile = b; const lain = r.baris.length - b.length; pratinjau.textContent = b.length + ' santri terbaca dari ' + f.name + (lain ? ' (' + lain + ' baris untuk kelas lain dilewati)' : '') + '. Periksa lalu klik Tambahkan.';
+          } catch (e) { toast((e && e.message) || 'File tidak bisa dibaca.'); }
+        } });
+        document.body.append(inp); inp.click();
+      } }, ik('plus'), 'Unggah file Excel/CSV')) : null;
+    const tutup = lembar('Isi daftar santri', [alatFile, h('p', { class: 'contoh', style: 'margin:0 0 10px' }, 'Cara cepat: unduh templat, isi di Excel, simpan, lalu unggah. Atau salin kolom NIS, Nama, dan L/P dari Excel (boleh hanya kolom Nama) dan tempel di bawah.'), ta, pratinjau],
       [h('button', { class: 'btn', onclick: () => {
-        const d = urai(); if (!d.length) { toast('Belum ada nama yang terbaca.'); return; }
+        const d = dariFile || urai(); if (!d.length) { toast('Belum ada nama yang terbaca.'); return; }
         const ada = new Set(siswaKelas(kelasId).map(s => s.nama.toLowerCase()));
-        let n = 0; d.forEach(x => { if (ada.has(x.nama.toLowerCase())) return; simpan('siswa', { kelas_id: kelasId, nama: x.nama, nis: x.nis, jk: x.jk }); n++; });
+        let n = 0; d.forEach(x => { const k = x.nama.toLowerCase(); if (ada.has(k)) return; ada.add(k); simpan('siswa', { kelas_id: kelasId, nama: x.nama, nis: x.nis, jk: x.jk }); n++; });
         tutup(); toast(n + ' santri ditambahkan' + (d.length > n ? ' (' + (d.length - n) + ' nama sudah ada)' : '')); rute(true);
       } }, ik('cek'), 'Tambahkan')]);
   }
