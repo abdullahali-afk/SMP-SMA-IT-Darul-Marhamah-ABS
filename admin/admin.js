@@ -95,6 +95,10 @@ async function muatProfil() {
   semuaPeran = rs || [];
   peranSaya = semuaPeran.find(r => r.kode === p.peran) || { kode: p.peran, nama: p.peran, akses: [] };
   if (!p.aktif) { app.replaceChildren(layarMasuk(h('div', { class: 'pesan galat' }, 'Akun Anda sedang dinonaktifkan oleh admin.'), tombolKeluar())); return; }
+  // Akun guru (hanya akses Portal Guru) tidak memakai Panel Admin: langsung ke Portal Guru.
+  if (!adalahAdmin() && peranSaya.akses.includes('aplikasi_guru') && !semuaBagian().some(b => b.kunci !== 'aplikasi_guru' && boleh(b.kunci))) {
+    if (!/#\/akun|#lupa|type=recovery/.test(location.hash)) { location.replace(SITUS + 'guru/'); return; }
+  }
   window.removeEventListener('hashchange', rute);
   window.addEventListener('hashchange', rute);
   rute();
@@ -1107,7 +1111,7 @@ async function halamanMengajar() {
     h('div', { class: 'panel' }, h('h2', null, '1. Kelas & wali kelas'),
       h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama kelas'), kNama), h('div', null, h('label', null, 'Jenjang'), kJenjang), h('div', null, kBtn)),
       h('div', { style: 'margin-top:10px' }, kBanyak),
-      h('p', { class: 'ket', style: 'margin-top:8px' }, 'Daftar santri tiap kelas diisi di Portal Guru → Kelas & Santri (bisa tempel dari Excel).'),
+      h('p', { class: 'ket', style: 'margin-top:8px' }, 'Daftar santri tiap kelas diisi di Portal Guru → Kelas & Santri (bisa tempel dari Excel) oleh admin atau wali kelasnya. Guru lain hanya melihat.'),
       kelas.length ? h('div', { class: 'tabel-wrap', style: 'margin-top:12px' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Kelas'), h('th', null, 'Jenjang'), h('th', null, 'Santri'), h('th', null, 'Wali kelas'), h('th', null, ''))), tabelWali)) : null),
     h('div', { class: 'panel' }, h('h2', null, '2. Bagikan mata pelajaran ke guru'), dl,
       kelas.length ? [h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel), h('div', null, h('label', null, 'Kode (opsional)'), aKode),
