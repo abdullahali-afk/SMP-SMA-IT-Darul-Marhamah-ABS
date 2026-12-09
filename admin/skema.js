@@ -190,7 +190,8 @@ window.SKEMA = [
      {
       "name": "foto",
       "label": "Foto",
-      "type": "image"
+      "type": "image",
+      "description": "Foto di samping \"Mengapa Darul Marhamah?\" di beranda. Klik Unggah foto, lalu Simpan; tampil di website ±3 menit kemudian. Kosong = logo sekolah."
      },
      {
       "name": "daftar",

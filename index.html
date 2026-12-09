@@ -74,7 +74,8 @@ description: "Darul Marhamah ABS: SMP & SMA Islam Terpadu Al-Qur'an Boarding Sch
 {% endif %}
 
 <section class="bg-putih" id="alasan"><div class="wadah vm">
-  <div class="foto vm-foto">{% include media.html foto=br.alasan.foto ikon="🌙" alt="Santriwati Darul Marhamah" %}</div>
+  {%- assign al_f = br.alasan.foto | default: "" | strip -%}{%- assign al_4 = al_f | slice: 0, 4 | downcase -%}{%- assign al_1 = al_f | slice: 0, 1 -%}
+  <div class="foto vm-foto">{% if al_4 == "http" or al_1 == "/" or al_4 == "asse" %}<img src="{{ al_f | relative_url }}" alt="Santriwati Darul Marhamah" loading="lazy">{% else %}{%- assign al_logo = site.data.identitas.logo | default: "" | strip -%}{%- if al_logo == "" or al_logo == "/assets/logo.png" -%}{%- assign al_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ al_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo" loading="lazy">{% endif %}</div>
   <div>
     {% include judul.html k="Alasan Memilih" t="Mengapa Darul Marhamah?" kiri=true %}
     <div class="alasan">{% for a in br.alasan.daftar %}<div><span class="no">{{ forloop.index }}</span><div><h3>{{ a.judul }}</h3><p>{{ a.isi }}</p></div></div>{% endfor %}</div>
