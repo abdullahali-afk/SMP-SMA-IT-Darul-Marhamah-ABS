@@ -6,11 +6,23 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:"Poppins",system-ui,sans-serif;color:var(--teks);background:var(--latar);line-height:1.7}
+body{font-family:"Poppins","Amiri Quran",system-ui,sans-serif;color:var(--teks);background:var(--latar);line-height:1.7}
 img{max-width:100%;display:block}
 a{color:var(--hijau)}
 .wadah{width:min(1120px,100% - 32px);margin-inline:auto}
 .arab{font-family:"Amiri",serif;direction:rtl}
+
+/* Teks Arab / Al-Qur'an di artikel & berita.
+   Naskah dari Word memakai font "Traditional Arabic" yang tidak ada di HP/tablet Android & iPad,
+   sehingga harakat Utsmani (ۡ ٱ ۥ ࣰ ۖ ﴿﴾ dll.) tampil sebagai kotak □. Font Amiri Quran disimpan di
+   situs sendiri (hanya huruf Arab, ±45 KB, hanya diunduh bila halaman memuat teks Arab). */
+@font-face{font-family:"Amiri Quran";font-style:normal;font-weight:400;font-display:swap;
+  src:url("fonts/amiri-quran-arab.woff2") format("woff2");
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+.artikel [lang^="ar" i],.artikel [dir="rtl" i],.artikel [style*="Arabic" i],
+.artikel [dir="rtl" i] *{font-family:"Amiri Quran","Amiri",serif!important;line-height:2!important;font-style:normal!important}
+.artikel [dir="rtl" i]{overflow-wrap:break-word}
+.artikel [dir="rtl" i][style*="text-align:left" i]{text-align:right!important}
 
 /* Topbar & header (gaya institusi) */
 .topbar{background:var(--hijau-tua);color:#dfe9e3;font-size:.8rem}
