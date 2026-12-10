@@ -49,6 +49,15 @@ export function bersihkanHtml(html) {
     .replace(new RegExp(`<\\s*\\/?\\s*(${TAG_BAHAYA})\\b(?:"[^"]*"|'[^']*'|[^'">])*>?`, 'gi'), '')
     .replace(/<[a-zA-Z](?:"[^"]*"|'[^']*'|[^'">])*>/g, bersihkanTag);
 }
+// Kurung ayat ﴿ ﴾ jangan sampai terpisah sendirian di baris baru (di HP terlihat seperti tanda aneh di ujung baris):
+// spasi antara kurung ayat dan huruf Arab dijadikan spasi tak terputus.
+const ARAB = '[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFD3D\\uFD40-\\uFDFF\\uFE70-\\uFEFF]';
+export function rapikanArab(html) {
+  return String(html)
+    .replace(new RegExp(`([\\uFD3E\\uFD3F])(?:[ \\t\\r\\n]|&nbsp;)+(?=${ARAB})`, 'g'), '$1\u00A0')
+    .replace(new RegExp(`(${ARAB})(?:[ \\t\\r\\n]|&nbsp;)+(?=[\\uFD3E\\uFD3F])`, 'g'), '$1\u00A0');
+}
+
 function bersihkanNilai(v) {
   if (typeof v === 'string') {
     if (urlBahaya(v)) return '#';
@@ -235,7 +244,7 @@ try {
       `ringkasan: ${yamlStr(teksPolos(b.ringkasan))}`,
       `id_berita: ${yamlStr(b.id)}`,
       '---',
-      amankanLiquid(bersihkanHtml(b.isi || '')),
+      amankanLiquid(rapikanArab(bersihkanHtml(b.isi || ''))),
       ''].join('\n');
     ingin.set(nama, isi);
   }
@@ -259,7 +268,7 @@ try {
     const dasar = slugify(a.slug || a.judul).replace(/^berita$/, 'artikel');
     let nama = `${dasar}.html`, n = 2;
     while (ingin.has(nama)) nama = `${dasar}-${n++}.html`;
-    const isiHtml = amankanLiquid(bersihkanHtml(a.isi || ''));
+    const isiHtml = amankanLiquid(rapikanArab(bersihkanHtml(a.isi || '')));
     const ringkas = teksPolos(a.ringkasan).trim() || potong(teksPolos(isiHtml).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(), 220);
     ingin.set(nama, [
       '---',

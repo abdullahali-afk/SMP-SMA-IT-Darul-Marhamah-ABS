@@ -12,7 +12,8 @@ Halaman dengan "noindex: true" atau "sitemap: false" di front matter tidak dimas
 {%- for p in site.html_pages %}
 {%- if p.url == '/' or p.url == '/index.html' or p.noindex or p.sitemap == false %}{% continue %}{% endif %}
 {%- if p.url contains '/404' or p.url == '/cari.html' or p.url == '/cari' %}{% continue %}{% endif %}
-  <url><loc>{{ p.url | absolute_url | xml_escape }}</loc></url>
+{%- include url-file.html u=p.url %}
+  <url><loc>{{ url_file | absolute_url | xml_escape }}</loc></url>
 {%- endfor %}
 {%- for p in site.posts %}
   <url><loc>{{ p.url | absolute_url | xml_escape }}</loc><lastmod>{{ p.date | date: '%Y-%m-%d' }}</lastmod></url>

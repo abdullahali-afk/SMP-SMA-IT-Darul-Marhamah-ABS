@@ -1,0 +1,8 @@
+{%- comment -%}Alamat halaman yang pasti ada sebagai file (dipakai canonical & sitemap).
+Jekyll menulis url halaman biasa tanpa ".html" (mis. /guru), padahal di GitHub Pages "/guru" bisa terbuka
+sebagai folder guru/ (Portal Guru) dan "/artikel" atau "/berita" sebagai folder tanpa isi (404).
+Hasil: variabel url_file.{%- endcomment -%}
+{%- assign url_file = include.u | replace: '/index.html', '/' -%}
+{%- assign url_akhir = url_file | slice: -1, 1 -%}
+{%- assign url_bagian = url_file | split: '/' | last -%}
+{%- unless url_akhir == '/' or url_bagian contains '.' -%}{%- assign url_file = url_file | append: '.html' -%}{%- endunless -%}
