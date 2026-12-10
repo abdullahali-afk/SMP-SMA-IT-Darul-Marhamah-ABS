@@ -1,0 +1,30 @@
+{%- comment -%}
+Poster pengumuman (pop-up) saat website dibuka. Diatur di Panel Admin → Poster Pengumuman (Pop-up), data _data/poster.json.
+Jadwal (mulai/selesai) dan seberapa sering muncul diperiksa di browser (assets/script.js) karena website ini statis.
+{%- endcomment -%}
+{%- assign ps = site.data.poster -%}
+{%- if ps and ps.tampil -%}
+{%- assign ps_g = "" -%}
+{%- assign ps_x = ps.gambar | default: "" | strip -%}{%- assign ps_4 = ps_x | slice: 0, 4 | downcase -%}{%- assign ps_1 = ps_x | slice: 0, 1 -%}
+{%- if ps_x contains " " or ps_x contains '"' or ps_x contains "<" -%}{%- assign ps_x = "" -%}{%- assign ps_4 = "" -%}{%- assign ps_1 = "" -%}{%- endif -%}
+{%- if ps_4 == "http" and ps_x contains "://" -%}{%- assign ps_g = ps_x -%}{%- endif -%}
+{%- if ps_1 == "/" or ps_4 == "asse" -%}{%- assign ps_g = ps_x | relative_url -%}{%- endif -%}
+{%- assign ps_semua = false -%}{%- if ps.halaman == "Semua halaman" -%}{%- assign ps_semua = true -%}{%- endif -%}
+{%- if ps_g != "" and include.beranda or ps_g != "" and ps_semua -%}
+{%- assign ps_link = ps.link | default: "" | strip -%}
+{%- if ps_link == "" -%}{%- include ppdb-tujuan.html -%}{%- assign ps_link = pt_daftar -%}
+{%- else -%}{%- include ppdb-tujuan.html l=ps_link -%}{%- assign ps_link = pt_l -%}{%- endif -%}
+{%- assign ps_tombol = ps.tombol | default: "" | strip -%}
+{%- assign ps_8 = ps_link | slice: 0, 8 | downcase -%}{%- assign ps_7 = ps_link | slice: 0, 7 | downcase -%}
+<div class="poster-pop" role="dialog" aria-modal="true" aria-label="{{ ps.keterangan | default: 'Pengumuman' | escape }}" hidden
+  data-kunci="{{ ps_g | escape }}" data-mulai="{{ ps.mulai | escape }}" data-selesai="{{ ps.selesai | escape }}" data-frek="{{ ps.frekuensi | escape }}">
+  <div class="poster-kotak">
+    <button type="button" class="poster-tutup" aria-label="Tutup poster">✕</button>
+    <img src="{{ ps_g | escape }}" alt="{{ ps.keterangan | default: 'Poster pengumuman' | escape }}" decoding="async">
+    {%- if ps_tombol != "" %}
+    <a class="btn btn-emas poster-daftar" href="{{ ps_link | escape }}"{% if ps_8 == "https://" or ps_7 == "http://" %} target="_blank" rel="noopener"{% endif %}>{{ ps_tombol | escape }}</a>
+    {%- endif %}
+  </div>
+</div>
+{%- endif -%}
+{%- endif -%}
