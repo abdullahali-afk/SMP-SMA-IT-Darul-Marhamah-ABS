@@ -74,7 +74,8 @@ const rpsTerisi = (a) => ((a.rencana && a.rencana.materi) || []).slice(0, Number
 const teksEntri = (e) => HARI[e.hari] + ' ' + e.mulai + '–' + e.selesai;
 const sibukLain = (c) => c.lain.flatMap(a => (a.jadwal || []).map(e => ({ guru_id: a.guru_id, hari: Number(e.hari), mulai: e.mulai, selesai: e.selesai })));
 const warnaMapel = (m) => { let x = 0; for (const ch of kunciMapel(m)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return 'hsl(' + (x % 360) + ' 62% 92%)'; };
-const targetAwal = (jp, blok) => 16 * Math.max(1, Math.ceil((Number(jp) || 1) / Math.max(1, Number(blok) || 2)));
+// Satu pertemuan = satu pekan (semua JP pekan itu diabsen per jam di Portal Guru), jadi bawaan 16 pertemuan/semester.
+const targetAwal = () => 16;
 
 /* ---------- Kosongkan data program (konfirmasi dengan mengetik nama program) ---------- */
 function konfirmasiKetik(judul, uraian, kata, aksi, label) {
@@ -517,7 +518,7 @@ function tabPembagian(c) {
     } }, 'Simpan');
     const ed = h('tr', { class: 'kur-editor' }, h('td', { colspan: 6 },
       h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Guru'), eGuru), h('div', null, h('label', null, 'Mapel'), eMapel),
-        h('div', null, h('label', null, 'JP per pekan'), eJp), h('div', null, h('label', null, 'Maks. JP berurutan'), eBlok), h('div', null, h('label', null, 'Target pertemuan'), eTarget)),
+        h('div', null, h('label', null, 'JP per pekan'), eJp), h('div', null, h('label', null, 'Maks. JP berurutan'), eBlok), h('div', null, h('label', null, 'Target pertemuan (pekan)'), eTarget)),
       h('p', { class: 'ket', style: 'margin:8px 0' }, 'Ganti guru atau JP: jam pelajaran kelas ajar ini disusun ulang otomatis tanpa bentrok. Jam yang diatur manual bisa diubah di tab Jadwal.'),
       h('div', { style: 'display:flex;gap:8px' }, simpan, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => ed.remove() }, 'Batal'))));
     tr.after(ed);
@@ -563,7 +564,7 @@ function tabPembagian(c) {
         h('span', { class: 'ket' }, 'Isi banyak guru & mapel sekaligus di Excel, lalu unggah. Jadwal langsung disusun otomatis.')) : null,
       c.kelas.length ? [
         h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel),
-          h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok), h('div', null, h('label', null, 'Target pertemuan/semester'), aTarget)),
+          h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok), h('div', null, h('label', null, 'Target pertemuan/semester (pekan)'), aTarget)),
         h('label', { style: 'margin-top:12px' }, 'Kelas yang diajar'), kotakKelas,
         h('div', { style: 'margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, aBtn,
           h('span', { class: 'ket' }, 'Jam pelajaran dicarikan otomatis: tidak bentrok dengan jadwal guru itu (termasuk di program lain) maupun jadwal kelasnya, dan hanya di hari guru bisa mengajar.'))]
