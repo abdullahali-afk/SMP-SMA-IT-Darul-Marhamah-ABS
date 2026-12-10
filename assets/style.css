@@ -22,7 +22,6 @@ a{color:var(--hijau)}
 .artikel [lang^="ar" i],.artikel [dir="rtl" i],.artikel [style*="Arabic" i],
 .artikel [dir="rtl" i] *{font-family:"Amiri Quran","Amiri",serif!important;line-height:2!important;font-style:normal!important}
 .artikel [dir="rtl" i]{overflow-wrap:break-word}
-.artikel [dir="rtl" i][style*="text-align:left" i]{text-align:right!important}
 
 /* Topbar & header (gaya institusi) */
 .topbar{background:var(--hijau-tua);color:#dfe9e3;font-size:.8rem}
