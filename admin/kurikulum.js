@@ -18,7 +18,7 @@ const KOMPONEN_AWAL = () => [
   { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
-const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai']];
+const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
 const J = '🗓️ Kurikulum & Jadwal';
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
@@ -1279,8 +1279,42 @@ function tabBobot(c) {
         h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
         jumlah, h('label', { class: 'kur-kkm' }, 'KKM ', kkm), btn));
   });
-  return [h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Bobot persen komponen nilai diatur Bidang Kurikulum untuk tiap mata pelajaran di ' + d.namaProgram(c.prog) + ' dan berlaku untuk semua guru mapel itu. Guru hanya mengisi nilai; bobot tampil terkunci di Portal Guru. Pembagian baru otomatis memakai bobot yang tersimpan.'),
+  return [panelBobotHadir(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Bobot persen komponen nilai diatur Bidang Kurikulum untuk tiap mata pelajaran di ' + d.namaProgram(c.prog) + ' dan berlaku untuk semua guru mapel itu. Guru hanya mengisi nilai; bobot tampil terkunci di Portal Guru. Pembagian baru otomatis memakai bobot yang tersimpan.'),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
+}
+
+// Bobot kehadiran per program: nilai tiap status absen (persen dari 1 jam hadir).
+// Dipakai Portal Guru untuk kolom JML dan % di rekap kehadiran.
+const BOBOT_HADIR_AWAL = () => ({ H: 100, S: 0, I: 0, A: 0 });
+function panelBobotHadir(c) {
+  const d = D();
+  const b = Object.assign(BOBOT_HADIR_AWAL(), (ST.data.atur[c.prog] || {}).bobot_hadir || {});
+  const LBL = [['H', 'Hadir'], ['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpa']];
+  const contoh = h('p', { class: 'ket', style: 'margin:8px 0 0' });
+  const isian = {};
+  const segar = () => {
+    const v = k => Math.max(0, Math.min(100, Number(isian[k].value) || 0));
+    const nilai = 2 * v('H') + v('S') + v('I') + v('A');
+    contoh.textContent = 'Contoh 5 jam: Hadir 2, Sakit 1, Izin 1, Alpa 1 → JML ' + (nilai / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' jam · ' + (nilai / 5).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+  };
+  const baris = LBL.map(([k, nama]) => {
+    isian[k] = h('input', { type: 'number', min: 0, max: 100, step: 5, value: b[k], 'aria-label': 'Bobot ' + nama, oninput: segar });
+    return h('div', { class: 'kur-komponen' }, h('input', { type: 'text', value: nama, disabled: true }), h('div', { class: 'kur-persen' }, isian[k], '%'), h('span'));
+  });
+  segar();
+  const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
+    const bobot = {}; for (const [k, nama] of LBL) { const x = Number(isian[k].value); if (!(x >= 0 && x <= 100)) return toast('Bobot ' + nama + ' harus 0 sampai 100%.', true); bobot[k] = x; }
+    d.sibuk(btn, true, 'Menyimpan…');
+    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { bobot_hadir: bobot });
+    const r = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    d.sibuk(btn, false, 'Simpan bobot kehadiran');
+    if (r.error) return toast('Gagal: ' + galat(r.error), true);
+    toast('Bobot kehadiran ' + d.namaProgram(c.prog) + ' tersimpan. Rekap di Portal Guru ikut menyesuaikan.'); muatUlang();
+  } }, 'Simpan bobot kehadiran');
+  return h('div', { class: 'panel kur-bobot', style: 'margin-bottom:18px' },
+    h('div', { class: 'kur-baris' }, h('h2', null, 'Bobot Kehadiran'), h('span', { class: 'ket' }, 'Berlaku untuk semua kelas ' + d.namaProgram(c.prog))),
+    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Nilai tiap status absen dibanding 1 jam hadir penuh. Contoh: Sakit 50% berarti 1 jam sakit dihitung setengah jam hadir. Dipakai untuk kolom JML dan % di rekap kehadiran Portal Guru.'),
+    baris, contoh, h('div', { class: 'kur-baris', style: 'margin-top:8px' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { const a = BOBOT_HADIR_AWAL(); LBL.forEach(([k]) => { isian[k].value = a[k]; }); segar(); } }, 'Kembalikan bawaan'), btn));
 }
 
 window.halamanKurikulum = halaman;
