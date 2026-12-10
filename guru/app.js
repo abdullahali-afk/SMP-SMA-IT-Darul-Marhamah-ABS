@@ -127,11 +127,13 @@
   const TABEL = ['kelas', 'siswa', 'ajar', 'pertemuan', 'nilai', 'tugas', 'soal', 'dokumen'];
   const MILIK = ['ajar', 'pertemuan', 'nilai', 'tugas', 'soal', 'dokumen'];
   const DGN_KELAS = ['ajar', 'pertemuan', 'nilai'];
+  const PANTAU = ['ajar', 'pertemuan']; // admin & Bidang Kurikulum ikut mengambil milik semua guru (hanya dilihat)
+  const bolehPantau = () => S.mode === 'online' && (S.admin || S.kurikulum);
   const KOLOM = {
     kelas: ['id', 'nama', 'jenjang', 'tahun_ajaran', 'wali', 'dibuat_oleh', 'dihapus'],
     siswa: ['id', 'kelas_id', 'nama', 'nis', 'jk', 'dihapus'],
     ajar: ['id', 'guru_id', 'kelas_id', 'mapel', 'kode', 'tahun_ajaran', 'semester', 'target', 'kkm', 'jadwal', 'komponen', 'rencana', 'jp', 'blok', 'dihapus'],
-    pertemuan: ['id', 'guru_id', 'ajar_id', 'kelas_id', 'ke', 'tanggal', 'materi', 'kegiatan', 'catatan', 'hadir', 'dihapus'],
+    pertemuan: ['id', 'guru_id', 'ajar_id', 'kelas_id', 'ke', 'tanggal', 'materi', 'kegiatan', 'catatan', 'hadir', 'tautan', 'dihapus'],
     nilai: ['id', 'guru_id', 'ajar_id', 'kelas_id', 'data', 'terbit', 'dihapus'],
     tugas: ['id', 'guru_id', 'ajar_id', 'kelas_id', 'judul', 'jenis', 'tanggal', 'tenggat', 'isi', 'tautan', 'dihapus'],
     soal: ['id', 'guru_id', 'mapel', 'tingkat', 'bab', 'jenis', 'pertanyaan', 'opsi', 'kunci', 'pembahasan', 'dihapus'],
@@ -198,7 +200,7 @@
         const kunci = Object.keys(DB.antre).filter(k => DB.antre[k].t === t);
         if (!kunci.length) continue;
         const potret = kunci.map(k => [k, DB.data[t][DB.antre[k].id]]);
-        const baris = potret.filter(x => x[1]).map(([, r]) => { const o = {}; KOLOM[t].forEach(c => { if (r[c] !== undefined) o[c] = r[c] === '' && /_id$|^wali$|^tenggat$/.test(c) ? null : r[c]; }); return o; });
+        const baris = potret.filter(x => x[1]).map(([, r]) => { const o = {}; KOLOM[t].forEach(c => { if (r[c] !== undefined) o[c] = r[c] === '' && /_id$|^wali$|^tenggat$/.test(c) ? null : r[c]; }); if (t === 'pertemuan' && (S.tanpaTautan || !(o.tautan && o.tautan.length))) delete o.tautan; return o; });
         const buang = (id, pesan) => { delete DB.antre[t + ':' + id]; delete DB.data[t][id]; delete DB.sinkron[t]; berubah = true; if (pesan) toast(pesan); };
         if (t === 'ajar' && !bolehKelas()) {
           // Guru hanya mengirim RPS; pembagian, jadwal & bobot nilai diatur Bidang Kurikulum.
@@ -210,7 +212,12 @@
         } else {
           for (let i = 0; i < baris.length; i += 200) {
             const potong = baris.slice(i, i + 200);
-            const { error } = await S.sb.from('ag_' + t).upsert(potong);
+            let { error } = await S.sb.from('ag_' + t).upsert(potong);
+            if (error && t === 'pertemuan' && /tautan/i.test(error.message || '')) {
+              // Kolom "tautan" (link materi) belum dipasang di database: kirim tanpa link.
+              S.tanpaTautan = true; potong.forEach(r => { delete r.tautan; });
+              ({ error } = await S.sb.from('ag_' + t).upsert(potong));
+            }
             if (!error) continue;
             const jenis = jenisGalat(error);
             if (jenis !== 'akses' && jenis !== 'ditolak') throw error;
@@ -229,14 +236,14 @@
       }
       // 2. Ambil perubahan dari server
       const wali = daftar('kelas', k => k.wali === S.uid).map(k => k.id).sort();
-      const sig = wali.join(',');
+      const sig = wali.join(',') + (bolehPantau() ? '|pantau' : '');
       if (sig !== DB.waliSig) { DGN_KELAS.forEach(t => { delete DB.sinkron[t]; }); DB.waliSig = sig; }
       for (const t of TABEL) {
         let dari = 0;
         for (;;) {
           let q = S.sb.from('ag_' + t).select('*').order('diubah', { ascending: true }).range(dari, dari + 999);
           if (DB.sinkron[t]) q = q.gte('diubah', DB.sinkron[t]);
-          if (MILIK.includes(t)) q = DGN_KELAS.includes(t) && wali.length ? q.or('guru_id.eq.' + S.uid + ',kelas_id.in.(' + wali.join(',') + ')') : q.eq('guru_id', S.uid);
+          if (MILIK.includes(t) && !(bolehPantau() && PANTAU.includes(t))) q = DGN_KELAS.includes(t) && wali.length ? q.or('guru_id.eq.' + S.uid + ',kelas_id.in.(' + wali.join(',') + ')') : q.eq('guru_id', S.uid);
           const { data, error } = await q;
           if (error) throw error;
           for (const r of data) {
@@ -301,6 +308,7 @@
     nav.append(h('a', { href: '#beranda', 'data-r': 'beranda' }, ik('home'), 'Beranda'));
     MENU.forEach(([judul, isi]) => { nav.append(h('h4', null, judul)); isi.forEach(([r, i, t]) => nav.append(h('a', { href: '#' + r, 'data-r': r }, ik(i), t))); });
     nav.append(h('h4', null, 'LAINNYA'));
+    if (bolehPantau()) { nav.insertBefore(h('a', { href: '#pantau', 'data-r': 'pantau' }, ik('grafik'), 'Pantau Kehadiran Guru'), nav.querySelector('a[data-r=ajar]')); }
     if (S.mode === 'online' && S.bisaPanel) nav.append(h('a', { href: '../admin/' }, ik('panel'), 'Panel Admin Website'));
     nav.append(h('a', { href: '../', target: '_blank', rel: 'noopener' }, ik('web'), 'Website Sekolah'));
     if (S.mode === 'online') nav.append(h('a', { href: '#', onclick: (e) => { e.preventDefault(); keluar(); } }, ik('keluar'), 'Keluar'));
@@ -484,6 +492,12 @@
     const ajar = ajarSaya(); const hk = hariKe(new Date()); const hariIni = tglLokal();
     const isi = [kepalaHalaman('Jadwal Mengajar', per().ta + ' ' + per().sem + (bolehKelas() ? '' : ' · ' + DIATUR), '#beranda', bolehKelas() ? h('a', { class: 'btn kecil no-print', href: '#ajar' }, ik('plus'), 'Atur') : null)];
     if (!ajar.length) return isi.concat(tidakAdaAjar());
+    const mode = S.pref.tampilJadwal === 'hari' ? 'hari' : 'kelas';
+    const ganti = m => () => { S.pref.tampilJadwal = m; simpanPref(); rute(true); };
+    isi.push(h('div', { class: 'tab-ajar no-print', role: 'tablist' },
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === 'kelas'), onclick: ganti('kelas') }, ik('papan'), 'Per kelas'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === 'hari'), onclick: ganti('hari') }, ik('kalender'), 'Per hari')));
+    if (mode === 'kelas') return isi.concat(daftarKartuJadwal(ajar));
     const urut = [hk, ...[1, 2, 3, 4, 5, 6, 7].filter(x => x !== hk)].sort((a, b) => ((a - hk + 7) % 7) - ((b - hk + 7) % 7));
     let ada = false;
     urut.forEach(hr => {
@@ -522,7 +536,8 @@
       const n = pertemuanAjar(a.id).length;
       return kartuAjar(a, h('div', { style: 'margin-top:14px' }, h('div', { class: 'label-kecil' }, ik('cek'), 'Ketercapaian Absensi'), bilah(Math.min(n, a.target || 16), a.target || 16)), [
         rpsLengkap(a) ? h('a', { class: 'btn garis', href: '#rencana-' + a.id }, ik('buku'), 'RPS') : null,
-        h('a', { class: 'btn garis', href: '#hadir-' + a.id }, ik('kalender'), 'Riwayat & Rekap'),
+        h('a', { class: 'btn garis', href: '#rekap-' + a.id }, ik('grafik'), 'Rekap'),
+        h('a', { class: 'btn garis', href: '#hadir-' + a.id }, ik('kalender'), 'Pertemuan'),
         tombolHadir(a, n + 1)]);
     })));
     return isi;
@@ -531,7 +546,8 @@
     const a = ambil('ajar', id); if (!a) return tidakDitemukan();
     const pts = pertemuanAjar(id); const ss = siswaKelas(a.kelas_id);
     const target = Math.max(a.target || 16, pts.length ? pts[pts.length - 1].ke : 0);
-    const isi = [kepalaHalaman(a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · ' + ss.length + ' santri', '#hadir'),
+    if (a.guru_id !== S.uid) { location.replace('#rekap-' + id); return []; }
+    const isi = [kepalaHalaman(a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · ' + ss.length + ' santri', '#hadir'), tabAjar(a, 'hadir'),
       h('div', { class: 'kartu no-print' }, h('div', { class: 'label-kecil' }, ik('cek'), 'Ketercapaian absensi'), bilah(Math.min(pts.length, a.target || 16), a.target || 16),
         rpsLengkap(a) ? null : h('div', { class: 'pesan peringatan', style: 'margin-top:12px' }, h('b', null, 'RPS belum lengkap (' + rpsTerisi(a) + '/' + (a.target || 16) + '). '), 'Isi materi semua pertemuan di RPS dulu agar daftar hadir bisa diisi.'),
         h('div', { class: 'aksi' }, tombolHadir(a, pts.length ? Math.max(...pts.map(p => p.ke)) + 1 : 1, 'btn ungu', 'Isi pertemuan berikutnya'),
@@ -562,7 +578,10 @@
       h('div', { class: 'kartu kosong kunci-rps' }, h('div', { class: 'gembok', 'aria-hidden': 'true' }, ik('buku')), h('b', null, 'Isi RPS dulu'),
         'Daftar hadir baru bisa diisi setelah RPS / Rencana Pembelajaran lengkap: materi pertemuan 1 sampai ' + (a.target || 16) + '. Sekarang baru terisi ' + rpsTerisi(a) + '.',
         h('div', null, h('a', { class: 'btn', href: '#rencana-' + id }, ik('buku'), 'Lengkapi RPS')))];
-    const d = ada ? JSON.parse(JSON.stringify(ada)) : { ajar_id: id, kelas_id: a.kelas_id, ke, tanggal: tglLokal(), materi: ((a.rencana && a.rencana.materi) || [])[ke - 1] || '', kegiatan: '', catatan: '', hadir: {} };
+    if (a.guru_id !== S.uid) { location.replace('#rekap-' + id); return []; }
+    const d = ada ? JSON.parse(JSON.stringify(ada)) : { ajar_id: id, kelas_id: a.kelas_id, ke, tanggal: tglLokal(), materi: ((a.rencana && a.rencana.materi) || [])[ke - 1] || '', kegiatan: '', catatan: '', hadir: {}, tautan: [] };
+    if (!Array.isArray(d.tautan)) d.tautan = [];
+    const tautan = h('textarea', { rows: 2, inputmode: 'url', placeholder: 'https://… (satu link per baris)', oninput: () => { kotor = true; } }); tautan.value = d.tautan.join('\n');
     ss.forEach(s => { if (!d.hadir[s.id]) d.hadir[s.id] = 'H'; });
     let kotor = false;
     const tgl = h('input', { type: 'date', value: d.tanggal, oninput: () => { kotor = true; } });
@@ -579,11 +598,14 @@
       return h('div', { class: 'hadir-baris' }, h('span', { class: 'no' }, i + 1), h('span', { class: 'nm' }, s.nama, s.nis ? h('small', null, s.nis) : null), seg);
     });
     perbaruiRingkas();
-    function semuaHadir() { ss.forEach(s => { d.hadir[s.id] = 'H'; }); kotor = true; rute.ulang = { d, tgl: tgl.value, materi: materi.value, keg: keg.value, cat: cat.value }; document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('H'))))); perbaruiRingkas(); }
+    function semuaHadir() { ss.forEach(s => { d.hadir[s.id] = 'H'; }); kotor = true; rute.ulang = { d, tgl: tgl.value, materi: materi.value, keg: keg.value, cat: cat.value, tautan: tautan.value }; document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('H'))))); perbaruiRingkas(); }
     const btnSimpan = h('button', { class: 'btn penuh', onclick: () => {
       if (!tgl.value) { toast('Isi tanggal pertemuan.'); tgl.focus(); return; }
       if (!materi.value.trim()) { toast('Isi materi yang diajarkan.'); materi.focus(); return; }
-      d.tanggal = tgl.value; d.materi = materi.value.trim(); d.kegiatan = keg.value.trim(); d.catatan = cat.value.trim();
+      const links = tautan.value.split(/\s+/).map(x => x.trim()).filter(Boolean);
+      const salah = links.find(x => !/^https?:\/\/\S+$/i.test(x));
+      if (salah) { toast('Link materi harus diawali https://'); tautan.focus(); return; }
+      d.tanggal = tgl.value; d.materi = materi.value.trim(); d.kegiatan = keg.value.trim(); d.catatan = cat.value.trim(); d.tautan = links;
       simpan('pertemuan', d); kotor = false; toast('Pertemuan ke-' + ke + ' tersimpan');
       location.hash = '#hadir-' + id;
     } }, ik('cek'), ada ? 'Simpan perubahan' : 'Simpan kehadiran');
@@ -592,7 +614,9 @@
       h('div', { class: 'kartu' },
         h('div', { class: 'dua' }, medan('Tanggal', tgl), medan('Pertemuan ke', h('input', { type: 'number', value: ke, disabled: true }))),
         medan('Materi / pokok bahasan', materi, ((a.rencana && a.rencana.materi) || [])[ke - 1] ? 'Terisi otomatis dari RPS. Ubah bila perlu.' : null),
-        medan('Kegiatan pembelajaran', keg), medan('Catatan', cat)),
+        medan('Kegiatan pembelajaran', keg),
+        medan('Link materi (opsional)', tautan, S.tanpaTautan ? 'Link belum bisa tersimpan ke server: admin perlu menjalankan file SQL absensi-guru.sql.' : 'Slide, video, atau dokumen dari Google Drive/YouTube. Tampil di tabel Rencana & Realisasi.'),
+        medan('Catatan', cat)),
       h('div', { class: 'kartu' },
         h('div', { class: 'baris-alat', style: 'margin-bottom:6px' }, h('b', { class: 'lebar', style: 'font-size:18px' }, 'Kehadiran santri'),
           h('button', { class: 'btn garis kecil', type: 'button', onclick: semuaHadir }, ik('cek'), 'Semua hadir')),
@@ -613,6 +637,123 @@
     });
     tampilCetak('Daftar Hadir', [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Guru', namaGuru(a.guru_id)], ['Jumlah pertemuan', pts.length + ' dari ' + (a.target || 16)]],
       head, rows, 'daftar-hadir-' + a.mapel + '-' + namaKelas(a.kelas_id), '#hadir-' + a.id, 3);
+  }
+
+  /* ================= Jadwal per kelas, Rekap kehadiran (grid), Rencana & Realisasi ================= */
+  const KODE_HADIR = { H: 'Hadir', T: 'Terlambat', S: 'Sakit', I: 'Izin', A: 'Alpa' };
+  // Ketercapaian absensi kelas ajar: pertemuan terisi dari target
+  const capaian = a => ({ n: Math.min(pertemuanAjar(a.id).length, a.target || 16), t: a.target || 16 });
+  function tabAjar(a, aktif) {
+    const milik = a.guru_id === S.uid;
+    const t = (r, ikon, label) => h('a', { href: '#' + r + '-' + a.id, role: 'tab', 'aria-selected': String(aktif === r) }, ik(ikon), label);
+    return h('div', { class: 'tab-ajar no-print', role: 'tablist' },
+      milik ? t('hadir', 'hadir', 'Isi Kehadiran') : null, t('rekap', 'grafik', 'Rekap Kehadiran'), t('realisasi', 'buku', 'Rencana & Realisasi'));
+  }
+  function daftarKartuJadwal(ajar, pantau) {
+    const wadah = h('div', { class: 'daftar-ajar' });
+    const cari = h('input', { type: 'search', placeholder: 'Cari mapel / kelas' + (pantau ? ' / guru' : '') + '…', 'aria-label': 'Cari', value: S.cariJadwal || '' });
+    const gambar = () => {
+      const q = cari.value.trim().toLowerCase(); S.cariJadwal = cari.value;
+      const cocok = ajar.filter(a => !q || (a.mapel + ' ' + (a.kode || '') + ' ' + namaKelas(a.kelas_id) + ' ' + namaGuru(a.guru_id)).toLowerCase().includes(q));
+      wadah.replaceChildren(...(cocok.length ? cocok.map(a => {
+        const c = capaian(a); const milik = a.guru_id === S.uid;
+        return kartuAjar(a, h('div', { style: 'margin-top:14px' }, h('div', { class: 'label-kecil' }, ik('cek'), 'Ketercapaian Absensi'), bilah(c.n, c.t)),
+          milik ? [h('a', { class: 'btn garis', href: '#hadir-' + a.id }, ik('hadir'), 'Hadir'),
+            h('a', { class: 'btn garis', href: '#nilai-' + a.id }, ik('nilai'), 'Nilai'),
+            h('a', { class: 'btn garis', href: '#rencana-' + a.id }, ik('buku'), 'RPS'),
+            h('a', { class: 'btn garis', href: '#komponen-' + a.id }, ik('tugas'), 'Komponen Penilaian')]
+            : [h('a', { class: 'btn garis', href: '#rekap-' + a.id }, ik('grafik'), 'Rekap Kehadiran'),
+              h('a', { class: 'btn garis', href: '#realisasi-' + a.id }, ik('buku'), 'Rencana & Realisasi'),
+              rpsLengkap(a) ? null : h('span', { class: 'ringkas', style: 'margin:0' }, h('span', { class: 's-A' }, 'RPS ' + rpsTerisi(a) + '/' + (a.target || 16)))]);
+      }) : [h('div', { class: 'kartu kosong' }, 'Tidak ada yang cocok dengan "' + cari.value + '".')]));
+    };
+    cari.addEventListener('input', gambar); gambar();
+    return [h('div', { class: 'baris-alat no-print' }, h('div', { class: 'lebar' }, cari),
+      h('button', { class: 'btn garis', type: 'button', onclick: cetak, 'aria-label': 'Cetak' }, ik('cetak'))), wadah];
+  }
+
+  function vRekapGrid(id) {
+    const a = ambil('ajar', id); if (!a) return tidakDitemukan();
+    const milik = a.guru_id === S.uid;
+    const ss = siswaKelas(a.kelas_id); const pts = pertemuanAjar(id);
+    const byKe = {}; pts.forEach(p => { if (!byKe[p.ke]) byKe[p.ke] = p; });
+    const target = Math.max(a.target || 16, pts.length ? pts[pts.length - 1].ke : 0);
+    const kol = []; for (let ke = 1; ke <= target; ke++) kol.push({ ke, p: byKe[ke] || null });
+    const terisi = kol.filter(x => x.p);
+    const kembali = milik ? '#hadir' : '#pantau';
+    const isi = [kepalaHalaman('Daftar Hadir · ' + (a.kode ? a.kode + ' ' : '') + a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · ' + namaGuru(a.guru_id), kembali), tabAjar(a, 'rekap')];
+    isi.push(h('div', { class: 'baris-alat no-print' },
+      h('div', { class: 'ringkas lebar', style: 'margin:0' }, Object.keys(KODE_HADIR).map(k => h('span', { class: 's-' + k }, k + ' = ' + KODE_HADIR[k]))),
+      h('button', { class: 'btn garis', onclick: () => rekapHadir(a) }, ik('cetak'), 'Cetak / Excel')));
+    if (!ss.length) return isi.concat(kosong('Kelas ini belum punya santri', 'Daftar santri diisi admin atau wali kelas.'));
+    const kepalaKe = kol.map(({ ke, p }) => {
+      const href = milik && (p || rpsLengkap(a)) ? '#pertemuan-' + id + '-' + ke : null;
+      return h('th', { class: 'c ke' + (p ? '' : ' kosong') }, href ? h('a', { href, title: p ? 'Buka pertemuan ke-' + ke : 'Isi pertemuan ke-' + ke }, ke) : ke);
+    });
+    const kepalaTgl = kol.map(({ p }) => h('th', { class: 'c tgl' }, p ? (() => { const d = keTgl(p.tanggal); return [pad(d.getDate()), h('br'), pad(d.getMonth() + 1), h('br'), String(d.getFullYear()).slice(2)]; })() : ''));
+    const baris = ss.map((s, i) => {
+      const c = { H: 0, T: 0, S: 0, I: 0, A: 0 }; let n = 0;
+      const sel = kol.map(({ p }) => { const v = p ? ((p.hadir || {})[s.id] || '') : ''; if (c[v] != null) { c[v]++; n++; } return h('td', { class: 'c sel' + (v ? ' k-' + v : '') }, v); });
+      const jml = c.H + c.T; const pr = n ? jml / n * 100 : null;
+      return h('tr', { class: pr != null && pr < 75 ? 'rendah' : null }, h('td', { class: 'n no' }, i + 1), h('td', { class: 'kol-nis nis' }, s.nis || '-'), h('td', { class: 'nm-kunci' }, s.nama), sel,
+        h('td', { class: 'n' }, c.S || ''), h('td', { class: 'n' }, c.I || ''), h('td', { class: 'n' }, c.A || ''),
+        h('td', { class: 'n jml' }, jml), h('td', { class: 'n pr' }, pr == null ? '-' : angka(pr, pr === 100 ? 0 : 2)));
+    });
+    const rataH = (() => { let t = 0, n = 0; terisi.forEach(({ p }) => ss.forEach(s => { const v = (p.hadir || {})[s.id]; if (v) { n++; if (v === 'H' || v === 'T') t++; } })); return n ? Math.round(t / n * 100) : 0; })();
+    isi.push(h('div', { class: 'kartu' },
+      h('div', { class: 'baris-alat', style: 'margin-bottom:10px' }, h('div', { class: 'lebar' }, h('div', { class: 'label-kecil' }, ik('cek'), 'Ketercapaian Absensi'), bilah(Math.min(terisi.length, a.target || 16), a.target || 16)),
+        h('div', { class: 'rata-hadir' }, h('b', null, rataH + '%'), h('small', null, 'rata-rata kehadiran'))),
+      h('div', { class: 'scroll grid-hadir-wadah' }, h('table', { class: 'grid-hadir' },
+        h('thead', null,
+          h('tr', null, h('th', { class: 'n no', rowspan: 2 }, 'No'), h('th', { class: 'kol-nis', rowspan: 2 }, 'NIS'), h('th', { class: 'nm-kunci', rowspan: 2 }, 'Nama Santri'), kepalaKe,
+            h('th', { class: 'c', rowspan: 2, title: 'Sakit' }, 'S'), h('th', { class: 'c', rowspan: 2, title: 'Izin' }, 'I'), h('th', { class: 'c', rowspan: 2, title: 'Alpa' }, 'A'),
+            h('th', { class: 'c', rowspan: 2, title: 'Jumlah hadir (H + T)' }, 'JML'), h('th', { class: 'c', rowspan: 2 }, '%')),
+          h('tr', null, kepalaTgl)),
+        h('tbody', null, baris))),
+      h('p', { class: 'contoh', style: 'margin:10px 0 0' }, 'JML = hadir + terlambat. % dihitung dari pertemuan yang sudah diisi. Baris merah: kehadiran di bawah 75%.' + (milik ? ' Ketuk nomor pertemuan untuk membuka atau mengisinya.' : ''))));
+    return isi;
+  }
+
+  function vRealisasi(id) {
+    const a = ambil('ajar', id); if (!a) return tidakDitemukan();
+    const milik = a.guru_id === S.uid;
+    const pts = pertemuanAjar(id); const byKe = {}; pts.forEach(p => { if (!byKe[p.ke]) byKe[p.ke] = p; });
+    const rencana = (a.rencana && a.rencana.materi) || [];
+    const target = Math.max(a.target || 16, pts.length ? pts[pts.length - 1].ke : 0);
+    const isi = [kepalaHalaman('Rencana & Realisasi', (a.kode ? a.kode + ' - ' : '') + a.mapel + ' · Kelas ' + namaKelas(a.kelas_id) + ' · ' + namaGuru(a.guru_id), milik ? '#hadir' : '#pantau'), tabAjar(a, 'realisasi')];
+    isi.push(h('div', { class: 'kartu baris-rps' }, h('div', { class: 'lebar' }, ik('buku'), h('b', null, ' Link RPS: '),
+      a.rencana && a.rencana.link ? h('a', { href: a.rencana.link, target: '_blank', rel: 'noopener', class: 'putus' }, a.rencana.link) : h('span', { style: 'color:var(--abu)' }, 'belum diisi')),
+      milik ? h('a', { class: 'btn garis kecil no-print', href: '#rencana-' + id }, ik('nilai'), 'Edit RPS') : null));
+    const baris = [];
+    for (let ke = 1; ke <= target; ke++) {
+      const p = byKe[ke]; const r = rencana[ke - 1] || '';
+      const links = (p && Array.isArray(p.tautan)) ? p.tautan : [];
+      baris.push(h('tr', null, h('td', { class: 'c ke' }, ke),
+        h('td', { dir: 'auto', class: 'teks-rr' }, r || h('span', { class: 'kosong-rr' }, '—')),
+        h('td', { class: 'teks-rr' }, p ? [
+          h('div', { dir: 'auto' }, p.materi || ''),
+          p.kegiatan ? h('div', { dir: 'auto', class: 'keg' }, p.kegiatan) : null,
+          links.length ? h('ul', { class: 'link-materi' }, links.map((u, i) => h('li', null, h('a', { href: u, target: '_blank', rel: 'noopener' }, ik('tautan'), 'Link materi ' + (i + 1))))) : null,
+          h('small', { class: 'tgl-rr' }, fmtTgl(p.tanggal))]
+          : milik && rpsLengkap(a) ? h('a', { class: 'no-print', href: '#pertemuan-' + id + '-' + ke }, 'Isi pertemuan ini') : h('span', { class: 'kosong-rr' }, 'Belum terlaksana'))));
+    }
+    isi.push(h('div', { class: 'kartu' }, h('div', { class: 'scroll' }, h('table', { class: 'tabel-rr' },
+      h('thead', null, h('tr', null, h('th', { class: 'c' }, 'Pertemuan'), h('th', null, 'Rencana Pembelajaran'), h('th', null, 'Realisasi Pembelajaran'))),
+      h('tbody', null, baris)))));
+    return isi;
+  }
+
+  function vPantau() {
+    if (!bolehPantau()) return tidakDitemukan();
+    const semua = daftar('ajar', a => a.tahun_ajaran === per().ta && a.semester === per().sem)
+      .sort((a, b) => (namaGuru(a.guru_id) + a.mapel + namaKelas(a.kelas_id)).localeCompare(namaGuru(b.guru_id) + b.mapel + namaKelas(b.kelas_id), 'id'));
+    const isi = [kepalaHalaman('Pantau Kehadiran Guru', per().ta + ' ' + per().sem + ' · hanya lihat', '#beranda'),
+      h('div', { class: 'pesan info' }, 'Daftar hadir dan RPS semua guru. Data mengikuti yang sudah dikirim guru ke server.')];
+    if (!semua.length) return isi.concat(kosong('Belum ada pembagian mengajar', 'Pembagian mengajar diatur Bidang Kurikulum di Panel Admin.'));
+    const c = semua.reduce((o, a) => { const x = capaian(a); o.n += x.n; o.t += x.t; if (!rpsLengkap(a)) o.rps++; return o; }, { n: 0, t: 0, rps: 0 });
+    isi.push(h('div', { class: 'kartu' }, h('div', { class: 'label-kecil' }, ik('kalender'), 'KETERCAPAIAN ABSENSI SEMUA KELAS'), bilah(c.n, c.t),
+      c.rps ? h('p', { class: 'contoh', style: 'margin:8px 0 0' }, c.rps + ' kelas ajar belum melengkapi RPS (daftar hadirnya masih terkunci).') : null));
+    return isi.concat(daftarKartuJadwal(semua, true));
   }
 
   /* Tampilan rekap siap cetak/salin/unduh (dipakai banyak menu) */
@@ -1269,7 +1410,7 @@
 
   /* ================= Rute ================= */
   const tidakDitemukan = () => [kepalaHalaman('Tidak ditemukan', null, '#beranda'), kosong('Data tidak ditemukan', 'Mungkin sudah dihapus.', h('a', { class: 'btn', href: '#beranda' }, 'Ke beranda'))];
-  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', akun: 'akun' };
+  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rekap: 'hadir', realisasi: 'hadir', pantau: 'pantau', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', akun: 'akun' };
   let hashLalu = '';
   function rute(tetap) {
     if (!elMain) return;
@@ -1286,6 +1427,9 @@
       case 'jadwal': isi = vJadwal(); break;
       case 'hadir': isi = id ? vHadirAjar(id) : vHadirDaftar(); break;
       case 'pertemuan': isi = id ? vPertemuan(id, ke) : vHadirDaftar(); break;
+      case 'rekap': isi = id ? vRekapGrid(id) : vHadirDaftar(); break;
+      case 'realisasi': isi = id ? vRealisasi(id) : vHadirDaftar(); break;
+      case 'pantau': isi = vPantau(); break;
       case 'rencana': isi = id ? vRencana(id) : vRencanaDaftar(); break;
       case 'nilai': isi = id ? vNilai(id) : vNilaiDaftar(); break;
       case 'komponen': isi = id ? vKomponen(id) : vNilaiDaftar(); break;
@@ -1416,7 +1560,7 @@
       const ss = siswaKelas(a.kelas_id);
       tgl.forEach((t, i) => {
         const hadir = {}; ss.forEach(s => { const r = acak(); hadir[s.id] = r < 0.88 ? 'H' : r < 0.92 ? 'T' : r < 0.95 ? 'S' : r < 0.98 ? 'I' : 'A'; });
-        sv('pertemuan', { ajar_id: a.id, kelas_id: a.kelas_id, ke: i + 1, tanggal: t, materi: (a.rencana.materi[i] || 'Latihan soal & pembahasan'), kegiatan: ['Ceramah singkat, latihan soal, diskusi kelompok', 'Tanya jawab dan kerja berpasangan', 'Praktik dan presentasi kelompok'][i % 3], catatan: '', hadir });
+        sv('pertemuan', { ajar_id: a.id, kelas_id: a.kelas_id, ke: i + 1, tanggal: t, materi: (a.rencana.materi[i] || 'Latihan soal & pembahasan'), kegiatan: ['Ceramah singkat, latihan soal, diskusi kelompok', 'Tanya jawab dan kerja berpasangan', 'Praktik dan presentasi kelompok'][i % 3], catatan: '', hadir, tautan: i % 3 === 1 ? ['https://drive.google.com/', 'https://www.youtube.com/'] : [] });
       });
     });
     // Nilai sebagian untuk Matematika VII A

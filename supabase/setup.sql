@@ -1056,6 +1056,8 @@ create table if not exists public.ag_pertemuan (
   dihapus     boolean not null default false,
   diubah      timestamptz not null default now()
 );
+-- Link materi per pertemuan (tampil di tabel Rencana & Realisasi): ["https://…", …]
+alter table public.ag_pertemuan add column if not exists tautan jsonb not null default '[]';
 
 -- Satu baris per kelas ajar. data = {"<id santri>": {"<id komponen>": nilai}}
 create table if not exists public.ag_nilai (

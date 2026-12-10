@@ -268,3 +268,51 @@ th.nm-kunci{background:var(--sorot)}
 .tempel-rps textarea{margin-top:8px}
 .tabel-bobot{width:100%;border-collapse:collapse}.tabel-bobot th,.tabel-bobot td{padding:10px 8px;border-bottom:1px solid var(--garis,#e5e7eb);text-align:left}.tabel-bobot .c{text-align:center;width:90px}
 .tabel-bobot tfoot th{border-bottom:0}
+
+/* ===== Tab kelas ajar (Isi Kehadiran / Rekap / Rencana & Realisasi) ===== */
+.tab-ajar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;border-bottom:1px solid var(--garis)}
+.tab-ajar a,.tab-ajar button{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--abu);font-weight:700;text-decoration:none;cursor:pointer;margin-bottom:-1px}
+.tab-ajar [aria-selected=true]{color:var(--hijau);border-bottom-color:var(--hijau)}
+:root[data-theme=dark] .tab-ajar [aria-selected=true]{color:#bfe8d0;border-bottom-color:#18b37a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tab-ajar [aria-selected=true]{color:#bfe8d0;border-bottom-color:#18b37a}}
+.baris-alat input[type=search]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--garis);border-radius:10px;background:var(--isian)}
+
+/* ===== Rekap kehadiran (grid) ===== */
+.rata-hadir{text-align:right}.rata-hadir b{display:block;font-size:26px;line-height:1;color:var(--hijau-2)}.rata-hadir small{color:var(--abu);font-weight:700}
+.grid-hadir-wadah{max-height:75vh;overflow:auto}
+table.grid-hadir{font-size:14px;width:auto;min-width:100%}
+table.grid-hadir th,table.grid-hadir td{padding:6px 7px;border:1px solid var(--garis)}
+table.grid-hadir thead th{position:sticky;top:0;z-index:2}
+table.grid-hadir thead tr+tr th{top:33px}
+table.grid-hadir th.ke a{color:var(--ungu);text-decoration:none;font-weight:800}
+table.grid-hadir th.ke.kosong{color:var(--abu)}
+table.grid-hadir th.tgl{font-size:12px;line-height:1.25;font-weight:700;min-width:30px;font-variant-numeric:tabular-nums}
+table.grid-hadir td.sel{font-weight:800;min-width:30px}
+table.grid-hadir td.nis{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--abu)}
+table.grid-hadir td.nm-kunci{white-space:nowrap}
+table.grid-hadir thead th.nm-kunci{z-index:3}
+table.grid-hadir td.jml{font-weight:800}
+table.grid-hadir td.pr{font-weight:800;color:var(--ungu)}
+table.grid-hadir tr.rendah td.pr,table.grid-hadir tr.rendah td.nm-kunci{color:var(--merah)}
+.k-H{color:#0b7a4b}.k-T{color:#5a3fc8;background:#f3eeff}.k-S{color:#1f5fb4;background:#e8f1ff}.k-I{color:#8a5a00;background:#fff5df}.k-A{color:#a32121;background:#fde8e8}
+:root[data-theme=dark] .k-T,:root[data-theme=dark] .k-S,:root[data-theme=dark] .k-I,:root[data-theme=dark] .k-A{background:var(--sorot)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k-T,:root:not([data-theme=light]) .k-S,:root:not([data-theme=light]) .k-I,:root:not([data-theme=light]) .k-A{background:var(--sorot)}}
+
+/* ===== Rencana & Realisasi ===== */
+.baris-rps{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.baris-rps .lebar{flex:1 1 260px}
+.putus{word-break:break-all}
+table.tabel-rr th,table.tabel-rr td{border:1px solid var(--garis);vertical-align:top}
+table.tabel-rr td.ke{width:90px;font-weight:800;font-variant-numeric:tabular-nums}
+table.tabel-rr td.teks-rr{width:45%;min-width:220px;white-space:pre-line}
+table.tabel-rr .keg{color:var(--abu);font-size:14px;margin-top:4px}
+table.tabel-rr .tgl-rr{display:block;color:var(--abu);margin-top:6px}
+table.tabel-rr .kosong-rr{color:var(--abu)}
+.link-materi{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.link-materi a{display:inline-flex;align-items:center;gap:6px;color:var(--ungu);font-weight:600;text-decoration:none}
+[lang=ar],td.teks-rr [dir=auto]{font-family:Nunito,"Noto Naskh Arabic",system-ui,sans-serif}
+@media print{
+  .grid-hadir-wadah{max-height:none;overflow:visible}
+  table.grid-hadir thead th{position:static}
+  table.grid-hadir{font-size:10px}
+}
