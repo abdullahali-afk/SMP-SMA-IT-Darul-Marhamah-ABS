@@ -151,6 +151,7 @@
   <span class="kunjungan-web" data-konfig="{{ '/admin/konfigurasi.json' | relative_url }}" hidden>👁 Total kunjungan: <b class="kj-total">0</b> · Hari ini: <b class="kj-hari">0</b></span></div></footer>
 {% include kontak-wa.html gaya="mengambang" %}
 <div class="lightbox"><img alt=""></div>
+{% include poster.html beranda=seo_beranda %}
 <script src="{{ '/assets/script.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 {%- for x in page.skrip %}
 <script src="{% if x contains '://' %}{{ x }}{% else %}{{ x | relative_url }}{% endif %}"></script>

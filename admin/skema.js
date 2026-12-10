@@ -85,6 +85,76 @@ window.SKEMA = [
   ]
  },
  {
+  "kunci": "poster",
+  "label": "Poster Pengumuman (Pop-up)",
+  "ikon": "📢",
+  "fields": [
+   {
+    "name": "tampil",
+    "label": "Tampilkan poster saat website dibuka",
+    "type": "boolean",
+    "description": "Centang untuk memunculkan poster di tengah layar ketika pengunjung membuka website. Hilangkan centang untuk menyembunyikannya."
+   },
+   {
+    "name": "gambar",
+    "label": "Gambar poster",
+    "type": "image",
+    "utuh": true,
+    "description": "Unggah poster (tegak atau mendatar). Ukurannya otomatis menyesuaikan layar laptop dan HP, tanpa terpotong."
+   },
+   {
+    "name": "keterangan",
+    "label": "Keterangan gambar",
+    "type": "string",
+    "description": "Untuk pembaca layar dan mesin pencari, mis. \"Poster SPMB 2027-2028\"."
+   },
+   {
+    "name": "tombol",
+    "label": "Tulisan tombol di bawah poster",
+    "type": "string",
+    "description": "Contoh: Daftar Sekarang. Kosongkan bila tidak perlu tombol."
+   },
+   {
+    "name": "link",
+    "label": "Link tombol",
+    "type": "string",
+    "description": "Kosongkan agar tombol membuka alamat pendaftaran PPDB (sama dengan tombol Daftar Sekarang di atas website, diatur di Info PPDB). Atau isi /ppdb.html atau https://..."
+   },
+   {
+    "name": "halaman",
+    "label": "Muncul di",
+    "type": "select",
+    "options": [
+     "Halaman depan saja",
+     "Semua halaman"
+    ]
+   },
+   {
+    "name": "frekuensi",
+    "label": "Seberapa sering muncul",
+    "type": "select",
+    "options": [
+     "Sekali setiap kunjungan",
+     "Sekali sehari",
+     "Setiap kali halaman dibuka"
+    ],
+    "description": "\"Sekali setiap kunjungan\": muncul saat website pertama dibuka, tidak muncul lagi sampai browser ditutup."
+   },
+   {
+    "name": "mulai",
+    "label": "Mulai tampil (opsional)",
+    "type": "date",
+    "description": "Kosongkan bila langsung tampil."
+   },
+   {
+    "name": "selesai",
+    "label": "Berhenti tampil setelah tanggal (opsional)",
+    "type": "date",
+    "description": "Kosongkan bila tidak ada batas."
+   }
+  ]
+ },
+ {
   "kunci": "beranda",
   "label": "Halaman Depan (Beranda)",
   "ikon": "🏠",

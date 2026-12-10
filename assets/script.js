@@ -75,3 +75,20 @@ fetch(el.dataset.konfig).then(r=>r.json()).then(c=>{if(!c.url||!c.anonKey)throw 
 return fetch(c.url.replace(/\/+$/,'')+'/rest/v1/rpc/kunjungan_web',{method:'POST',headers:{apikey:c.anonKey,'Content-Type':'application/json'},body:JSON.stringify({p_catat:catat})});})
 .then(r=>r.ok?r.json():null).then(d=>{if(!d||d.total==null)return;if(catat){try{localStorage.setItem(K,hari);}catch(e){}}
 const f=n=>Number(n||0).toLocaleString('id-ID');el.querySelector('.kj-total').textContent=f(d.total);el.querySelector('.kj-hari').textContent=f(d.hari_ini);el.hidden=false;}).catch(()=>{});})();
+// Poster pengumuman (pop-up) saat website dibuka — diatur di Panel Admin → Poster Pengumuman
+(function(){const p=document.querySelector('.poster-pop');if(!p)return;
+let hari='';try{hari=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());}catch(e){const d=new Date();hari=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const m=p.dataset.mulai||'',s=p.dataset.selesai||'';
+if((m&&hari<m)||(s&&hari>s))return;
+const f=p.dataset.frek||'',k='poster:'+(p.dataset.kunci||'');
+const simpan=f==='Sekali sehari'?localStorage:(f==='Setiap kali halaman dibuka'?null:sessionStorage);
+try{if(simpan){const v=simpan.getItem(k);if(v&&(f!=='Sekali sehari'||v===hari))return;}}catch(e){}
+const img=p.querySelector('img'),tutupBtn=p.querySelector('.poster-tutup');
+const tutup=()=>{p.classList.remove('buka');document.body.classList.remove('poster-terbuka');setTimeout(()=>{p.hidden=true;},250);document.removeEventListener('keydown',esc);};
+const esc=e=>{if(e.key==='Escape')tutup();};
+const buka=()=>{p.hidden=false;document.body.classList.add('poster-terbuka');requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('buka')));
+  document.addEventListener('keydown',esc);try{if(simpan)simpan.setItem(k,hari);}catch(e){}if(tutupBtn)tutupBtn.focus({preventScroll:true});};
+tutupBtn.addEventListener('click',tutup);
+p.addEventListener('click',e=>{if(e.target===p)tutup();});
+if(img.complete&&img.naturalWidth)buka();else{img.addEventListener('load',buka,{once:true});}
+})();
