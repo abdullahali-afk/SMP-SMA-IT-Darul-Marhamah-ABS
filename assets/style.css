@@ -179,6 +179,8 @@ footer a:hover{color:#fff}
 footer ul{list-style:none}
 footer li{margin-bottom:6px}
 .hak{border-top:1px solid rgba(255,255,255,.1);margin-top:36px;padding:16px 0;text-align:center;font-size:.82rem}
+.hak{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px}
+.kunjungan-web{white-space:nowrap}.kunjungan-web b{color:#fff}
 .wa{position:fixed;right:18px;bottom:18px;background:#25d366;color:#fff;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:60;text-decoration:none;font-size:1.6rem}
 
 /* Hero badges */

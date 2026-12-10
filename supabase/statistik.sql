@@ -1,6 +1,7 @@
 -- =====================================================================
 --  Jumlah dibaca & dibagikan untuk Artikel dan Berita (Darul Marhamah ABS)
---  Angka tampil di bawah setiap artikel/berita (👁 dibaca, ↗ dibagikan) dan di
+--  Angka tampil di bawah setiap artikel/berita (👁 dibaca, ↗ dibagikan), total
+--  kunjungan website tampil di bagian bawah setiap halaman, dan angka tulisan di
 --  Panel Admin → Artikel / Berita. Jalankan SETELAH artikel.sql:
 --  Supabase → SQL Editor → New query → tempel semua isi file ini → Run.
 --  Aman dijalankan ulang (angka yang sudah ada tidak dihapus).
@@ -56,3 +57,43 @@ end $$;
 
 revoke all on function public.catat_tulisan(text, uuid, text) from public;
 grant execute on function public.catat_tulisan(text, uuid, text) to anon, authenticated;
+
+-- =====================================================================
+--  Total kunjungan website (angka di bagian bawah setiap halaman)
+--  Satu perangkat dihitung satu kali per hari. Tidak menyimpan data pribadi
+--  pengunjung, hanya jumlah per tanggal (WITA).
+-- =====================================================================
+create table if not exists public.statistik_kunjungan (
+  tanggal   date   primary key,
+  kunjungan bigint not null default 0
+);
+
+alter table public.statistik_kunjungan enable row level security;
+
+drop policy if exists "kunjungan dibaca publik" on public.statistik_kunjungan;
+create policy "kunjungan dibaca publik" on public.statistik_kunjungan for select using (true);
+drop policy if exists "kunjungan diatur admin" on public.statistik_kunjungan;
+create policy "kunjungan diatur admin" on public.statistik_kunjungan for all to authenticated
+  using (public.adalah_admin()) with check (public.adalah_admin());
+
+grant select on public.statistik_kunjungan to anon, authenticated;
+grant insert, update, delete on public.statistik_kunjungan to authenticated;
+
+-- p_catat = true menambah 1 kunjungan hari ini; false hanya membaca angka.
+-- Mengembalikan {"total": n, "hari_ini": n}.
+create or replace function public.kunjungan_web(p_catat boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  hari date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if p_catat then
+    insert into public.statistik_kunjungan as k (tanggal, kunjungan) values (hari, 1)
+    on conflict (tanggal) do update set kunjungan = k.kunjungan + 1;
+  end if;
+  return jsonb_build_object(
+    'total',    coalesce((select sum(kunjungan) from public.statistik_kunjungan), 0),
+    'hari_ini', coalesce((select kunjungan from public.statistik_kunjungan where tanggal = hari), 0));
+end $$;
+
+revoke all on function public.kunjungan_web(boolean) from public;
+grant execute on function public.kunjungan_web(boolean) to anon, authenticated;

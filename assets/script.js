@@ -66,3 +66,12 @@ try{await navigator.clipboard.writeText(u);}catch(e){const x=document.createElem
 b.textContent='✓ Link tersalin';setTimeout(()=>{b.textContent=t;},2000);if(statTulisan)statTulisan.bagikan();}));
 document.querySelectorAll('.bagikan-lain').forEach(b=>{if(!navigator.share)return;b.hidden=false;
 b.addEventListener('click',()=>{navigator.share({title:b.dataset.judul,url:b.dataset.url}).then(()=>{if(statTulisan)statTulisan.bagikan();}).catch(()=>{});});});
+/* Total kunjungan website di bagian bawah halaman (supabase/statistik.sql → kunjungan_web).
+   Satu perangkat dihitung sekali sehari; kunjungan berikutnya hanya membaca angka. Bila tabel belum dipasang, angka tetap tersembunyi. */
+(()=>{const el=document.querySelector('.kunjungan-web');if(!el)return;
+let catat=true;const K='dm-kunjungan',hari=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Makassar'});
+try{catat=localStorage.getItem(K)!==hari;}catch(e){}
+fetch(el.dataset.konfig).then(r=>r.json()).then(c=>{if(!c.url||!c.anonKey)throw 0;
+return fetch(c.url.replace(/\/+$/,'')+'/rest/v1/rpc/kunjungan_web',{method:'POST',headers:{apikey:c.anonKey,'Content-Type':'application/json'},body:JSON.stringify({p_catat:catat})});})
+.then(r=>r.ok?r.json():null).then(d=>{if(!d||d.total==null)return;if(catat){try{localStorage.setItem(K,hari);}catch(e){}}
+const f=n=>Number(n||0).toLocaleString('id-ID');el.querySelector('.kj-total').textContent=f(d.total);el.querySelector('.kj-hari').textContent=f(d.hari_ini);el.hidden=false;}).catch(()=>{});})();
