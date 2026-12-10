@@ -637,7 +637,7 @@
     const ss = siswaKelas(a.kelas_id);
     const jamA = jamAjar(a), n = jamA.length;
     const rencana = ((a.rencana && a.rencana.materi) || []).slice(0, Math.max(a.target || 16, ke));
-    const d = ada ? JSON.parse(JSON.stringify(ada)) : { ajar_id: id, kelas_id: a.kelas_id, ke, tanggal: tglLokal(), materi: rencana[ke - 1] || '', kegiatan: '', catatan: '', hadir: {}, tautan: [] };
+    const d = ada ? JSON.parse(JSON.stringify(ada)) : { ajar_id: id, kelas_id: a.kelas_id, ke, tanggal: tglLokal(), materi: '', kegiatan: '', catatan: '', hadir: {}, tautan: [] };
     if (!d.hadir || typeof d.hadir !== 'object') d.hadir = {};
     if (!Array.isArray(d.tautan)) d.tautan = [];
     let kotor = false;
@@ -690,15 +690,26 @@
     const tglIn = h('input', { type: 'date', oninput: e => { tgK[jam] = e.target.value; ubahJam.add(jam); kotor = true; } });
     const pilJam = h('select', { 'aria-label': 'Jam ke', onchange: e => pilihJam(Number(e.target.value)) }, jamA.map((x, i) => h('option', { value: i }, 'Jam ke-' + (i + 1) + ' · ' + infoJam(i))));
     const btnSalin = h('button', { class: 'btn garis', type: 'button', onclick: salinKeJam, disabled: n < 2 }, ik('salin'), 'Salin ke jam');
+    // Materi: guru cukup mengetuk salah satu materi RPS. Bawaan = materi RPS pertama yang belum diajarkan.
     const LAIN = '__lain';
+    const sudahAjar = {};
+    pertemuanAjar(id).forEach(p => { if (p.ke !== ke && p.materi) { const i = rencana.findIndex(x => x && String(x).trim() === String(p.materi).trim()); if (i >= 0 && !(i in sudahAjar)) sudahAjar[i] = p.ke; } });
     const iMateri = rencana.findIndex(x => x && String(x).trim() === String(d.materi || '').trim());
-    const pilMateri = h('select', { dir: 'auto', onchange: () => { materiLain.hidden = pilMateri.value !== LAIN; kotor = true; } },
-      rencana.map((x, i) => x && String(x).trim() ? h('option', { value: i }, (i + 1) + '. ' + x) : null), h('option', { value: LAIN }, 'Lainnya (tulis sendiri)…'));
+    let pilihan = iMateri >= 0 ? String(iMateri) : d.materi ? LAIN : (() => { for (let i = 0; i < rencana.length; i++) if (rencana[i] && String(rencana[i]).trim() && !(i in sudahAjar)) return String(i); return rencana[ke - 1] ? String(ke - 1) : LAIN; })();
     const materiLain = h('textarea', { dir: 'auto', rows: 2, placeholder: 'Tulis materi yang diajarkan', oninput: () => { kotor = true; } });
-    if (iMateri >= 0) pilMateri.value = String(iMateri);
-    else if (d.materi) { pilMateri.value = LAIN; materiLain.value = d.materi; }
-    else if (rencana[ke - 1]) pilMateri.value = String(ke - 1);
-    materiLain.hidden = pilMateri.value !== LAIN;
+    if (pilihan === LAIN) materiLain.value = d.materi || '';
+    const daftarMateri = h('div', { class: 'pilih-materi', role: 'radiogroup', 'aria-label': 'Materi dari RPS' });
+    function gambarMateri() {
+      daftarMateri.replaceChildren(...rencana.map((x, i) => x && String(x).trim() ? h('button', { type: 'button', role: 'radio', class: 'opsi-materi' + (i in sudahAjar ? ' sudah' : ''), 'aria-checked': String(pilihan === String(i)),
+        onclick: () => { pilihan = String(i); kotor = true; gambarMateri(); } },
+        h('span', { class: 'no-materi' }, i + 1), h('span', { class: 'teks-materi', dir: 'auto' }, x),
+        i in sudahAjar ? h('small', { class: 'tanda-sudah' }, '✓ diajarkan di pertemuan ' + sudahAjar[i]) : null) : null),
+        h('button', { type: 'button', role: 'radio', class: 'opsi-materi lain', 'aria-checked': String(pilihan === LAIN), onclick: () => { pilihan = LAIN; kotor = true; gambarMateri(); materiLain.focus(); } },
+          h('span', { class: 'no-materi' }, '+'), h('span', { class: 'teks-materi' }, 'Lainnya (materi di luar RPS)')));
+      materiLain.hidden = pilihan !== LAIN;
+      const aktif = daftarMateri.querySelector('[aria-checked=true]'); if (aktif && aktif.scrollIntoView && daftarMateri.scrollHeight > daftarMateri.clientHeight) daftarMateri.scrollTop = aktif.offsetTop - daftarMateri.offsetTop - 40;
+    }
+    gambarMateri();
     const keg = h('textarea', { dir: 'auto', rows: 2, placeholder: 'Contoh: Diskusi kelompok, latihan soal hal. 45', oninput: () => { kotor = true; } }); keg.value = d.kegiatan || '';
     const cat = h('textarea', { dir: 'auto', rows: 2, placeholder: 'Kejadian penting / tindak lanjut (opsional)', oninput: () => { kotor = true; } }); cat.value = d.catatan || '';
     const linkWadah = h('div', { class: 'link-isian' });
@@ -735,8 +746,8 @@
     const btnSimpan = h('button', { class: 'btn penuh', onclick: () => {
       ubahJam.add(jam);
       for (const i of ubahJam) if (!tgK[i]) { pilihJam(i); toast('Isi tanggal Jam ke-' + (i + 1) + '.'); tglIn.focus(); return; }
-      const mat = pilMateri.value === LAIN ? materiLain.value.trim() : String(rencana[Number(pilMateri.value)] || '').trim();
-      if (!mat) { toast('Pilih atau tulis materi yang diajarkan.'); (pilMateri.value === LAIN ? materiLain : pilMateri).focus(); return; }
+      const mat = pilihan === LAIN ? materiLain.value.trim() : String(rencana[Number(pilihan)] || '').trim();
+      if (!mat) { toast(pilihan === LAIN ? 'Tulis materi yang diajarkan.' : 'Pilih materi dari RPS.'); (pilihan === LAIN ? materiLain : daftarMateri).focus(); return; }
       const links = [...linkWadah.querySelectorAll('input')].map(x => x.value.trim()).filter(Boolean);
       const salah = links.find(x => !/^https?:\/\/\S+$/i.test(x));
       if (salah) { toast('Link materi harus diawali https://'); return; }
@@ -755,7 +766,8 @@
     tglIn.value = tgK[jam]; pilJam.value = String(jam);
     gambarTab(); gambarDaftar();
     const k = DB.data.kelas[a.kelas_id];
-    return [kepalaHalaman('Pertemuan ke-' + ke, a.mapel + ' · Kelas ' + namaKelas(a.kelas_id), '#hadir-' + id),
+    const jmlHari = new Set(jamA.map(x => x.hari).filter(Boolean)).size;
+    return [kepalaHalaman('Pertemuan ke-' + ke + ' (pekan ke-' + ke + ')', a.mapel + ' · Kelas ' + namaKelas(a.kelas_id) + ' · ' + n + ' JP' + (jmlHari ? ' dalam ' + jmlHari + ' hari' : ''), '#hadir-' + id),
       h('div', { class: 'kartu info-pt' },
         h('b', { class: 'judul-mapel' }, (a.kode ? a.kode + ' - ' : '') + n + ' JP/pekan - ' + a.mapel),
         h('div', { class: 'ket' }, ik('papan'), ' Kelas ' + namaKelas(a.kelas_id) + (k && k.jenjang ? ' (' + k.jenjang + ')' : '') + ((a.jadwal || []).length ? ' · ' + a.jadwal.map(jamTeks).join(' · ') : '')),
@@ -773,7 +785,7 @@
         h('h3', { class: 'judul', style: 'margin-top:0' }, 'Realisasi Pengajaran'),
         medan('Tanggal pertemuan (jam ini) *', tglIn),
         medan('Jam ke (' + n + ' JP per pekan)', h('div', { class: 'dua jam-salin' }, pilJam, btnSalin), n > 1 ? 'Salin kehadiran jam ini ke jam lain, misalnya Jam 1 ke Jam 2, atau Jam 3 ke Jam 4 bila di hari yang berbeda.' : null),
-        medan('Materi pelajaran *', h('div', null, pilMateri, materiLain), 'Pilihan dari RPS. Pilih "Lainnya" bila materi berbeda dari rencana.'),
+        medan('Materi yang diajarkan (pilih dari RPS) *', h('div', null, daftarMateri, materiLain), 'Ketuk satu materi dari RPS Bapak/Ibu. Materi ini otomatis menjadi realisasi pertemuan ke-' + ke + ' dan dibandingkan dengan rencananya.'),
         medan('Link materi (Google Drive, dll) (opsional)', h('div', null, linkWadah, btnLink), S.tanpaTautan ? 'Link belum bisa tersimpan ke server: admin perlu menjalankan file SQL absensi-guru.sql.' : null),
         medan('Kegiatan pembelajaran', keg),
         medan('Catatan', cat),
@@ -887,6 +899,7 @@
         h('td', { dir: 'auto', class: 'teks-rr' }, r || h('span', { class: 'kosong-rr' }, '—')),
         h('td', { class: 'teks-rr' }, p ? [
           h('div', { dir: 'auto' }, p.materi || ''),
+          p.materi && r && String(p.materi).trim() !== String(r).trim() ? h('span', { class: 'beda-rencana' }, (() => { const i = rencana.findIndex(x => x && String(x).trim() === String(p.materi).trim()); return i >= 0 ? 'Materi RPS pertemuan ' + (i + 1) : 'Di luar RPS'; })()) : null,
           p.kegiatan ? h('div', { dir: 'auto', class: 'keg' }, p.kegiatan) : null,
           links.length ? h('ul', { class: 'link-materi' }, links.map((u, i) => h('li', null, h('a', { href: u, target: '_blank', rel: 'noopener' }, ik('tautan'), 'Link materi ' + (i + 1))))) : null,
           h('small', { class: 'tgl-rr' }, tglUnik(a, p).map(fmtTgl).join(' · '))]

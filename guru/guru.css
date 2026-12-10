@@ -344,3 +344,16 @@ table.tabel-rr .kosong-rr{color:var(--abu)}
 .pt.sebagian .ke{background:#fff0d4;color:#8a5a00}
 table.grid-hadir th.awal,table.grid-hadir td.awal{border-left:2px solid #b9c6bf}
 table.grid-hadir th.jam{color:var(--ungu);font-weight:800}
+
+/* ===== Pilih materi dari RPS ===== */
+.pilih-materi{display:grid;gap:6px;max-height:340px;overflow:auto;padding:2px;border:1px solid var(--garis);border-radius:12px;background:var(--sorot)}
+.opsi-materi{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;text-align:left;padding:10px 12px;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);cursor:pointer;color:inherit}
+.opsi-materi .no-materi{grid-row:span 2;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;background:var(--sorot);font-variant-numeric:tabular-nums}
+.opsi-materi .teks-materi{font-weight:600;white-space:pre-line}
+.opsi-materi .tanda-sudah{grid-column:2;color:var(--abu);font-size:12px}
+.opsi-materi.sudah .teks-materi{color:var(--abu)}
+.opsi-materi[aria-checked=true]{border-color:var(--hijau);box-shadow:0 0 0 2px var(--hijau) inset}
+.opsi-materi[aria-checked=true] .no-materi{background:var(--hijau);color:#fff}
+.opsi-materi.lain .teks-materi{color:var(--ungu)}
+.pilih-materi+textarea{margin-top:8px}
+.beda-rencana{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;background:#fff0d4;color:#8a5a00}
