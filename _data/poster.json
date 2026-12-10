@@ -1,11 +1,11 @@
 {
-  "tampil": true,
-  "gambar": "/assets/img/poster-spmb-2027-2028.jpg",
-  "keterangan": "Poster SPMB SMP-SMA IT Darul Marhamah ABS Tahun Ajaran 2027-2028",
-  "tombol": "Daftar Sekarang",
   "link": "",
+  "mulai": "2026-12-10",
+  "gambar": "/assets/img/poster-spmb-2027-2028.jpg",
+  "tampil": true,
+  "tombol": "Daftar Sekarang",
   "halaman": "Halaman depan saja",
+  "selesai": "2027-01-29",
   "frekuensi": "Sekali setiap kunjungan",
-  "mulai": "",
-  "selesai": ""
+  "keterangan": "Poster SPMB SMP-SMA IT Darul Marhamah ABS Tahun Ajaran 2027-2028"
 }
