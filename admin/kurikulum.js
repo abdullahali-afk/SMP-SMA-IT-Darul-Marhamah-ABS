@@ -18,7 +18,7 @@ const KOMPONEN_AWAL = () => [
   { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
-const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
+const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['guruwali', '🧭', 'Guru Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
 const J = '🗓️ Kurikulum & Jadwal';
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
@@ -250,7 +250,7 @@ function gambar() {
   const pSem = h('select', { onchange: () => { ST.periode = { ta: pTa.value, sem: pSem.value }; halaman(ST.tab); } }, ['Ganjil', 'Genap'].map(s => h('option', { value: s, selected: s === ST.periode.sem }, s)));
   const tanpaProgram = ST.data.kelas.filter(k => !k.program);
   const tab = h('nav', { class: 'tab-ppdb kur-tab' }, TAB.map(([k, ik, t]) => h('a', { href: '#/mengajar/' + k, class: k === ST.tab ? 'aktif' : null }, ik + ' ' + t)));
-  const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
+  const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, guruwali: tabGuruWali, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
   const isi = ST.tab === 'pembagian' ? [].concat(isi0, panelKosongkan(c)) : isi0;
   d.kerangka(J, 'Diatur oleh Bidang Kurikulum. Hasilnya langsung tampil di Portal Guru: jadwal mengajar, daftar hadir, dan komponen nilai.',
     h('div', { class: 'panel kur-atas' }, saklar,
@@ -1281,6 +1281,58 @@ function tabBobot(c) {
   });
   return [panelBobotHadir(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Bobot persen komponen nilai diatur Bidang Kurikulum untuk tiap mata pelajaran di ' + d.namaProgram(c.prog) + ' dan berlaku untuk semua guru mapel itu. Guru hanya mengisi nilai; bobot tampil terkunci di Portal Guru. Pembagian baru otomatis memakai bobot yang tersimpan.'),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
+}
+
+// Guru Wali: tiap santri dibimbing satu guru. Diatur per kelas di program ini.
+function tabGuruWali(c) {
+  const d = D();
+  const wadah = h('div', null, h('p', { class: 'ket' }, 'Memuat santri…'));
+  const guruUrut = () => { const ajar = new Set(c.ajar.map(a => a.guru_id)); return ST.data.guru.slice().sort((a, b) => (ajar.has(b.id) - ajar.has(a.id)) || urutNama(a, b)); };
+  const opsiGuru = (pilih) => [h('option', { value: '' }, '— belum ada —'), ...guruUrut().map(g => h('option', { value: g.id, selected: g.id === pilih }, g.nama))];
+  async function muatGW() {
+    if (!c.kelas.length) { wadah.replaceChildren(h('div', { class: 'pesan peringatan' }, 'Belum ada kelas di ' + d.namaProgram(c.prog) + '. Tambahkan kelas & santri di tab Kelas & Wali.')); return; }
+    const { data, error } = await d.sb.from('ag_siswa').select('id,kelas_id,nama,nis,guru_wali').in('kelas_id', c.kelas.map(k => k.id)).eq('dihapus', false).order('nama');
+    if (error) {
+      wadah.replaceChildren(h('div', { class: 'pesan galat' }, /guru_wali/.test(error.message || '') ? 'Fitur Guru Wali belum dipasang di database. Admin: jalankan file supabase/guru-wali.sql di Supabase → SQL Editor, lalu muat ulang halaman ini.' : 'Gagal memuat: ' + galat(error)));
+      return;
+    }
+    const santri = data || [];
+    const jumlah = {}; santri.forEach(x => { if (x.guru_wali) jumlah[x.guru_wali] = (jumlah[x.guru_wali] || 0) + 1; });
+    const ringkas = Object.entries(jumlah).sort((a, b) => b[1] - a[1]).map(([id, n]) => namaGuru(id) + ' (' + n + ')');
+    const belum = santri.filter(x => !x.guru_wali).length;
+    const simpanGW = async (ids, gid, el) => {
+      if (el) el.disabled = true;
+      let e = null;
+      for (let i = 0; i < ids.length && !e; i += 200) e = (await d.sb.from('ag_siswa').update({ guru_wali: gid || null }).in('id', ids.slice(i, i + 200))).error;
+      if (el) el.disabled = false;
+      if (e) { toast('Gagal: ' + galat(e), true); return false; }
+      return true;
+    };
+    const kartu = c.kelas.map(k => {
+      const ss = santri.filter(x => x.kelas_id === k.id);
+      const massal = h('select', null, opsiGuru(''));
+      const btnMassal = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: async () => {
+        if (!ss.length) return toast('Kelas ini belum punya santri.', true);
+        if (!confirm('Jadikan ' + (massal.value ? namaGuru(massal.value) : '(kosong)') + ' Guru Wali untuk ' + ss.length + ' santri ' + k.nama + '?')) return;
+        if (await simpanGW(ss.map(x => x.id), massal.value, btnMassal)) { toast('Guru Wali ' + k.nama + ' disimpan.'); muatGW(); }
+      } }, 'Terapkan ke semua');
+      return h('div', { class: 'panel' },
+        h('div', { class: 'kur-baris' }, h('h2', null, k.nama), h('span', { class: 'ket' }, ss.length + ' santri · ' + ss.filter(x => !x.guru_wali).length + ' belum punya Guru Wali')),
+        ss.length ? [h('div', { class: 'kur-baris', style: 'gap:8px;margin:8px 0 12px' }, h('span', { class: 'ket' }, 'Satu guru untuk semua santri kelas ini:'), massal, btnMassal),
+          h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['No', 'NIS', 'Nama santri', 'Guru Wali'].map(t => h('th', null, t)))),
+            h('tbody', null, ss.map((x, i) => {
+              const sel = h('select', { onchange: async () => { if (await simpanGW([x.id], sel.value, sel)) { x.guru_wali = sel.value || null; toast('Guru Wali ' + x.nama + ' disimpan.'); } else sel.value = x.guru_wali || ''; } }, opsiGuru(x.guru_wali));
+              return h('tr', null, h('td', null, i + 1), h('td', null, x.nis || '-'), h('td', null, x.nama), h('td', null, sel));
+            }))))]
+          : h('p', { class: 'ket' }, 'Belum ada santri. Isi di tab Kelas & Wali.'));
+    });
+    wadah.replaceChildren(
+      h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Guru Wali membimbing santri secara pribadi (berbeda dengan wali kelas). Pembagian ini tampil di Portal Guru sebagai "Bimbingan Guru Wali". ',
+        h('b', null, santri.length - belum + '/' + santri.length + ' santri sudah punya Guru Wali.'), ringkas.length ? ' ' + ringkas.join(', ') + '.' : ''),
+      ...kartu);
+  }
+  muatGW();
+  return [wadah];
 }
 
 // Bobot kehadiran per program: nilai tiap status absen (persen dari 1 jam hadir).

@@ -235,7 +235,8 @@
         potret.forEach(([k, r]) => { const now = DB.antre[k] && DB.data[t][DB.antre[k].id]; if (!r || (now && now.diubah === r.diubah)) delete DB.antre[k]; });
       }
       // 2. Ambil perubahan dari server
-      const wali = daftar('kelas', k => k.wali === S.uid).map(k => k.id).sort();
+      // Kelas yang datanya ikut diambil: kelas yang diwalikan + kelas santri bimbingan Guru Wali (untuk rekap kehadirannya)
+      const wali = [...new Set(daftar('kelas', k => k.wali === S.uid).map(k => k.id).concat(daftar('siswa', x => x.guru_wali === S.uid).map(x => x.kelas_id)))].sort();
       const sig = wali.join(',') + (bolehPantau() ? '|pantau' : '');
       if (sig !== DB.waliSig) { DGN_KELAS.forEach(t => { delete DB.sinkron[t]; }); DB.waliSig = sig; }
       for (const t of TABEL) {
@@ -297,7 +298,7 @@
   const MENU = [
     ['PEMBELAJARAN', [['jadwal', 'kalender', 'Jadwal Mengajar'], ['hadir', 'hadir', 'Daftar Hadir & Jurnal'], ['rencana', 'buku', 'RPS / Rencana Pembelajaran'], ['dokumen', 'dokumen', 'Dokumen Elektronik']]],
     ['PENILAIAN', [['nilai', 'nilai', 'Input Nilai'], ['tugas', 'tugas', 'Tugas & Ujian'], ['soal', 'soal', 'Bank Soal']]],
-    ['DATA', [['ajar', 'lapis', 'Kelas Ajar Saya'], ['kelas', 'santri', 'Kelas & Santri'], ['wali', 'grafik', 'Rekap Wali Kelas']]],
+    ['DATA', [['ajar', 'lapis', 'Kelas Ajar Saya'], ['kelas', 'santri', 'Kelas & Santri'], ['wali', 'grafik', 'Rekap Wali Kelas'], ['bimbingan', 'orang', 'Bimbingan Guru Wali']]],
     ['AKUN', [['akun', 'akun', 'Akun']]]
   ];
   function kerangka() {
@@ -504,6 +505,7 @@
       kotak('t-ungu', 'papan', ajar.length, 'KELAS DIAJAR', '#ajar'),
       kotak('t-tosca', 'santri', santri, 'SANTRI', '#kelas'),
       kotak('t-sian', 'jam', jmlSudah + '/' + slotHariIni.length, 'JADWAL HARI INI', '#jadwal'),
+      kotak('t-sian', 'orang', bimbinganSaya().length, 'BIMBINGAN GURU WALI', '#bimbingan'),
       kotak('t-abu', 'nilai', (nSantriNilai ? Math.round(nTerisi / nSantriNilai * 100) : 0) + '%', 'NILAI TERISI', '#nilai')));
     isi.push(h('div', { class: 'kartu' }, h('div', { class: 'label-kecil' }, ik('kalender'), 'KETERCAPAIAN ABSENSI SEMESTER'), bilah(selesai, target, ' jam')));
     // Jadwal hari ini
@@ -1525,6 +1527,29 @@
     return isi;
   }
 
+  /* ================= Bimbingan Guru Wali ================= */
+  const bimbinganSaya = () => daftar('siswa', x => x.guru_wali === S.uid && DB.data.kelas[x.kelas_id] && !DB.data.kelas[x.kelas_id].dihapus)
+    .sort((a, b) => namaKelas(a.kelas_id).localeCompare(namaKelas(b.kelas_id), 'id', { numeric: true }) || urutNama(a, b));
+  function vBimbingan() {
+    const ss = bimbinganSaya();
+    const isi = [kepalaHalaman('Bimbingan Guru Wali', per().ta + ' ' + per().sem + ' · ' + ss.length + ' santri', '#beranda')];
+    if (!ss.length) return isi.concat(kosong('Belum ada santri bimbingan', 'Pembagian Guru Wali diatur Bidang Kurikulum. Santri yang dibimbing Bapak/Ibu akan muncul di sini otomatis.'));
+    const ajarK = {}; daftar('ajar', a => a.tahun_ajaran === per().ta && a.semester === per().sem).forEach(a => { (ajarK[a.kelas_id] = ajarK[a.kelas_id] || []).push(a); });
+    const rows = ss.map((s, i) => {
+      const c = { H: 0, S: 0, I: 0, A: 0, jam: 0, nilai: 0 };
+      (ajarK[s.kelas_id] || []).forEach(a => { const x = hitungHadir(a, pertemuanAjar(a.id), [s.id]); KODE.concat('jam', 'nilai').forEach(k => { c[k] += x[k]; }); });
+      return [i + 1, s.nis || '', s.nama, namaKelas(s.kelas_id), c.S, c.I, c.A, c.jam ? Math.round(c.nilai / c.jam * 100) + '%' : '-'];
+    });
+    const head = ['No', 'NIS', 'Nama', 'Kelas', 'Sakit', 'Izin', 'Alpa', '% Hadir'];
+    const perhatian = rows.filter(r => r[6] >= 3 || (r[7] !== '-' && parseInt(r[7], 10) < 75));
+    isi.push(h('div', { class: 'baris-alat' }, h('p', { class: 'contoh lebar', style: 'margin:0' }, 'Kehadiran gabungan semua mapel di kelas santri (jumlah jam), dari daftar hadir yang sudah tersinkron.'),
+      h('button', { class: 'btn garis', onclick: () => tampilCetak('Bimbingan Guru Wali', [['Guru Wali', S.nama], ['Tahun ajaran', per().ta + ' ' + per().sem], ['Jumlah santri', String(ss.length)]], head, rows, 'bimbingan-guru-wali', '#bimbingan', 4) }, ik('cetak'), 'Cetak')));
+    if (perhatian.length) isi.push(h('div', { class: 'pesan peringatan' }, h('b', null, 'Perlu perhatian: '), perhatian.map(r => r[2] + ' (' + r[3] + (r[6] ? ', Alpa ' + r[6] + ' jam' : '') + (r[7] !== '-' ? ', hadir ' + r[7] : '') + ')').join('; ')));
+    isi.push(h('div', { class: 'kartu' }, h('div', { class: 'scroll' }, h('table', null, h('thead', null, h('tr', null, head.map((x, i) => h('th', { class: i >= 4 ? 'n' : i === 1 ? 'kol-nis' : null }, x)))),
+      h('tbody', null, rows.map(r => h('tr', null, r.map((x, i) => h('td', { class: i >= 4 || i === 0 ? 'n' : i === 1 ? 'kol-nis' : null }, x)))))))));
+    return isi;
+  }
+
   /* ================= Akun ================= */
   function vAkun() {
     const n = jmlAntre();
@@ -1578,7 +1603,7 @@
 
   /* ================= Rute ================= */
   const tidakDitemukan = () => [kepalaHalaman('Tidak ditemukan', null, '#beranda'), kosong('Data tidak ditemukan', 'Mungkin sudah dihapus.', h('a', { class: 'btn', href: '#beranda' }, 'Ke beranda'))];
-  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rekap: 'hadir', realisasi: 'hadir', pantau: 'pantau', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', akun: 'akun' };
+  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rekap: 'hadir', realisasi: 'hadir', pantau: 'pantau', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', bimbingan: 'bimbingan', akun: 'akun' };
   let hashLalu = '';
   function rute(tetap) {
     if (!elMain) return;
@@ -1609,6 +1634,7 @@
       case 'ajar': isi = vAjar(); break;
       case 'kelas': isi = id ? vKelasDetail(id) : vKelas(); break;
       case 'wali': isi = vWali(); break;
+      case 'bimbingan': isi = vBimbingan(); break;
       case 'akun': isi = vAkun(); break;
       case 'cetak': isi = vCetak(); break;
       default: isi = vBeranda();
@@ -1710,6 +1736,7 @@
     const k3 = sv('kelas', { nama: 'X Putri', jenjang: 'SMA', tahun_ajaran: P.ta, wali: null, dibuat_oleh: S.uid });
     let nis = 1;
     [[k1, putra, 'L'], [k2, putri, 'P'], [k3, putri.slice().reverse(), 'P']].forEach(([k, nm, jk], ix) => nm.forEach(n => sv('siswa', { kelas_id: k.id, nama: ix === 2 ? n.split(' ').reverse().join(' ') : n, nis: (ix === 2 ? '2425' : '2526') + String(nis++).padStart(3, '0'), jk })));
+    siswaKelas(k2.id).slice(0, 6).concat(siswaKelas(k3.id).slice(0, 4)).forEach(x => { x.guru_wali = S.uid; }); // contoh santri bimbingan Guru Wali
     const hk = hariKe(new Date());
     const jdw = [[1, 4], [2, 6], [3, 5]];
     if (![].concat(...jdw).includes(hk)) jdw[2].push(hk);
