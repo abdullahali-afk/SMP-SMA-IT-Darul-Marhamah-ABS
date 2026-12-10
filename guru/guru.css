@@ -283,7 +283,8 @@ th.nm-kunci{background:var(--sorot)}
 table.grid-hadir{font-size:14px;width:auto;min-width:100%}
 table.grid-hadir th,table.grid-hadir td{padding:6px 7px;border:1px solid var(--garis)}
 table.grid-hadir thead th{position:sticky;top:0;z-index:2}
-table.grid-hadir thead tr+tr th{top:33px}
+table.grid-hadir thead tr.r-tgl th{top:33px}
+table.grid-hadir thead tr.r-jam th{top:96px}
 table.grid-hadir th.ke a{color:var(--ungu);text-decoration:none;font-weight:800}
 table.grid-hadir th.ke.kosong{color:var(--abu)}
 table.grid-hadir th.tgl{font-size:12px;line-height:1.25;font-weight:700;min-width:30px;font-variant-numeric:tabular-nums}
@@ -316,3 +317,30 @@ table.tabel-rr .kosong-rr{color:var(--abu)}
   table.grid-hadir thead th{position:static}
   table.grid-hadir{font-size:10px}
 }
+
+/* ===== Isi kehadiran per jam (JP) ===== */
+.tab-jam{margin-bottom:10px}
+.tab-jam button{flex-direction:column;gap:0;line-height:1.15;padding:8px 14px}
+.tab-jam button small{font-size:12px;font-weight:600}
+.tab-jam .cek-jam{color:#13a06a;font-size:13px}
+.alat-hadir{justify-content:space-between;margin-bottom:6px}
+.grup-tombol{display:flex;flex-wrap:wrap}
+.grup-tombol .btn{border-radius:0;margin-left:-1px}
+.grup-tombol .btn:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.grup-tombol .btn:last-child{border-radius:0 10px 10px 0}
+.hijau-teks{color:#0b7a4b!important}.merah-teks{color:var(--merah)!important}
+.info-pt .judul-mapel{color:var(--ungu);font-size:17px}
+.info-pt .ket{color:var(--abu);font-size:15px;margin-top:2px}
+.jam-salin{align-items:stretch}
+.jam-salin .btn{width:100%}
+.link-isian{display:grid;gap:8px;margin-bottom:8px}
+.link-baris{display:flex;align-items:stretch;border:1px solid var(--garis);border-radius:10px;overflow:hidden;background:var(--isian)}
+.link-baris .link-ik{display:grid;place-items:center;width:46px;background:var(--sorot);border-right:1px solid var(--garis);color:var(--abu)}
+.link-baris input{flex:1;border:0!important;border-radius:0!important;min-height:44px;padding:8px 12px;background:transparent}
+.link-baris .link-hapus{width:48px;border:0;border-left:1px solid var(--garis);background:none;color:var(--merah);cursor:pointer}
+.pilih-jam{display:grid;gap:6px;margin-bottom:12px}
+.cek-baris{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--garis);border-radius:10px;cursor:pointer}
+.cek-baris input{width:20px;height:20px;margin-top:2px;flex:none}
+.pt.sebagian .ke{background:#fff0d4;color:#8a5a00}
+table.grid-hadir th.awal,table.grid-hadir td.awal{border-left:2px solid #b9c6bf}
+table.grid-hadir th.jam{color:var(--ungu);font-weight:800}
