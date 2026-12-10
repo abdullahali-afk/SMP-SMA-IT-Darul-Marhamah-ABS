@@ -3,14 +3,14 @@
 //   (data guru disimpan sendiri oleh aplikasinya lalu disinkron ke Supabase saat online).
 // - Halaman lain: selalu dari internet; jika tidak ada koneksi tampil halaman "Tidak ada koneksi".
 // Data Supabase tidak pernah disimpan di cache.
-const CACHE = 'dm-aplikasi-v9';
+const CACHE = 'dm-aplikasi-v10';
 const DASAR = self.registration.scope;
 const OFFLINE = new URL('aplikasi/offline.html', DASAR).href;
 const GURU = new URL('guru/', DASAR).href;
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const KONFIG = new URL('admin/konfigurasi.json', DASAR).href;
 const LEMBAR = new URL('assets/lembar.js', DASAR).href; // baca/buat Excel untuk daftar santri
-const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=4', GURU + 'app.js?v=6', LEMBAR + '?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
+const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=4', GURU + 'app.js?v=7', LEMBAR + '?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -29,7 +29,9 @@ self.addEventListener('activate', (e) => {
 async function internetDulu(req, kunci) {
   const c = await caches.open(CACHE);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, tolak) => setTimeout(() => tolak(new Error('lambat')), 4000))]);
+    // Halaman selalu dicek ulang ke server (abaikan cache browser 10 menit dari GitHub Pages) agar versi baru langsung terpakai.
+    const ambil = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req);
+    const res = await Promise.race([ambil, new Promise((_, tolak) => setTimeout(() => tolak(new Error('lambat')), 4000))]);
     if (res && res.ok) c.put(kunci || req, res.clone());
     return res;
   } catch (err) {

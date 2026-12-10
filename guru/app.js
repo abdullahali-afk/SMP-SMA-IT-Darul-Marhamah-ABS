@@ -141,12 +141,12 @@
   };
   let DB = kosongDB();
   let KUNCI = 'dmguru:demo';
-  function kosongDB() { const d = { data: {}, antre: {}, sinkron: {}, waliSig: '' }; TABEL.forEach(t => { d.data[t] = {}; }); return d; }
+  function kosongDB() { const d = { data: {}, antre: {}, sinkron: {}, waliSig: '', atur: {} }; TABEL.forEach(t => { d.data[t] = {}; }); return d; }
   function muatLokal() {
     DB = kosongDB();
     try {
       const o = JSON.parse(baca(KUNCI) || 'null');
-      if (o && o.data) { TABEL.forEach(t => { DB.data[t] = o.data[t] || {}; }); DB.antre = o.antre || {}; DB.sinkron = o.sinkron || {}; DB.waliSig = o.waliSig || ''; S.terakhir = o.terakhir || null; }
+      if (o && o.data) { TABEL.forEach(t => { DB.data[t] = o.data[t] || {}; }); DB.antre = o.antre || {}; DB.sinkron = o.sinkron || {}; DB.waliSig = o.waliSig || ''; DB.atur = o.atur || {}; S.terakhir = o.terakhir || null; }
     } catch (e) { /* data rusak: mulai kosong */ }
     try { const p = JSON.parse(baca(KUNCI + ':pref') || 'null'); if (p) Object.assign(S.pref, p); } catch (e) { /* abaikan */ }
   }
@@ -154,7 +154,7 @@
   function simpanLokal() {
     clearTimeout(tSimpan);
     tSimpan = setTimeout(() => {
-      if (!tulis(KUNCI, JSON.stringify({ data: DB.data, antre: DB.antre, sinkron: DB.sinkron, waliSig: DB.waliSig, terakhir: S.terakhir })))
+      if (!tulis(KUNCI, JSON.stringify({ data: DB.data, antre: DB.antre, sinkron: DB.sinkron, waliSig: DB.waliSig, atur: DB.atur, terakhir: S.terakhir })))
         toast('Memori perangkat penuh. Data belum tersimpan di perangkat.');
     }, 120);
   }
@@ -255,6 +255,12 @@
           if (data.length < 1000) break;
           dari += 1000;
         }
+      }
+      // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
+      const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
+      if (!eAtur && atur) {
+        const baru = {}; atur.forEach(r => { if (r.data && r.data.bobot_hadir) baru[r.program || ''] = { bobot_hadir: r.data.bobot_hadir }; });
+        if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
     } catch (e) {
@@ -436,11 +442,21 @@
   const pertemuanLengkap = (a, p) => jamTerisi(a, p) >= jpAjar(a);
   const tglUnik = (a, p) => [...new Set(tglJam(p, jpAjar(a)).filter(Boolean))].sort();
   // Jumlah H/S/I/A seorang santri (atau semua santri bila sid kosong) di jam yang sudah diisi
+  // Bobot tiap status (persen dari 1 jam hadir), per program kelas. Bawaan: hanya Hadir yang dihitung.
+  function bobotHadir(a) {
+    const k = DB.data.kelas[a.kelas_id]; const atur = DB.atur || {};
+    const b = (atur[(k && k.program) || ''] || {}).bobot_hadir;
+    const o = { H: 100, S: 0, I: 0, A: 0 };
+    if (b) KODE.forEach(x => { const v = Number(b[x]); if (v >= 0 && v <= 100) o[x] = v; });
+    return o;
+  }
+  // nilai = jumlah jam hadir setelah dibobot (JML); % = nilai / jam terisi
   function hitungHadir(a, pts, sids) {
-    const n = jpAjar(a); const c = { H: 0, S: 0, I: 0, A: 0, jam: 0 };
-    pts.forEach(p => { const t = tglJam(p, n); sids.forEach(sid => kodeJam(p, sid, n).forEach((k, i) => { if (t[i] && k) { c[k]++; c.jam++; } })); });
+    const n = jpAjar(a); const b = bobotHadir(a); const c = { H: 0, S: 0, I: 0, A: 0, jam: 0, nilai: 0 };
+    pts.forEach(p => { const t = tglJam(p, n); sids.forEach(sid => kodeJam(p, sid, n).forEach((k, i) => { if (t[i] && k) { c[k]++; c.jam++; c.nilai += b[k] / 100; } })); });
     return c;
   }
+  const fmtJml = x => (Math.round(x * 100) / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 });
   function keBerikut(a) {
     const pts = pertemuanAjar(a.id); const bl = pts.find(p => !pertemuanLengkap(a, p));
     return bl ? bl.ke : (pts.length ? Math.max(...pts.map(p => p.ke)) + 1 : 1);
@@ -767,13 +783,13 @@
   function rekapHadir(a) {
     const ss = siswaKelas(a.kelas_id); const pts = pertemuanAjar(a.id); const n = jpAjar(a);
     const kol = []; pts.forEach(p => tglJam(p, n).forEach((t, i) => { if (t) kol.push({ p, i, t }); }));
-    const head = ['No', 'NIS', 'Nama', ...kol.map(x => 'P' + x.p.ke + '.' + (x.i + 1) + ' (' + fmtTglK(x.t) + ')'), 'H', 'S', 'I', 'A', '% Hadir'];
+    const head = ['No', 'NIS', 'Nama', ...kol.map(x => 'P' + x.p.ke + '.' + (x.i + 1) + ' (' + fmtTglK(x.t) + ')'), 'H', 'S', 'I', 'A', 'JML', '% Hadir'];
     const rows = ss.map((s, i) => {
       const c = hitungHadir(a, pts, [s.id]);
       const sel = kol.map(x => kodeJam(x.p, s.id, n)[x.i]);
-      return [i + 1, s.nis || '', s.nama, ...sel, c.H, c.S, c.I, c.A, c.jam ? angka(c.H / c.jam * 100, 1) + '%' : '-'];
+      return [i + 1, s.nis || '', s.nama, ...sel, c.H, c.S, c.I, c.A, fmtJml(c.nilai), c.jam ? angka(c.nilai / c.jam * 100, 1) + '%' : '-'];
     });
-    tampilCetak('Daftar Hadir', [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Guru', namaGuru(a.guru_id)], ['JP per pekan', String(n)], ['Jam terisi', kol.length + ' dari ' + (a.target || 16) * n + ' jam (' + (a.target || 16) + ' pertemuan)']],
+    tampilCetak('Daftar Hadir', [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Guru', namaGuru(a.guru_id)], ['JP per pekan', String(n)], ['Bobot', (() => { const b = bobotHadir(a); return KODE.map(k => LBL_HADIR[k] + ' ' + b[k] + '%').join(' · '); })()], ['Jam terisi', kol.length + ' dari ' + (a.target || 16) * n + ' jam (' + (a.target || 16) + ' pertemuan)']],
       head, rows, 'daftar-hadir-' + a.mapel + '-' + namaKelas(a.kelas_id), '#rekap-' + a.id, 3);
   }
 
@@ -819,7 +835,7 @@
     const kembali = milik ? '#hadir' : '#pantau';
     const isi = [kepalaHalaman('Daftar Hadir · ' + (a.kode ? a.kode + ' ' : '') + a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · ' + namaGuru(a.guru_id) + ' · ' + n + ' JP/pekan', kembali), tabAjar(a, 'rekap')];
     isi.push(h('div', { class: 'baris-alat no-print' },
-      h('div', { class: 'ringkas lebar', style: 'margin:0' }, KODE.map(k => h('span', { class: 's-' + k }, k + ' = ' + LBL_HADIR[k]))),
+      h('div', { class: 'ringkas lebar', style: 'margin:0' }, (() => { const b = bobotHadir(a); return KODE.map(k => h('span', { class: 's-' + k, title: 'Bobot ' + b[k] + '% dari 1 jam hadir' }, k + ' = ' + LBL_HADIR[k] + ' (' + b[k] + '%)')); })()),
       h('button', { class: 'btn garis', onclick: () => rekapHadir(a) }, ik('cetak'), 'Cetak / Excel')));
     if (!ss.length) return isi.concat(kosong('Kelas ini belum punya santri', 'Daftar santri diisi admin atau wali kelas.'));
     const kepalaKe = kol.map(({ ke, p }) => {
@@ -832,12 +848,12 @@
     const baris = ss.map((s, i) => {
       const sel = [];
       kol.forEach(({ p, t }) => { const kd = kodeJam(p, s.id, n); t.forEach((x, j) => { const v = x ? kd[j] : ''; sel.push(h('td', { class: 'c sel' + (v ? ' k-' + v : '') + (j === 0 ? ' awal' : '') }, v)); }); });
-      const c = hitungHadir(a, pts, [s.id]); const pr = c.jam ? c.H / c.jam * 100 : null;
+      const c = hitungHadir(a, pts, [s.id]); const pr = c.jam ? c.nilai / c.jam * 100 : null;
       return h('tr', { class: pr != null && pr < 75 ? 'rendah' : null }, h('td', { class: 'n no' }, i + 1), h('td', { class: 'kol-nis nis' }, s.nis || '-'), h('td', { class: 'nm-kunci' }, s.nama), sel,
         h('td', { class: 'n' }, c.S || ''), h('td', { class: 'n' }, c.I || ''), h('td', { class: 'n' }, c.A || ''),
-        h('td', { class: 'n jml' }, c.H), h('td', { class: 'n pr' }, pr == null ? '-' : angka(pr, pr === 100 ? 0 : 2)));
+        h('td', { class: 'n jml' }, fmtJml(c.nilai)), h('td', { class: 'n pr' }, pr == null ? '-' : angka(pr, pr === 100 ? 0 : 2)));
     });
-    const tot = hitungHadir(a, pts, ss.map(s => s.id)); const rataH = tot.jam ? Math.round(tot.H / tot.jam * 100) : 0;
+    const tot = hitungHadir(a, pts, ss.map(s => s.id)); const rataH = tot.jam ? Math.round(tot.nilai / tot.jam * 100) : 0;
     const cp = capaian(a);
     isi.push(h('div', { class: 'kartu' },
       h('div', { class: 'baris-alat', style: 'margin-bottom:10px' }, h('div', { class: 'lebar' }, h('div', { class: 'label-kecil' }, ik('cek'), 'Ketercapaian Absensi'), bilah(cp.n, cp.t, ' jam')),
@@ -849,7 +865,7 @@
             h('th', { class: 'c', rowspan: 3, title: 'Jumlah jam hadir' }, 'JML'), h('th', { class: 'c', rowspan: 3 }, '%')),
           h('tr', { class: 'r-tgl' }, kepalaTgl), h('tr', { class: 'r-jam' }, kepalaJam)),
         h('tbody', null, baris))),
-      h('p', { class: 'contoh', style: 'margin:10px 0 0' }, 'Baris atas: pertemuan ke-, tanggal, lalu jam ke-1 sampai ' + n + '. JML = jumlah jam hadir. % dihitung dari jam yang sudah diisi. Baris merah: kehadiran di bawah 75%.' + (milik ? ' Ketuk nomor pertemuan untuk membuka atau mengisinya.' : ''))));
+      h('p', { class: 'contoh', style: 'margin:10px 0 0' }, 'Baris atas: pertemuan ke-, tanggal, lalu jam ke-1 sampai ' + n + '. JML = jumlah jam hadir setelah dibobot (bobot diatur admin / Bidang Kurikulum). % = JML dibagi jam yang sudah diisi. Baris merah: kehadiran di bawah 75%.' + (milik ? ' Ketuk nomor pertemuan untuk membuka atau mengisinya.' : ''))));
     return isi;
   }
 
@@ -1481,9 +1497,9 @@
     const pts = daftar('pertemuan', p => idA.has(p.ajar_id));
     const ss = siswaKelas(kId);
     const rows = ss.map((s, i) => {
-      const c = { H: 0, S: 0, I: 0, A: 0, jam: 0 };
-      ajar.forEach(a => { const x = hitungHadir(a, pts.filter(p => p.ajar_id === a.id), [s.id]); KODE.concat('jam').forEach(k => { c[k] += x[k]; }); });
-      return [i + 1, s.nis || '', s.nama, c.H, c.S, c.I, c.A, c.jam ? Math.round(c.H / c.jam * 100) + '%' : '-'];
+      const c = { H: 0, S: 0, I: 0, A: 0, jam: 0, nilai: 0 };
+      ajar.forEach(a => { const x = hitungHadir(a, pts.filter(p => p.ajar_id === a.id), [s.id]); KODE.concat('jam', 'nilai').forEach(k => { c[k] += x[k]; }); });
+      return [i + 1, s.nis || '', s.nama, c.H, c.S, c.I, c.A, c.jam ? Math.round(c.nilai / c.jam * 100) + '%' : '-'];
     });
     const head = ['No', 'NIS', 'Nama', 'H (jam)', 'S', 'I', 'A', '% Hadir'];
     isi.push(h('div', { class: 'baris-alat' }, h('div', { class: 'lebar' }, pk),
