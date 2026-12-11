@@ -108,8 +108,11 @@ const rpsTerisi = (a) => ((a.rencana && a.rencana.materi) || []).slice(0, Number
 const teksEntri = (e) => HARI[e.hari] + ' ' + e.mulai + '–' + e.selesai;
 const sibukLain = (c) => c.lain.flatMap(a => (a.jadwal || []).map(e => ({ guru_id: a.guru_id, hari: Number(e.hari), mulai: e.mulai, selesai: e.selesai })));
 const warnaMapel = (m) => { let x = 0; for (const ch of kunciMapel(m)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return 'hsl(' + (x % 360) + ' 62% 92%)'; };
-// Satu pertemuan = satu pekan (semua JP pekan itu diabsen per jam di Portal Guru), jadi bawaan 16 pertemuan/semester.
-const targetAwal = () => 16;
+// Satu pertemuan = satu pekan (semua JP pekan itu diabsen per jam di Portal Guru).
+// Jumlah pekan semester diatur per program & periode di ag_pengaturan.data.pekan {"2026/2027 Ganjil": 17}; bawaan 16.
+// Nilai ini menjadi target semua pembagian = jumlah baris RPS yang wajib diisi guru sebelum bisa mengabsen.
+const kunciPeriode = () => ST.periode.ta + ' ' + ST.periode.sem;
+const pekanSemester = (c) => { const n = Math.round(Number(((c || ctx()).atur.pekan || {})[kunciPeriode()])); return n >= 1 && n <= 40 ? n : 16; };
 
 /* ---------- Kosongkan data program (konfirmasi dengan mengetik nama program) ---------- */
 function konfirmasiKetik(judul, uraian, kata, aksi, label) {
@@ -424,14 +427,14 @@ function unduhTemplatPembagian(c, mapelAda) {
       { judul: 'Nama Guru', lebar: 32, rujukan: ref('A', guru.length), bebas: 'Nama guru ini tidak ada di daftar akun. Klik Yes untuk tetap memakainya (baris akan dilewati bila akunnya belum ada).' },
       { judul: 'Mata Pelajaran', lebar: 28, rujukan: ref('C', mapelAda.length), bebas: 'Mapel ini tidak ada di daftar mata pelajaran program. Baris ini akan ditolak saat diunggah kecuali mapelnya ditambahkan dulu di tab Mata Pelajaran. Klik Yes untuk tetap memakainya.' },
       { judul: 'Kelas', lebar: 26, rujukan: ref('B', kelas.length), bebas: 'Untuk beberapa kelas sekaligus, pisahkan dengan koma, misalnya: VII A, VII B. Klik Yes untuk tetap memakainya.' },
-      { judul: 'JP per Pekan', lebar: 13 }, { judul: 'Maks JP Berurutan', lebar: 18, pilihan: ['1', '2', '3', '4'] }, { judul: 'Target Pertemuan', lebar: 17 }], baris: [] },
+      { judul: 'JP per Pekan', lebar: 13 }, { judul: 'Maks JP Berurutan', lebar: 18, pilihan: ['1', '2', '3', '4'] }], baris: [] },
     { nama: 'Daftar', kolom: [{ judul: 'Guru', lebar: 32 }, { judul: 'Kelas', lebar: 22 }, { judul: 'Mata Pelajaran', lebar: 28 }],
       baris: Array.from({ length: n }, (_, i) => [guru[i] || '', kelas[i] || '', mapelAda[i] || '']) },
     { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
       ['1. Satu baris = satu guru mengajar satu mata pelajaran di satu kelas (atau beberapa kelas, dipisah koma: VII A, VII B; atau tulis "Semua").'],
       ['2. Nama Guru dipilih dari daftar (lembar "Daftar"). Guru yang belum punya akun dibuat dulu oleh admin di menu Pengguna.'],
       ['3. Mata Pelajaran dipilih dari daftar. Daftar mapel SMP dan SMA diatur Bidang Kurikulum di tab "Mata Pelajaran"; mapel yang tidak ada di daftar jenjang kelasnya ditolak.'],
-      ['4. JP per Pekan wajib (contoh 4). Maks JP Berurutan bawaan 2. Target Pertemuan boleh kosong, dihitung otomatis.'],
+      ['4. JP per Pekan wajib (contoh 4). Maks JP Berurutan bawaan 2. Jumlah pertemuan (baris RPS) mengikuti jumlah pekan semester yang diatur di tab Pembagian: ' + pekanSemester(c) + ' pekan.'],
       ['5. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Pembagian → "Unggah pembagian". Jadwal disusun otomatis tanpa bentrok.'],
       ['6. Pembagian yang sudah ada tidak digandakan. Mapel di kelas yang sudah dipegang guru lain dilewati (ubah lewat tombol Ubah).'],
       ['Program: ' + D().namaProgram(c.prog) + ' · ' + ST.periode.ta + ' ' + ST.periode.sem]] }]);
@@ -465,7 +468,7 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
     if (jpA !== '' && !(jp >= 1)) o.salah = 'JP "' + b.jp + '" bukan angka';
     if (jpA === '') o.catatan.push('JP kosong, dipakai 2');
     o.blok = Math.max(1, Math.min(4, Math.round(Number(b.blok)) || 2));
-    o.target = Math.round(Number(b.target)) > 0 ? Math.min(120, Math.round(Number(b.target))) : targetAwal(o.jp, o.blok);
+    o.target = pekanSemester(c);
     if (!o.mapel) o.salah = 'Mata pelajaran kosong';
     const g = cariGuru(b.guru); if (g.g) o.guru = g.g; else o.salah = o.salah || g.salah;
     const potong = String(b.kelas || '').split(/[,;\n]+|\s+(?:dan|&)\s+/i).map(x => x.trim()).filter(Boolean);
@@ -530,6 +533,38 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
   const kotak = document.querySelector('.kur-dialog'); if (kotak) kotak.classList.add('kur-dialog-lebar');
 }
 
+// Jumlah pekan semester: satu angka untuk semua pembagian program ini di periode aktif.
+function panelPekan(c) {
+  const d = D(), pekan = pekanSemester(c), per = kunciPeriode();
+  const beda = c.ajar.filter(a => Number(a.target) !== pekan);
+  const inp = h('input', { type: 'number', min: 1, max: 40, inputmode: 'numeric', value: pekan, style: 'max-width:110px', 'aria-label': 'Jumlah pekan semester' });
+  const btn = h('button', { class: 'btn btn-emas', type: 'button', onclick: async () => {
+    const n = Math.round(Number(inp.value));
+    if (!(n >= 1 && n <= 40)) return toast('Isi jumlah pekan 1 sampai 40.', true);
+    const ubah = c.ajar.filter(a => Number(a.target) !== n);
+    const jadiKurang = ubah.filter(a => n > (Number(a.target) || 0) && rpsLengkap(a));
+    if (jadiKurang.length && !confirm(jadiKurang.length + ' RPS yang sudah lengkap akan butuh ' + n + ' baris materi. Daftar hadir kelas itu terkunci lagi sampai gurunya melengkapi RPS. Lanjutkan?')) return;
+    d.sibuk(btn, true, 'Menyimpan…');
+    const lama = ST.data.atur[c.prog] || ATUR_AWAL();
+    const data = Object.assign({}, lama, { pekan: Object.assign({}, lama.pekan || {}, { [per]: n }) });
+    const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    if (error) { d.sibuk(btn, false, 'Simpan & terapkan'); return toast('Gagal: ' + galat(error), true); }
+    ST.data.atur[c.prog] = data;
+    const ids = ubah.map(a => a.id);
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error: e2 } = await d.sb.from('ag_ajar').update({ target: n }).in('id', ids.slice(i, i + 200));
+      if (e2) { d.sibuk(btn, false, 'Simpan & terapkan'); toast('Jumlah pekan tersimpan, tetapi sebagian pembagian gagal diperbarui: ' + galat(e2), true); return muatUlang(); }
+    }
+    ubah.forEach(a => { a.target = n; });
+    d.sibuk(btn, false, 'Simpan & terapkan');
+    toast('Semester ' + per + ': ' + n + ' pekan. ' + (ubah.length ? ubah.length + ' pembagian diperbarui; RPS guru kini ' + n + ' baris.' : 'Semua pembagian sudah ' + n + ' pekan.'));
+    gambar();
+  } }, 'Simpan & terapkan');
+  return h('div', { class: 'panel' }, h('h2', null, 'Jumlah pekan semester ' + per),
+    h('div', { class: 'kur-baris', style: 'gap:10px;align-items:center;flex-wrap:wrap' }, inp, h('span', null, 'pekan'), btn),
+    h('p', { class: 'ket', style: 'margin-top:8px' }, '1 pekan = 1 pertemuan. RPS tiap guru langsung berisi baris materi sebanyak ini, dan daftar hadir baru terbuka setelah semua baris terisi. Berlaku untuk semua pembagian ' + d.namaProgram(c.prog) + ' di semester ini.'),
+    beda.length ? h('div', { class: 'pesan peringatan', style: 'margin-top:8px' }, beda.length + ' pembagian belum ' + pekan + ' pekan (' + beda.slice(0, 5).map(a => a.mapel + ' ' + namaKelas(a.kelas_id) + ': ' + (a.target || 0)).join(', ') + (beda.length > 5 ? ', …' : '') + '). Klik "Simpan & terapkan" untuk menyamakan.') : null);
+}
 function tabPembagian(c) {
   const d = D();
   const guru = ST.data.guru;
@@ -545,10 +580,7 @@ function tabPembagian(c) {
   const aMapel = h('select', { onchange: () => segarKelasMapel() }, h('option', { value: '' }, mapelAda.length ? '— pilih mapel —' : '— daftar mapel kosong —'), mapelAda.map(m => h('option', { value: m }, labelMapel(m))));
   const aJp = h('input', { type: 'number', min: 1, max: 20, value: 2 });
   const aBlok = h('select', null, [1, 2, 3, 4].map(n => h('option', { value: n, selected: n === 2 }, n + ' JP')));
-  let targetManual = false;
-  const aTarget = h('input', { type: 'number', min: 1, max: 120, value: 16, oninput: () => { targetManual = true; } });
-  const segarTarget = () => { if (!targetManual) aTarget.value = targetAwal(aJp.value, aBlok.value); };
-  aJp.addEventListener('input', segarTarget); aBlok.addEventListener('change', segarTarget); segarTarget();
+  const pekan = pekanSemester(c);
   const jpKelas = {}; c.ajar.forEach(a => { jpKelas[a.kelas_id] = (jpKelas[a.kelas_id] || 0) + (Number(a.jp) || 0); });
   const kapasitas = c.atur.hari.reduce((n, x) => n + Math.min(c.atur.jam.length, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : c.atur.jam.length), 0);
   const cek = c.kelas.map(k => ({ k, el: h('input', { type: 'checkbox', value: k.id }), ket: h('small', null, (jpKelas[k.id] || 0) + '/' + kapasitas + ' JP terisi') }));
@@ -578,7 +610,7 @@ function tabPembagian(c) {
     if (guruLain.length && !confirm(mapel + ' di ' + guruLain.map(a => namaKelas(a.kelas_id) + ' (' + namaGuru(a.guru_id) + ')').join(', ') + ' sudah dipegang guru lain. Tetap tambahkan?')) return;
     const bobot = bobotMapel(c, mapel);
     const baru = dipilih.filter(id => !sudahSaya.has(id)).map(id => ({ guru_id: aGuru.value, kelas_id: id, mapel, tahun_ajaran: ST.periode.ta, semester: ST.periode.sem,
-      jp, blok, target: Math.max(1, Number(aTarget.value) || targetAwal(jp, blok)), kkm: bobot ? Number(bobot.kkm) || 75 : 75,
+      jp, blok, target: pekan, kkm: bobot ? Number(bobot.kkm) || 75 : 75,
       jadwal: [], komponen: bobot && bobot.komponen && bobot.komponen.length ? bobot.komponen : KOMPONEN_AWAL(), rencana: { link: '', materi: [] } }));
     if (!baru.length) return toast('Pembagian itu sudah ada.', true);
     d.sibuk(aBtn, true, 'Menyimpan & menjadwalkan…');
@@ -611,14 +643,13 @@ function tabPembagian(c) {
       opsiM.map(m => h('option', { value: m, selected: kunciMapel(m) === kunciMapel(a.mapel) }, m)));
     const eJp = h('input', { type: 'number', min: 1, max: 20, value: a.jp || 2 });
     const eBlok = h('select', null, [1, 2, 3, 4].map(n => h('option', { value: n, selected: n === (Number(a.blok) || 2) }, n + ' JP')));
-    const eTarget = h('input', { type: 'number', min: 1, max: 120, value: a.target || 16 });
     const simpan = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
       if (!eGuru.value || !eMapel.value.trim()) return toast('Guru dan mapel wajib diisi.', true);
       const jp = Math.max(1, Number(eJp.value) || 2), blok = Number(eBlok.value) || 2;
       const ganti = eGuru.value !== a.guru_id;
       const terpakai = jpTerjadwal(a.jadwal, c.atur.jam);
       d.sibuk(simpan, true, 'Menyimpan…');
-      const isian = { guru_id: eGuru.value, mapel: eMapel.value.trim(), jp, blok, target: Math.max(1, Number(eTarget.value) || 16) };
+      const isian = { guru_id: eGuru.value, mapel: eMapel.value.trim(), jp, blok, target: pekan };
       if (ganti) isian.jadwal = [];
       const { error } = await d.sb.from('ag_ajar').update(isian).eq('id', a.id);
       if (error) { d.sibuk(simpan, false, 'Simpan'); return toast('Gagal: ' + galat(error), true); }
@@ -634,7 +665,7 @@ function tabPembagian(c) {
     } }, 'Simpan');
     const ed = h('tr', { class: 'kur-editor' }, h('td', { colspan: 6 },
       h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Guru'), eGuru), h('div', null, h('label', null, 'Mapel'), eMapel),
-        h('div', null, h('label', null, 'JP per pekan'), eJp), h('div', null, h('label', null, 'Maks. JP berurutan'), eBlok), h('div', null, h('label', null, 'Target pertemuan (pekan)'), eTarget)),
+        h('div', null, h('label', null, 'JP per pekan'), eJp), h('div', null, h('label', null, 'Maks. JP berurutan'), eBlok)),
       h('p', { class: 'ket', style: 'margin:8px 0' }, 'Ganti guru atau JP: jam pelajaran kelas ajar ini disusun ulang otomatis tanpa bentrok. Jam yang diatur manual bisa diubah di tab Jadwal.'),
       h('div', { style: 'display:flex;gap:8px' }, simpan, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => ed.remove() }, 'Batal'))));
     tr.after(ed);
@@ -672,7 +703,7 @@ function tabPembagian(c) {
   }).filter(b => b.n && (!ST.filterGuru || b.g.id === ST.filterGuru));
   const belumMengajar = guru.filter(g => !c.ajar.some(a => a.guru_id === g.id));
 
-  return [infoYatim,
+  return [infoYatim, panelPekan(c),
     h('div', { class: 'panel' }, h('h2', null, 'Bagikan mata pelajaran ke guru'),
       c.kelas.length ? h('div', { class: 'kur-baris kur-unggah', style: 'gap:8px;margin-bottom:14px' },
         h('button', { class: 'btn btn-garis', type: 'button', onclick: () => unduhTemplatPembagian(c, mapelAda) }, '⬇ Unduh templat pembagian (Excel)'),
@@ -680,7 +711,7 @@ function tabPembagian(c) {
         h('span', { class: 'ket' }, 'Isi banyak guru & mapel sekaligus di Excel, lalu unggah. Jadwal langsung disusun otomatis.')) : null,
       c.kelas.length ? [
         h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel, h('small', { class: 'ket' }, 'Tidak ada di pilihan? ', h('a', { href: '#/mengajar/mapel' }, 'Atur daftar mapel'))),
-          h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok), h('div', null, h('label', null, 'Target pertemuan/semester (pekan)'), aTarget)),
+          h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok)),
         h('label', { style: 'margin-top:12px' }, 'Kelas yang diajar'), kotakKelas,
         h('div', { style: 'margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, aBtn,
           h('span', { class: 'ket' }, 'Jam pelajaran dicarikan otomatis: tidak bentrok dengan jadwal guru itu (termasuk di program lain) maupun jadwal kelasnya, dan hanya di hari guru bisa mengajar.'))]

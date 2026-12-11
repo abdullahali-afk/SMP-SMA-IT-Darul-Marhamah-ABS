@@ -984,11 +984,12 @@
     const target = a.target || 16;
     const isian = [];
     for (let i = 0; i < target; i++) {
-      const t = h('textarea', { dir: 'auto', rows: 2, placeholder: 'Materi pertemuan ' + (i + 1) }); t.value = r.materi[i] || '';
+      const t = h('textarea', { dir: 'auto', rows: 2, placeholder: 'Materi pekan ' + (i + 1), 'aria-label': 'Materi pekan ' + (i + 1) }); t.value = r.materi[i] || '';
       isian.push(t);
     }
     const status = h('div', { class: 'pesan', 'aria-live': 'polite' });
-    const segar = () => { const n = isian.filter(t => t.value.trim()).length; status.className = 'pesan ' + (n >= target ? 'info' : 'peringatan'); status.textContent = n >= target ? 'RPS lengkap: ' + n + '/' + target + ' pertemuan ✓ Daftar hadir terbuka setelah disimpan.' : 'Terisi ' + n + '/' + target + ' pertemuan. Daftar hadir terbuka setelah semua terisi.'; };
+    const segar = () => { const n = isian.filter(t => t.value.trim()).length; status.className = 'pesan ' + (n >= target ? 'info' : 'peringatan'); status.textContent = n >= target ? 'RPS lengkap: ' + n + '/' + target + ' pekan ✓ Daftar hadir terbuka setelah disimpan.' : 'Terisi ' + n + '/' + target + ' pekan. Isi semua ' + target + ' baris materi agar daftar hadir terbuka.';
+      isian.forEach(t => t.classList.toggle('kosong-rps', !t.value.trim())); };
     isian.forEach(t => t.addEventListener('input', segar)); segar();
     const tempel = h('textarea', { rows: 4, placeholder: 'Tempel daftar materi dari Word/Excel, satu baris per pertemuan…' });
     const btnTempel = h('button', { class: 'btn garis kecil', type: 'button', onclick: () => {
@@ -1002,14 +1003,15 @@
       if (l && !/^https?:\/\//i.test(l)) { toast('Tautan harus diawali https://'); link.focus(); return; }
       simpan('ajar', Object.assign({}, a, { rencana: { link: l, materi: isian.map(t => t.value.trim()) } }));
       const lengkap = isian.every(t => t.value.trim());
+      if (!lengkap) { const k = isian.find(t => !t.value.trim()); if (!confirm('Masih ada ' + isian.filter(t => !t.value.trim()).length + ' pekan yang materinya kosong. Daftar hadir tetap terkunci sampai semua terisi. Simpan dulu sebagai draf?')) { k.focus(); return; } }
       toast(lengkap ? 'RPS lengkap tersimpan. Daftar hadir sudah bisa diisi.' : 'RPS tersimpan (belum lengkap).'); location.hash = lengkap ? '#hadir-' + id : '#rencana';
     } }, ik('cek'), 'Simpan RPS');
     return [kepalaHalaman('RPS / Rencana Pembelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel + ' · Kelas ' + namaKelas(a.kelas_id), '#rencana'),
       status,
       h('div', { class: 'kartu' }, medan('Tautan Modul Ajar / RPP (opsional)', link, 'Tempel tautan dokumen dari Google Drive atau situs lain.'),
-        h('details', { class: 'tempel-rps' }, h('summary', null, 'Tempel semua materi sekaligus'), tempel, h('div', { style: 'margin-top:8px' }, btnTempel)),
-        h('p', { class: 'contoh', style: 'margin:8px 0 14px' }, 'Jumlah pertemuan (' + target + ') ditetapkan Bidang Kurikulum. Materi tiap pertemuan otomatis muncul saat Bapak/Ibu mengisi daftar hadir.'),
-        isian.map((t, i) => medan((i + 1) + '. Materi pertemuan ' + (i + 1), t)),
+        h('p', { class: 'contoh', style: 'margin:8px 0 12px' }, 'Semester ini ' + target + ' pekan (ditetapkan Bidang Kurikulum), jadi ada ' + target + ' baris materi. Semua baris wajib diisi sebelum daftar hadir terbuka. Saat mengabsen, Bapak/Ibu cukup memilih materi dari daftar ini.'),
+        h('div', { class: 'daftar-rps' }, isian.map((t, i) => h('label', { class: 'baris-rps-isi' }, h('span', { class: 'no-rps' }, (i + 1) + '. Materi pekan ' + (i + 1) + ' *'), t))),
+        h('details', { class: 'tempel-rps' }, h('summary', null, 'Tempel semua materi sekaligus (dari Word/Excel)'), tempel, h('div', { style: 'margin-top:8px' }, btnTempel)),
         h('div', { class: 'lengket-bawah' }, btn))];
   }
 

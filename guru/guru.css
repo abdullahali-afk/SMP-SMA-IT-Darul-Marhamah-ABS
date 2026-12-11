@@ -357,3 +357,9 @@ table.grid-hadir th.jam{color:var(--ungu);font-weight:800}
 .opsi-materi.lain .teks-materi{color:var(--ungu)}
 .pilih-materi+textarea{margin-top:8px}
 .beda-rencana{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;background:#fff0d4;color:#8a5a00}
+/* RPS: satu baris materi per pekan semester */
+.daftar-rps{display:grid;gap:10px}
+.baris-rps-isi{display:grid;gap:4px;margin:0}
+.baris-rps-isi .no-rps{font-weight:700;font-size:.95rem}
+.baris-rps-isi textarea{min-height:58px}
+.baris-rps-isi textarea.kosong-rps{border-color:#f0c48a;background:#fffaf2}
