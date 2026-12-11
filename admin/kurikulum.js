@@ -537,32 +537,42 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
 function panelPekan(c) {
   const d = D(), pekan = pekanSemester(c), per = kunciPeriode();
   const beda = c.ajar.filter(a => Number(a.target) !== pekan);
-  const inp = h('input', { type: 'number', min: 1, max: 40, inputmode: 'numeric', value: pekan, style: 'max-width:110px', 'aria-label': 'Jumlah pekan semester' });
-  const btn = h('button', { class: 'btn btn-emas', type: 'button', onclick: async () => {
-    const n = Math.round(Number(inp.value));
-    if (!(n >= 1 && n <= 40)) return toast('Isi jumlah pekan 1 sampai 40.', true);
+  const inp = h('input', { type: 'number', min: 1, max: 40, inputmode: 'numeric', value: pekan, style: 'max-width:90px;text-align:center', 'aria-label': 'Jumlah pekan semester' });
+  const semuaTombol = [];
+  const sibuk = (ya) => semuaTombol.forEach(x => { x.disabled = ya; });
+  // Simpan jumlah pekan program ini lalu samakan target semua pembagian (= jumlah baris RPS guru).
+  async function terapkan(n, label) {
+    if (!(n >= 1 && n <= 40)) return toast('Jumlah pekan harus 1 sampai 40.', true);
     const ubah = c.ajar.filter(a => Number(a.target) !== n);
     const jadiKurang = ubah.filter(a => n > (Number(a.target) || 0) && rpsLengkap(a));
-    if (jadiKurang.length && !confirm(jadiKurang.length + ' RPS yang sudah lengkap akan butuh ' + n + ' baris materi. Daftar hadir kelas itu terkunci lagi sampai gurunya melengkapi RPS. Lanjutkan?')) return;
-    d.sibuk(btn, true, 'Menyimpan…');
+    if (n < pekan && c.ajar.length) {
+      // Pekan yang dihapus: materi RPS-nya disimpan tapi tidak ditampilkan; cek dulu apakah sudah ada daftar hadirnya.
+      const { data: pt } = await d.sb.from('ag_pertemuan').select('ajar_id').in('ajar_id', c.ajar.map(a => a.id)).gt('ke', n).limit(1000);
+      const nPt = (pt || []).length;
+      if (!confirm('Hapus pekan ' + (n + 1) + (pekan > n + 1 ? '–' + pekan : '') + '? Semester jadi ' + n + ' pekan dan RPS guru jadi ' + n + ' baris. Materi RPS pekan itu disimpan, akan muncul lagi bila pekannya ditambah kembali.' + (nPt ? '\n\nPerhatian: sudah ada ' + nPt + ' daftar hadir di pekan tersebut; datanya tidak dihapus tetapi di luar jumlah pekan semester.' : ''))) { inp.value = pekan; return; }
+    } else if (jadiKurang.length && !confirm((n > pekan ? 'Tambah pekan: ' : '') + jadiKurang.length + ' RPS yang sudah lengkap akan butuh ' + n + ' baris materi. Daftar hadir kelas itu terkunci lagi sampai gurunya mengisi baris baru. Lanjutkan?')) { inp.value = pekan; return; }
+    sibuk(true);
     const lama = ST.data.atur[c.prog] || ATUR_AWAL();
     const data = Object.assign({}, lama, { pekan: Object.assign({}, lama.pekan || {}, { [per]: n }) });
     const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
-    if (error) { d.sibuk(btn, false, 'Simpan & terapkan'); return toast('Gagal: ' + galat(error), true); }
+    if (error) { sibuk(false); return toast('Gagal: ' + galat(error), true); }
     ST.data.atur[c.prog] = data;
     const ids = ubah.map(a => a.id);
     for (let i = 0; i < ids.length; i += 200) {
       const { error: e2 } = await d.sb.from('ag_ajar').update({ target: n }).in('id', ids.slice(i, i + 200));
-      if (e2) { d.sibuk(btn, false, 'Simpan & terapkan'); toast('Jumlah pekan tersimpan, tetapi sebagian pembagian gagal diperbarui: ' + galat(e2), true); return muatUlang(); }
+      if (e2) { sibuk(false); toast('Jumlah pekan tersimpan, tetapi sebagian pembagian gagal diperbarui: ' + galat(e2), true); return muatUlang(); }
     }
     ubah.forEach(a => { a.target = n; });
-    d.sibuk(btn, false, 'Simpan & terapkan');
-    toast('Semester ' + per + ': ' + n + ' pekan. ' + (ubah.length ? ubah.length + ' pembagian diperbarui; RPS guru kini ' + n + ' baris.' : 'Semua pembagian sudah ' + n + ' pekan.'));
+    toast((label ? label + '. ' : '') + 'Semester ' + per + ': ' + n + ' pekan' + (ubah.length ? '; RPS ' + ubah.length + ' pembagian kini ' + n + ' baris.' : '.'));
     gambar();
-  } }, 'Simpan & terapkan');
+  }
+  const kurang = h('button', { class: 'btn btn-garis', type: 'button', title: 'Hapus pekan terakhir', disabled: pekan <= 1, onclick: () => terapkan(pekan - 1, 'Pekan ' + pekan + ' dihapus') }, '− Hapus pekan');
+  const tambah = h('button', { class: 'btn btn-garis', type: 'button', title: 'Tambah satu pekan di akhir semester', disabled: pekan >= 40, onclick: () => terapkan(pekan + 1, 'Pekan ' + (pekan + 1) + ' ditambahkan') }, '+ Tambah pekan');
+  const btn = h('button', { class: 'btn btn-emas', type: 'button', onclick: () => terapkan(Math.round(Number(inp.value))) }, 'Simpan & terapkan');
+  semuaTombol.push(kurang, tambah, btn);
   return h('div', { class: 'panel' }, h('h2', null, 'Jumlah pekan semester ' + per),
-    h('div', { class: 'kur-baris', style: 'gap:10px;align-items:center;flex-wrap:wrap' }, inp, h('span', null, 'pekan'), btn),
-    h('p', { class: 'ket', style: 'margin-top:8px' }, '1 pekan = 1 pertemuan. RPS tiap guru langsung berisi baris materi sebanyak ini, dan daftar hadir baru terbuka setelah semua baris terisi. Berlaku untuk semua pembagian ' + d.namaProgram(c.prog) + ' di semester ini.'),
+    h('div', { class: 'kur-baris', style: 'gap:10px;align-items:center;flex-wrap:wrap' }, kurang, inp, h('span', null, 'pekan'), tambah, btn),
+    h('p', { class: 'ket', style: 'margin-top:8px' }, '1 pekan = 1 pertemuan. Salah hitung? Pakai "+ Tambah pekan" atau "− Hapus pekan" (pekan terakhir), atau ketik angkanya lalu "Simpan & terapkan". RPS tiap guru langsung berisi baris materi sebanyak ini, dan daftar hadir baru terbuka setelah semua baris terisi. Berlaku untuk semua pembagian ' + d.namaProgram(c.prog) + ' di semester ini.'),
     beda.length ? h('div', { class: 'pesan peringatan', style: 'margin-top:8px' }, beda.length + ' pembagian belum ' + pekan + ' pekan (' + beda.slice(0, 5).map(a => a.mapel + ' ' + namaKelas(a.kelas_id) + ': ' + (a.target || 0)).join(', ') + (beda.length > 5 ? ', …' : '') + '). Klik "Simpan & terapkan" untuk menyamakan.') : null);
 }
 function tabPembagian(c) {
