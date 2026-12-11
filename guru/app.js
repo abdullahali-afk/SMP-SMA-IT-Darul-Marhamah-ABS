@@ -193,16 +193,35 @@
     if (/42501|row-level security|permission denied/i.test(m)) return 'akses';
     if (/23514|23P01|RPS belum lengkap|Jadwal bentrok/i.test(m)) return 'ditolak';
     if (/failed to fetch|network|load failed|timeout/i.test(m)) return 'jaringan';
-    if (/JWT|token|401/i.test(m)) return 'sesi';
+    if (/JWT|token|401|refresh/i.test(m)) return 'sesi';
     return 'lain';
   }
+  // Janji yang gagal bila terlalu lama (mis. kuota habis: sinyal ada tetapi internet tidak jalan).
+  function batasWaktu(janji, ms) { return Promise.race([janji, new Promise((_, tolak) => setTimeout(() => tolak(new Error('timeout: jaringan lambat')), ms))]); }
+  // fetch untuk Supabase dengan batas waktu agar sinkron tidak "menggantung" saat internet putus-putus.
+  function fetchBatas(url, opsi) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+    const o = Object.assign({}, opsi || {});
+    if (o.signal) { if (o.signal.aborted) ctl.abort(); else o.signal.addEventListener('abort', () => ctl.abort()); }
+    o.signal = ctl.signal;
+    return fetch(url, o).catch(e => { throw (e && e.name === 'AbortError' ? new TypeError('Failed to fetch (timeout)') : e); }).finally(() => clearTimeout(t));
+  }
+  const tanpaInternet = () => !navigator.onLine || S.galat === 'jaringan';
   async function sinkron() {
     if (S.mode !== 'online' || !S.sb) return;
     if (S.sinkronJalan) { sinkron.lagi = true; return; }
     if (!navigator.onLine) { S.online = false; statusSinkron(); return; }
     S.sinkronJalan = true; statusSinkron();
-    let berubah = false;
+    let berubah = false; const galatLama = S.galat;
     try {
+      // Pastikan sesi login masih berlaku sebelum mengirim. Tanpa sesi, server menolak data (dianggap tamu)
+      // dan perubahan bisa terbuang — jadi lebih baik ditahan di perangkat sampai sesi pulih.
+      const ses = await batasWaktu(S.sb.auth.getSession(), 10000);
+      if (!ses.data || !ses.data.session) {
+        const eSes = ses.error;
+        if (eSes && (eSes.name === 'AuthRetryableFetchError' || jenisGalat(eSes) === 'jaringan' || eSes.status === 0)) throw new Error('network: ' + (eSes.message || 'offline'));
+        throw new Error(eSes ? 'JWT ' + (eSes.message || '') : 'JWT sesi tidak ada');
+      }
       // 1. Kirim perubahan dari perangkat (urutan tabel menjaga relasi)
       for (const t of TABEL) {
         const kunci = Object.keys(DB.antre).filter(k => DB.antre[k].t === t);
@@ -277,8 +296,10 @@
       if (S.galat === 'lain') console.warn('Sinkron gagal', e);
     } finally {
       S.sinkronJalan = false; simpanLokal(); statusSinkron();
-      if (berubah && !aktifMengetik()) rute(true);
+      // Data baru, atau status online/offline berubah (banner di beranda ikut diperbarui).
+      if ((berubah || (galatLama === 'jaringan') !== (S.galat === 'jaringan')) && !aktifMengetik()) rute(true);
       if (sinkron.lagi) { sinkron.lagi = false; jadwalkanSinkron(300); }
+      else if (S.galat === 'jaringan' && jmlAntre()) jadwalkanSinkron(20000); // coba lagi tiap 20 detik selama ada data menunggu
     }
   }
   const aktifMengetik = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) || !!document.querySelector('.lapis'); };
@@ -296,11 +317,13 @@
     let t, k = '';
     if (S.mode === 'demo') t = 'Mode coba';
     else if (S.sinkronJalan) t = 'Menyimpan…';
-    else if (!navigator.onLine) { t = n ? 'Offline · ' + n + ' menunggu' : 'Offline'; k = 'tunggu'; }
+    else if (tanpaInternet()) { t = n ? 'Offline · ' + n + ' belum terkirim' : 'Offline · tersimpan di HP'; k = 'tunggu'; }
     else if (S.galat && S.galat !== 'jaringan') { t = 'Belum tersinkron'; k = 'galat'; }
-    else if (n) { t = n + ' menunggu'; k = 'tunggu'; }
+    else if (n) { t = n + ' belum terkirim'; k = 'tunggu'; }
     else t = 'Tersimpan';
-    elPil.className = 'pil sinkron ' + k; elPil.replaceChildren(ik(S.sinkronJalan ? 'sinkron' : 'cek'), h('span', { class: 'sembunyi-hp' }, t));
+    // Di HP teks panjang disembunyikan; tetap tampilkan tanda singkat (Offline / jumlah belum terkirim).
+    const pendek = S.mode === 'demo' || S.sinkronJalan ? '' : tanpaInternet() ? 'Offline' + (n ? ' · ' + n : '') : k === 'galat' ? '!' : n ? String(n) : '';
+    elPil.className = 'pil sinkron ' + k; elPil.replaceChildren(ik(S.sinkronJalan ? 'sinkron' : 'cek'), h('span', { class: 'sembunyi-hp' }, t), ...(pendek ? [h('span', { class: 'hanya-hp' }, pendek)] : []));
     elPil.title = t; elPil.setAttribute('aria-label', 'Status data: ' + t);
   }
   const MENU = [
@@ -594,11 +617,18 @@
     return isi;
   }
   function bannerGalat() {
-    if (S.mode !== 'online' || !S.galat || S.galat === 'jaringan') return [];
+    if (S.mode !== 'online') return [];
+    if (tanpaInternet()) {
+      const n = jmlAntre();
+      return [h('div', { class: 'pesan peringatan' }, h('b', null, 'Sedang offline. '), n
+        ? n + ' perubahan (absen/nilai) tersimpan di HP ini dan akan terkirim otomatis begitu internet tersambung. Jangan keluar akun atau menghapus data aplikasi sebelum terkirim.'
+        : 'Absen dan nilai tetap bisa diisi; semuanya tersimpan di HP ini dan terkirim otomatis begitu internet tersambung.')];
+    }
+    if (!S.galat) return [];
     const m = {
       'belum-siap': ['Database Portal Guru belum dipasang. ', 'Data Bapak/Ibu tetap aman tersimpan di perangkat ini. Admin: jalankan file supabase/aplikasi-guru.sql di Supabase → SQL Editor.'],
       akses: ['Akun belum diberi akses Portal Guru. ', 'Minta admin mencentang "Portal Guru" untuk peran Anda di Panel Admin → Peran & Hak Akses. Data tetap tersimpan di perangkat ini.'],
-      sesi: ['Sesi login berakhir. ', 'Silakan keluar lalu masuk lagi agar data bisa terkirim.'],
+      sesi: ['Sesi login berakhir. ', 'Data Bapak/Ibu tetap aman tersimpan di perangkat ini. Silakan keluar lalu masuk lagi dengan akun yang sama (saat ada internet) agar data terkirim.'],
       lain: ['Data belum terkirim ke server. ', 'Akan dicoba lagi otomatis.']
     }[S.galat];
     return m ? [h('div', { class: 'pesan galat' }, h('b', null, m[0]), m[1])] : [];
@@ -1758,15 +1788,16 @@
       h('p', { class: 'contoh', style: 'text-align:center;margin:16px 0 0' }, 'Pakai akun yang sama dengan Panel Admin. Akun guru dibuat oleh admin sekolah. ', h('a', { href: '../admin/#lupa' }, 'Lupa password?')),
       h('p', { style: 'text-align:center;margin:10px 0 0;font-size:14px' }, h('a', { href: '?coba' }, 'Lihat mode coba tanpa akun')))));
   }
-  async function masuk(user) {
+  async function masuk(user, tanpaSesi) {
     S.mode = 'online'; S.uid = user.id; S.email = user.email || '';
     KUNCI = 'dmguru:' + user.id; muatLokal();
     try { S.guru = JSON.parse(baca(KUNCI + ':guru') || '{}') || {}; } catch (e) { S.guru = {}; }
     const tersimpan = (() => { try { return JSON.parse(baca('dmguru:akun') || 'null'); } catch (e) { return null; } })();
     if (tersimpan && tersimpan.uid === user.id) { S.nama = tersimpan.nama; S.peran = tersimpan.peran; S.admin = !!tersimpan.admin; S.kurikulum = !!tersimpan.kurikulum; S.bisaPanel = !!tersimpan.bisaPanel; }
     else { S.nama = (user.user_metadata && user.user_metadata.nama) || S.email.split('@')[0]; S.peran = 'Guru'; }
-    if (navigator.onLine) {
-      try {
+    if (navigator.onLine && !tanpaSesi) {
+      // Cek profil maks. 8 detik: bila internet mati/kuota habis, langsung buka dengan data tersimpan.
+      const cekProfil = async () => {
         const { data: p } = await S.sb.from('profil').select('nama, peran, aktif').eq('id', user.id).maybeSingle();
         if (p) {
           S.nama = p.nama || S.nama;
@@ -1776,14 +1807,18 @@
           S.admin = akses.includes('*');
           S.kurikulum = S.admin || akses.includes('kurikulum');
           S.bisaPanel = S.admin || akses.some(a => a !== 'aplikasi_guru');
-          if (p.peran === 'menunggu' || !p.aktif) return halamanTolak('Akun Anda sedang menunggu persetujuan admin atau dinonaktifkan. Hubungi admin sekolah.');
+          if (p.peran === 'menunggu' || !p.aktif) return 'Akun Anda sedang menunggu persetujuan admin atau dinonaktifkan. Hubungi admin sekolah.';
           const { data: boleh } = await S.sb.rpc('boleh', { bagian: 'aplikasi_guru' });
           if (boleh === false) S.galat = 'akses';
-        } else return halamanTolak('Akun ini bukan akun guru/staf. Calon santri silakan membuka dasbor PPDB.');
-      } catch (e) { /* offline / lambat: pakai data tersimpan */ }
+        } else return 'Akun ini bukan akun guru/staf. Calon santri silakan membuka dasbor PPDB.';
+        return null;
+      };
+      try { const tolak = await batasWaktu(cekProfil(), 8000); if (tolak) return halamanTolak(tolak); }
+      catch (e) { /* offline / lambat: pakai data tersimpan */ }
     }
     tulis('dmguru:akun', JSON.stringify({ uid: S.uid, nama: S.nama, email: S.email, peran: S.peran, admin: S.admin, kurikulum: S.kurikulum, bisaPanel: S.bisaPanel }));
     tulis('dm-aplikasi-terakhir', 'guru');
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* abaikan */ }
     mulaiAplikasi();
     muatGuru(); sinkron();
   }
@@ -1799,7 +1834,7 @@
     window.addEventListener('beforeprint', tundaSimpan);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') tundaSimpan(); });
     window.addEventListener('online', () => { S.online = true; statusSinkron(); jadwalkanSinkron(200); });
-    window.addEventListener('offline', () => { S.online = false; statusSinkron(); });
+    window.addEventListener('offline', () => { S.online = false; statusSinkron(); if (!aktifMengetik()) rute(true); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') jadwalkanSinkron(300); });
     setInterval(() => jadwalkanSinkron(0), 60000);
     window.addEventListener('beforeunload', (e) => { if (window.__kotor && window.__kotor()) { e.preventDefault(); e.returnValue = ''; } });
@@ -1870,21 +1905,25 @@
     const minta = /[?&]coba\b/.test(location.search);
     let cfg = null;
     if (!minta) {
-      try { const r = await fetch('../admin/konfigurasi.json', { cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch (e) { /* offline / pratinjau */ }
+      try { const r = await batasWaktu(fetch('../admin/konfigurasi.json', { cache: 'no-store' }), 6000); if (r.ok) cfg = await r.json(); } catch (e) { /* offline / pratinjau */ }
       if (cfg && cfg.url) tulis('dmguru:cfg', JSON.stringify(cfg));
       else { try { cfg = JSON.parse(baca('dmguru:cfg') || 'null'); } catch (e) { cfg = null; } }
     }
     if (minta || !cfg || !cfg.url || !window.supabase) return mulaiDemo();
     const ref = new URL(cfg.url).hostname.split('.')[0];
-    S.sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { storageKey: 'sb-' + ref + '-auth-token', detectSessionInUrl: false } });
-    let user = null;
-    try { const { data } = await S.sb.auth.getSession(); user = data.session && data.session.user; } catch (e) { /* abaikan */ }
-    if (!user && !navigator.onLine) {
-      // Offline dan token kedaluwarsa: tetap buka data yang tersimpan, sinkron saat online.
-      try { const a = JSON.parse(baca('dmguru:akun') || 'null'); if (a && a.uid) user = { id: a.uid, email: a.email, user_metadata: { nama: a.nama } }; } catch (e) { /* abaikan */ }
+    const kunciSesi = 'sb-' + ref + '-auth-token';
+    S.sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { storageKey: kunciSesi, detectSessionInUrl: false }, global: { fetch: fetchBatas } });
+    let user = null, tanpaSesi = false;
+    try { const { data } = await batasWaktu(S.sb.auth.getSession(), 6000); user = data.session && data.session.user; } catch (e) { /* abaikan */ }
+    if (!user && (!navigator.onLine || baca(kunciSesi))) {
+      tanpaSesi = true;
+      // Offline / kuota habis dan token kedaluwarsa (sesi masih tersimpan): tetap buka data yang tersimpan,
+      // sinkron otomatis begitu internet tersambung dan sesi diperbarui.
+      try { const ss = JSON.parse(baca(kunciSesi) || 'null'); const u = ss && (ss.user || (ss.currentSession && ss.currentSession.user)); if (u && u.id) user = u; } catch (e) { /* abaikan */ }
+      if (!user) { try { const a = JSON.parse(baca('dmguru:akun') || 'null'); if (a && a.uid) user = { id: a.uid, email: a.email, user_metadata: { nama: a.nama } }; } catch (e) { /* abaikan */ } }
     }
     S.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && S.mode === 'online' && elMain) location.replace(location.pathname); });
-    if (user) masuk(user); else tampilMasuk();
+    if (user) masuk(user, tanpaSesi); else tampilMasuk();
   }
   mulai();
 })();
