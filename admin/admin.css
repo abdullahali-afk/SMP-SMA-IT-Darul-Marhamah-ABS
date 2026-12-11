@@ -323,6 +323,8 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-kkm{display:inline-flex;gap:6px;align-items:center;margin:0 0 0 auto}
 .kur-hadir-mapel{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--garis,#d9e2dd);border-radius:10px;display:flex;flex-direction:column;gap:6px}
 .kur-centang{display:inline-flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;margin:0}.kur-centang input{width:auto;margin:0}.kur-hadir-mapel .kur-cek{align-self:flex-start}
+.kur-mode-pilih{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.kur-mode{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--garis);border-radius:10px;padding:12px 14px;cursor:pointer;margin:0;font-weight:400}.kur-mode.aktif{border-color:var(--hijau);background:var(--hijau-muda)}.kur-mode input{width:auto;margin:3px 0 0}.kur-mode small{display:block;color:var(--abu);margin-top:2px}
+@media(max-width:700px){.kur-mode-pilih{grid-template-columns:1fr}}
 .kur-hadir{display:flex;gap:14px;flex-wrap:wrap}.kur-hadir[hidden]{display:none}.kur-hadir label{display:inline-flex;gap:6px;align-items:center;font-weight:400}.kur-hadir input{width:80px}
 @media(max-width:700px){.kur-komponen{grid-template-columns:1fr 90px 30px}.kur-kkm{margin-left:0}}
 @media print{.samping,.atas,.kur-atas,.kur-tab,.kur-panel-alat,.kur-kurang,.isi>.sub,#toast{display:none!important}.kerangka{display:block!important}.isi{padding:0!important}.isi>h1{display:none}
