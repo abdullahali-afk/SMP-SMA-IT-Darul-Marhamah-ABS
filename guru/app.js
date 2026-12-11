@@ -268,7 +268,7 @@
       // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
       const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
       if (!eAtur && atur) {
-        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Object.keys(o).length) baru[r.program || ''] = o; });
+        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Object.keys(o).length) baru[r.program || ''] = o; });
         if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
@@ -459,10 +459,11 @@
   const pertemuanLengkap = (a, p) => jamTerisi(a, p) >= jpAjar(a);
   const tglUnik = (a, p) => [...new Set(tglJam(p, jpAjar(a)).filter(Boolean))].sort();
   // Jumlah H/S/I/A seorang santri (atau semua santri bila sid kosong) di jam yang sudah diisi
-  // Bobot tiap status (persen dari 1 jam hadir), per program kelas. Bawaan: hanya Hadir yang dihitung.
+  // Bobot tiap status (persen dari 1 jam hadir): pengaturan khusus mapel bila ada, selain itu pengaturan
+  // semua mapel program kelas itu. Bawaan: hanya Hadir yang dihitung.
   function bobotHadir(a) {
-    const k = DB.data.kelas[a.kelas_id]; const atur = DB.atur || {};
-    const b = (atur[(k && k.program) || ''] || {}).bobot_hadir;
+    const k = DB.data.kelas[a.kelas_id]; const p = (DB.atur || {})[(k && k.program) || ''] || {};
+    const b = (p.hadir_mapel || {})[String(a.mapel || '').trim().toLowerCase()] || p.bobot_hadir;
     const o = { H: 100, S: 0, I: 0, A: 0 };
     if (b) KODE.forEach(x => { const v = Number(b[x]); if (v >= 0 && v <= 100) o[x] = v; });
     return o;

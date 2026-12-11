@@ -321,6 +321,9 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-persen{display:flex;gap:4px;align-items:center}
 .kur-total{font-weight:600;font-size:.86rem;padding:4px 10px;border-radius:99px}.kur-total.ok{background:var(--hijau-muda);color:var(--hijau-tua)}.kur-total.salah{background:#fdecea;color:var(--merah)}
 .kur-kkm{display:inline-flex;gap:6px;align-items:center;margin:0 0 0 auto}
+.kur-hadir-mapel{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--garis,#d9e2dd);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.kur-centang{display:inline-flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;margin:0}.kur-centang input{width:auto;margin:0}.kur-hadir-mapel .kur-cek{align-self:flex-start}
+.kur-hadir{display:flex;gap:14px;flex-wrap:wrap}.kur-hadir[hidden]{display:none}.kur-hadir label{display:inline-flex;gap:6px;align-items:center;font-weight:400}.kur-hadir input{width:80px}
 @media(max-width:700px){.kur-komponen{grid-template-columns:1fr 90px 30px}.kur-kkm{margin-left:0}}
 @media print{.samping,.atas,.kur-atas,.kur-tab,.kur-panel-alat,.kur-kurang,.isi>.sub,#toast{display:none!important}.kerangka{display:block!important}.isi{padding:0!important}.isi>h1{display:none}
   .kur-grid{break-inside:avoid;border:0;padding:0;margin-bottom:14px}.kur-kosong-sel{color:transparent}.kur-isi.terkunci{box-shadow:none}.kur-gembok{display:none}.tabel-wrap{overflow:visible!important}.kur-grid table{min-width:0}}
