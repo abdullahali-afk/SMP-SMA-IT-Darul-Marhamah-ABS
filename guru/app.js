@@ -91,6 +91,14 @@
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
   const urutNama = (a, b) => (a.nama || '').localeCompare(b.nama || '', 'id');
+  // Urutan kelas: urutan yang diatur Bidang Kurikulum per program (ag_pengaturan.data.urut_kelas),
+  // selain itu menurut tingkat (VII, VIII, IX, X, XI, XII), lalu nama.
+  const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
+  const tingkatKelas = (nama) => {
+    const m = String(nama || '').trim().replace(/^kelas\s*/i, '').match(/^(\d+|[IVX]+)(?![IVX])/);
+    return !m ? 99 : /^\d/.test(m[1]) ? Number(m[1]) : (ROMAWI[m[1]] || 99);
+  };
+  const urutKelasBawaan = (a, b) => tingkatKelas(a.nama) - tingkatKelas(b.nama) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { numeric: true });
   const baca = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const tulis = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   function toast(t) {
@@ -260,7 +268,7 @@
       // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
       const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
       if (!eAtur && atur) {
-        const baru = {}; atur.forEach(r => { if (r.data && r.data.bobot_hadir) baru[r.program || ''] = { bobot_hadir: r.data.bobot_hadir }; });
+        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Object.keys(o).length) baru[r.program || ''] = o; });
         if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
@@ -387,8 +395,16 @@
   /* ================= Data turunan ================= */
   const per = () => S.pref.periode;
   const ajarSaya = () => daftar('ajar', a => a.guru_id === S.uid && a.tahun_ajaran === per().ta && a.semester === per().sem)
-    .sort((a, b) => (a.mapel + namaKelas(a.kelas_id)).localeCompare(b.mapel + namaKelas(b.kelas_id), 'id'));
+    .sort((a, b) => String(a.mapel || '').localeCompare(String(b.mapel || ''), 'id') || urutKelasId(a.kelas_id, b.kelas_id));
   const namaKelas = id => { const k = DB.data.kelas[id]; return k ? k.nama : '(kelas terhapus)'; };
+  // Pembanding kelas: dalam satu program memakai urutan tersimpan; kelas di luar urutan disisipkan menurut tingkat.
+  const posKelas = k => { const u = k && ((DB.atur || {})[k.program || ''] || {}).urut_kelas; const i = Array.isArray(u) ? u.indexOf(k.id) : -1; return i; };
+  const urutKelas = (a, b) => {
+    const pa = posKelas(a), pb = posKelas(b);
+    if ((a.program || '') === (b.program || '') && pa >= 0 && pb >= 0) return pa - pb;
+    return urutKelasBawaan(a, b) || String(a.program || '').localeCompare(String(b.program || ''));
+  };
+  const urutKelasId = (x, y) => { const a = DB.data.kelas[x], b = DB.data.kelas[y]; return a && b ? urutKelas(a, b) : namaKelas(x).localeCompare(namaKelas(y), 'id', { numeric: true }); };
   const siswaKelas = id => daftar('siswa', s => s.kelas_id === id).sort(urutNama);
   const pertemuanAjar = id => daftar('pertemuan', p => p.ajar_id === id).sort((a, b) => a.ke - b.ke || String(a.tanggal).localeCompare(b.tanggal));
   const nilaiAjar = id => daftar('nilai', n => n.ajar_id === id)[0] || null;
@@ -462,7 +478,7 @@
     const pts = pertemuanAjar(a.id); const bl = pts.find(p => !pertemuanLengkap(a, p));
     return bl ? bl.ke : (pts.length ? Math.max(...pts.map(p => p.ke)) + 1 : 1);
   }
-  const kelasPilihan = () => daftar('kelas').sort(urutNama);
+  const kelasPilihan = () => daftar('kelas').sort(urutKelas);
   // Kelas hanya diubah admin; daftar santri oleh admin atau wali kelasnya (dijaga juga oleh RLS).
   const bolehKelas = () => S.admin;
   const bolehSantri = (kelasId) => { const k = DB.data.kelas[kelasId]; return bolehKelas() || S.kurikulum || !!(k && k.wali === S.uid); };
@@ -1502,7 +1518,7 @@
 
   /* ================= Rekap Wali Kelas ================= */
   function vWali() {
-    const kls = daftar('kelas', k => k.wali === S.uid).sort(urutNama);
+    const kls = daftar('kelas', k => k.wali === S.uid).sort(urutKelas);
     const isi = [kepalaHalaman('Rekap Wali Kelas', per().ta + ' ' + per().sem, '#beranda')];
     if (!kls.length) return isi.concat(kosong('Bapak/Ibu belum tercatat sebagai wali kelas', 'Atur wali kelas di menu Kelas & Santri → Ubah kelas.', h('a', { class: 'btn', href: '#kelas' }, 'Kelas & Santri')));
     const kId = kls.some(k => k.id === S.pref.waliKelas) ? S.pref.waliKelas : kls[0].id;
@@ -1529,7 +1545,7 @@
 
   /* ================= Bimbingan Guru Wali ================= */
   const bimbinganSaya = () => daftar('siswa', x => x.guru_wali === S.uid && DB.data.kelas[x.kelas_id] && !DB.data.kelas[x.kelas_id].dihapus)
-    .sort((a, b) => namaKelas(a.kelas_id).localeCompare(namaKelas(b.kelas_id), 'id', { numeric: true }) || urutNama(a, b));
+    .sort((a, b) => urutKelasId(a.kelas_id, b.kelas_id) || urutNama(a, b));
   function vBimbingan() {
     const ss = bimbinganSaya();
     const isi = [kepalaHalaman('Bimbingan Guru Wali', per().ta + ' ' + per().sem + ' · ' + ss.length + ' santri', '#beranda')];

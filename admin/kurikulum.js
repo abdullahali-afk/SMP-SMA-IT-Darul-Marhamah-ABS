@@ -27,6 +27,24 @@ const J = '🗓️ Kurikulum & Jadwal';
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
 const urutNama = (a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { numeric: true });
+// Urutan kelas: bawaan menurut tingkat (VII, VIII, IX, X, XI, XII), lalu nama. Bidang Kurikulum bisa
+// mengubahnya per program; tersimpan di ag_pengaturan.data.urut_kelas (daftar id kelas).
+const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
+function tingkatKelas(nama) {
+  const m = String(nama || '').trim().replace(/^kelas\s*/i, '').match(/^(\d+|[IVX]+)(?![IVX])/);
+  if (!m) return 99;
+  return /^\d/.test(m[1]) ? Number(m[1]) : (ROMAWI[m[1]] || 99);
+}
+const urutKelasBawaan = (a, b) => tingkatKelas(a.nama) - tingkatKelas(b.nama) || urutNama(a, b);
+// Kelas yang belum ada di urutan tersimpan (misalnya kelas baru) disisipkan menurut tingkatnya.
+function urutkanKelas(daftar, urut) {
+  const bawaan = daftar.slice().sort(urutKelasBawaan);
+  if (!Array.isArray(urut) || !urut.length) return bawaan;
+  const pos = new Map(urut.map((id, i) => [id, i]));
+  const hasil = bawaan.filter(k => pos.has(k.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+  bawaan.filter(k => !pos.has(k.id)).forEach(k => { const i = hasil.findIndex(x => urutKelasBawaan(k, x) < 0); hasil.splice(i < 0 ? hasil.length : i, 0, k); });
+  return hasil;
+}
 const kunciMapel = (m) => String(m || '').trim().toLowerCase();
 const baca = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const tulis = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
@@ -49,13 +67,13 @@ async function muat() {
   const santri = {}; (rS.data || []).forEach(s => { santri[s.kelas_id] = (santri[s.kelas_id] || 0) + 1; });
   const atur = {}; (rP.data || []).forEach(r => { atur[r.program] = r.data || {}; });
   const sedia = {}; (rT.data || []).forEach(r => { sedia[r.guru_id] = r; });
-  const kelas = (rK.data || []).sort(urutNama);
+  const kelas = (rK.data || []).sort(urutKelasBawaan);
   const adaK = new Set(kelas.map(k => k.id));
   return { guru: rG.data || [], kelas, santri, ajar: (rA.data || []).filter(a => adaK.has(a.kelas_id)), atur, sedia };
 }
 function ctx() {
   const d = ST.data, prog = ST.program;
-  const kelas = d.kelas.filter(k => (k.program || '') === prog);
+  const kelas = urutkanKelas(d.kelas.filter(k => (k.program || '') === prog), (d.atur[prog] || {}).urut_kelas);
   const idK = new Set(kelas.map(k => k.id));
   const ajar = d.ajar.filter(a => idK.has(a.kelas_id));
   const lain = d.ajar.filter(a => !idK.has(a.kelas_id));
@@ -1084,14 +1102,27 @@ function tabKelas(c) {
     if (error) return toast('Gagal: ' + galat(error), true);
     toast(baru.length + ' kelas ditambahkan ke ' + d.namaProgram(c.prog) + '.'); muatUlang();
   } }, '+ Tambah kelas');
-  const baris = c.kelas.map(k => {
+  const simpanUrut = async (daftar, pesan, el) => {
+    const lama = ST.data.atur[c.prog] || ATUR_AWAL();
+    const data = Object.assign({}, lama, { urut_kelas: daftar.map(k => k.id) });
+    if (el) el.disabled = true;
+    const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    if (el) el.disabled = false;
+    if (error) return toast('Gagal menyimpan urutan: ' + galat(error), true);
+    ST.data.atur[c.prog] = data; toast(pesan); gambar();
+  };
+  const geser = (i, arah) => { const b = c.kelas.slice(), j = i + arah; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; simpanUrut(b, 'Urutan kelas disimpan.'); };
+  const baris = c.kelas.map((k, i) => {
     const w = h('select', { onchange: async () => {
       const { error } = await d.sb.from('ag_kelas').update({ wali: w.value || null }).eq('id', k.id);
       if (error) return toast('Gagal: ' + galat(error), true);
       k.wali = w.value || null; toast('Wali kelas ' + k.nama + ' disimpan.');
     } }, h('option', { value: '' }, '— belum ada —'), ...ST.data.guru.map(g => h('option', { value: g.id, selected: g.id === k.wali }, g.nama)));
     const jp = c.ajar.filter(a => a.kelas_id === k.id).reduce((n, a) => n + (Number(a.jp) || 0), 0);
-    return h('tr', null, h('td', null, h('b', null, k.nama)), h('td', null, k.jenjang),
+    return h('tr', null, h('td', { style: 'white-space:nowrap' },
+        h('button', { class: 'ikon-btn', type: 'button', title: 'Naikkan', 'aria-label': 'Naikkan ' + k.nama, disabled: i === 0, onclick: () => geser(i, -1) }, '↑'),
+        h('button', { class: 'ikon-btn', type: 'button', title: 'Turunkan', 'aria-label': 'Turunkan ' + k.nama, disabled: i === c.kelas.length - 1, onclick: () => geser(i, 1) }, '↓')),
+      h('td', null, h('b', null, k.nama)), h('td', null, k.jenjang),
       h('td', null, h('button', { class: 'btn btn-garis btn-kecil', onclick: () => dialogSantri(k) }, '👥 ' + (ST.data.santri[k.id] || 0) + ' santri · Isi/ubah')), h('td', null, jp + ' JP'), h('td', null, w),
       h('td', null, h('button', { class: 'btn btn-merah btn-kecil', onclick: async () => {
         if (!confirm('Hapus kelas ' + k.nama + '? Kelas hilang dari Portal Guru semua guru.')) return;
@@ -1120,9 +1151,11 @@ function tabKelas(c) {
     h('div', { class: 'panel' }, h('h2', null, 'Kelas & wali kelas ' + d.namaProgram(c.prog)),
       c.kelas.length ? h('div', { class: 'kur-baris', style: 'gap:8px;margin-bottom:12px' },
         h('button', { class: 'btn btn-garis', type: 'button', onclick: () => window.Lembar.unduh('templat-santri-' + amanFile(d.namaProgram(c.prog)) + '.xlsx', window.Lembar.santri.templat({ daftarKelas: c.kelas.map(k => k.nama) })) }, '⬇ Unduh templat santri semua kelas'),
-        h('button', { class: 'btn', type: 'button', onclick: () => unggahSantri((r, n) => dialogUnggahSemua(c, r, n)) }, '⬆ Unggah daftar santri (Excel/CSV)')) : null,
-      c.kelas.length ? h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Kelas', 'Jenjang', 'Santri', 'Beban', 'Wali kelas', ''].map(t => h('th', null, t)))), h('tbody', null, baris)))
+        h('button', { class: 'btn', type: 'button', onclick: () => unggahSantri((r, n) => dialogUnggahSemua(c, r, n)) }, '⬆ Unggah daftar santri (Excel/CSV)'),
+        c.kelas.length > 1 ? h('button', { class: 'btn btn-garis', type: 'button', title: 'Urutkan menurut tingkat: VII, VIII, IX, X, XI, XII', onclick: (e) => simpanUrut(c.kelas.slice().sort(urutKelasBawaan), 'Kelas diurutkan menurut tingkat.', e.target) }, '↕ Urutkan otomatis (VII → XII)') : null) : null,
+      c.kelas.length ? h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['Urutan', 'Kelas', 'Jenjang', 'Santri', 'Beban', 'Wali kelas', ''].map(t => h('th', null, t)))), h('tbody', null, baris)))
         : h('p', { class: 'ket' }, 'Belum ada kelas.'),
+      c.kelas.length > 1 ? h('p', { class: 'ket', style: 'margin-top:10px' }, 'Urutan kelas (tombol ↑ ↓) dipakai di semua daftar kelas: Jadwal, Jadwal Induk, unduhan Excel, Pembagian, Guru Wali, dan Portal Guru.') : null,
       h('p', { class: 'ket', style: 'margin-top:10px' }, 'Paling cepat: unduh templat semua kelas, isi santri (pilih kelasnya di kolom Kelas), simpan, lalu unggah sekaligus. Bisa juga per kelas lewat tombol "👥 santri" (unggah file atau tempel dari Excel). Wali kelas juga bisa mengisinya di Portal Guru → Kelas & Santri.'))];
 }
 
