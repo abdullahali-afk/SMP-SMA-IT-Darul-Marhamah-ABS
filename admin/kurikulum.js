@@ -1422,12 +1422,19 @@ function tabGuru(c) {
 }
 
 /* ---------- Tab: Bobot nilai per mapel ---------- */
-function tabBobot(c) {
-  const d = D();
+// Mapel yang tampil di tab Bobot: yang dipakai pembagian + yang bobotnya sudah tersimpan. [[kunci, nama], …]
+function mapelBobot(c) {
   const mapel = new Map();
   c.ajar.forEach(a => { const k = kunciMapel(a.mapel); if (!mapel.has(k)) mapel.set(k, a.mapel); });
   Object.entries(c.atur.bobot).forEach(([k, b]) => { if (!mapel.has(k)) mapel.set(k, b.mapel || k); });
-  const kartu = [...mapel.entries()].sort((a, b) => a[1].localeCompare(b[1], 'id')).map(([k, nama]) => {
+  return [...mapel.entries()].sort((a, b) => a[1].localeCompare(b[1], 'id'));
+}
+const komponenContoh = (c, k) => { const t = c.atur.bobot[k], a = c.ajar.find(x => kunciMapel(x.mapel) === k && x.komponen && x.komponen.length); return t && t.komponen && t.komponen.length ? t.komponen : a ? a.komponen : KOMPONEN_AWAL(); };
+function tabBobot(c) {
+  const d = D();
+  const daftarM = mapelBobot(c);
+  const umum = bobotHadirProgram(c);
+  const kartu = daftarM.map(([k, nama]) => {
     const ajarM = c.ajar.filter(a => kunciMapel(a.mapel) === k);
     const tersimpan = c.atur.bobot[k];
     const contoh = ajarM.find(a => a.komponen && a.komponen.length);
@@ -1443,14 +1450,29 @@ function tabBobot(c) {
         h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus komponen', onclick: () => { ks.splice(i, 1); gambarK(); hitung(); } }, '×'))));
     }
     gambarK(); hitung();
+    // Bobot kehadiran khusus mapel ini (kosong = ikut pengaturan semua mapel)
+    const hadirSendiri = tersimpan && tersimpan.hadir ? bersihHadir(tersimpan.hadir) : null;
+    const hb = hadirSendiri || umum;
+    const isiH = {};
+    const ikut = h('input', { type: 'checkbox', checked: !hadirSendiri });
+    const barisH = h('div', { class: 'kur-hadir' }, LBL_HADIR.map(([x, n]) => h('label', null, n + ' ', isiH[x] = h('input', { type: 'number', min: 0, max: 100, step: 5, value: hb[x], 'aria-label': 'Bobot ' + n + ' ' + nama }), '%')));
+    const segarH = () => { barisH.hidden = ikut.checked; };
+    ikut.addEventListener('change', () => { if (ikut.checked) LBL_HADIR.forEach(([x]) => { isiH[x].value = umum[x]; }); segarH(); });
+    segarH();
+    const panelH = h('div', { class: 'kur-hadir-mapel' }, h('b', null, 'Bobot kehadiran'),
+      h('label', { class: 'kur-centang' }, ikut, ' Ikuti pengaturan semua mapel (' + teksHadir(umum) + ')'), barisH);
     const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
       if (ks.some(x => !String(x.nama || '').trim())) return toast('Setiap komponen harus diberi nama.', true);
       if (!hitung()) return toast('Total bobot ' + nama + ' harus 100%.', true);
+      const nilaiKkm = Number(kkm.value);
+      if (!(kkm.value !== '' && nilaiKkm >= 0 && nilaiKkm <= 100)) return toast('KKM ' + nama + ' harus 0 sampai 100.', true);
+      let hadir = null;
+      if (!ikut.checked) { hadir = bacaIsianHadir(isiH); if (!hadir) return; }
       const komponen = ks.map(x => ({ id: x.id, nama: x.nama.trim(), bobot: Number(x.bobot), ket: x.ket || '' }));
-      const nilaiKkm = Number(kkm.value) || 0;
       d.sibuk(btn, true, 'Menyimpan…');
       const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL());
-      data.bobot = Object.assign({}, data.bobot || {}, { [k]: { mapel: nama, kkm: nilaiKkm, komponen } });
+      const isiM = { mapel: nama, kkm: nilaiKkm, komponen }; if (hadir) isiM.hadir = hadir;
+      data.bobot = Object.assign({}, data.bobot || {}, { [k]: isiM });
       const r1 = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
       const r2 = !r1.error && ajarM.length ? await d.sb.from('ag_ajar').update({ komponen, kkm: nilaiKkm }).in('id', ajarM.map(a => a.id)) : {};
       d.sibuk(btn, false, 'Simpan & terapkan');
@@ -1459,12 +1481,13 @@ function tabBobot(c) {
       toast('Bobot ' + nama + ' diterapkan ke ' + ajarM.length + ' kelas ajar.'); muatUlang();
     } }, 'Simpan & terapkan');
     return h('div', { class: 'panel kur-bobot' },
-      h('div', { class: 'kur-baris' }, h('h2', null, nama), h('span', { class: 'ket' }, ajarM.length + ' kelas ajar' + (beda ? ' · ' + beda + ' belum sesuai' : ''))),
-      wadah, h('div', { class: 'kur-baris', style: 'margin-top:8px' },
+      h('div', { class: 'kur-baris' }, h('h2', null, nama), h('span', { class: 'ket' }, ajarM.length + ' kelas ajar' + (beda ? ' · ' + beda + ' belum sesuai' : '') + (hadirSendiri ? ' · bobot hadir khusus' : ''))),
+      wadah, panelH, h('div', { class: 'kur-baris', style: 'margin-top:8px' },
         h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
         jumlah, h('label', { class: 'kur-kkm' }, 'KKM ', kkm), btn));
   });
-  return [panelBobotHadir(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Bobot persen komponen nilai diatur Bidang Kurikulum untuk tiap mata pelajaran di ' + d.namaProgram(c.prog) + ' dan berlaku untuk semua guru mapel itu. Guru hanya mengisi nilai; bobot tampil terkunci di Portal Guru. Pembagian baru otomatis memakai bobot yang tersimpan.'),
+  return [h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Hanya Admin dan Bidang Kurikulum ' + d.namaProgram(c.prog) + ' yang bisa mengubah pengaturan ini. Atur sekaligus untuk semua mapel di panel pertama, lalu sesuaikan per mata pelajaran di kartu di bawahnya (komponen nilai, KKM, bobot kehadiran). Guru hanya mengisi nilai dan kehadiran; bobot dan KKM tampil terkunci di Portal Guru. Pembagian baru otomatis memakai pengaturan yang tersimpan.'),
+    panelSemuaMapel(c, daftarM),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
 }
 
@@ -1607,13 +1630,23 @@ function tabGuruWali(c) {
   return [wadah];
 }
 
-// Bobot kehadiran per program: nilai tiap status absen (persen dari 1 jam hadir).
+// Bobot kehadiran: nilai tiap status absen (persen dari 1 jam hadir). Pengaturan semua mapel ada di
+// ag_pengaturan.data.bobot_hadir; mapel yang diatur khusus menyimpannya di data.bobot[mapel].hadir.
 // Dipakai Portal Guru untuk kolom JML dan % di rekap kehadiran.
 const BOBOT_HADIR_AWAL = () => ({ H: 100, S: 0, I: 0, A: 0 });
-function panelBobotHadir(c) {
+const LBL_HADIR = [['H', 'Hadir'], ['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpa']];
+const bersihHadir = (b) => { const o = BOBOT_HADIR_AWAL(); if (b) LBL_HADIR.forEach(([k]) => { const v = Number(b[k]); if (b[k] !== '' && b[k] != null && v >= 0 && v <= 100) o[k] = v; }); return o; };
+const bobotHadirProgram = (c) => bersihHadir((ST.data.atur[c.prog] || {}).bobot_hadir);
+const teksHadir = (b) => LBL_HADIR.map(([k]) => k + ' ' + b[k] + '%').join(' · ');
+function bacaIsianHadir(isian) {
+  const o = {};
+  for (const [k, nama] of LBL_HADIR) { const x = Number(isian[k].value); if (isian[k].value === '' || !(x >= 0 && x <= 100)) { toast('Bobot ' + nama + ' harus 0 sampai 100%.', true); return null; } o[k] = x; }
+  return o;
+}
+// Panel "Semua mata pelajaran": atur bobot kehadiran dan/atau KKM seluruh mapel program ini sekaligus.
+function panelSemuaMapel(c, daftarM) {
   const d = D();
-  const b = Object.assign(BOBOT_HADIR_AWAL(), (ST.data.atur[c.prog] || {}).bobot_hadir || {});
-  const LBL = [['H', 'Hadir'], ['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpa']];
+  const b = bobotHadirProgram(c);
   const contoh = h('p', { class: 'ket', style: 'margin:8px 0 0' });
   const isian = {};
   const segar = () => {
@@ -1621,24 +1654,54 @@ function panelBobotHadir(c) {
     const nilai = 2 * v('H') + v('S') + v('I') + v('A');
     contoh.textContent = 'Contoh 5 jam: Hadir 2, Sakit 1, Izin 1, Alpa 1 → JML ' + (nilai / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' jam · ' + (nilai / 5).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
   };
-  const baris = LBL.map(([k, nama]) => {
+  const baris = LBL_HADIR.map(([k, nama]) => {
     isian[k] = h('input', { type: 'number', min: 0, max: 100, step: 5, value: b[k], 'aria-label': 'Bobot ' + nama, oninput: segar });
     return h('div', { class: 'kur-komponen' }, h('input', { type: 'text', value: nama, disabled: true }), h('div', { class: 'kur-persen' }, isian[k], '%'), h('span'));
   });
   segar();
+  // KKM bawaan isian = KKM yang paling banyak dipakai mapel program ini
+  const hitungKkm = {}; daftarM.forEach(([k]) => { const t = c.atur.bobot[k], a = c.ajar.find(x => kunciMapel(x.mapel) === k); const v = t ? Number(t.kkm) : a && a.kkm != null ? Number(a.kkm) : 75; hitungKkm[v] = (hitungKkm[v] || 0) + 1; });
+  const kkmUmum = Object.entries(hitungKkm).sort((x, y) => y[1] - x[1] || (y[0] === '75') - (x[0] === '75')).map(x => x[0])[0] || 75;
+  const kkm = h('input', { type: 'number', min: 0, max: 100, value: kkmUmum, style: 'max-width:110px', 'aria-label': 'KKM semua mapel' });
+  const kkmBeda = daftarM.filter(([k]) => { const t = c.atur.bobot[k]; return c.ajar.some(a => kunciMapel(a.mapel) === k && Number(a.kkm) !== Number(kkmUmum)) || (t && Number(t.kkm) !== Number(kkmUmum)); }).length;
+  const khusus = daftarM.filter(([k]) => c.atur.bobot[k] && c.atur.bobot[k].hadir).map(x => x[1]);
+  const cH = h('input', { type: 'checkbox', checked: true }), cK = h('input', { type: 'checkbox', checked: true });
   const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
-    const bobot = {}; for (const [k, nama] of LBL) { const x = Number(isian[k].value); if (!(x >= 0 && x <= 100)) return toast('Bobot ' + nama + ' harus 0 sampai 100%.', true); bobot[k] = x; }
+    const terapH = cH.checked, terapK = cK.checked;
+    if (!terapH && !terapK) return toast('Centang bobot kehadiran dan/atau KKM yang mau diterapkan.', true);
+    let hadir = null;
+    if (terapH) { hadir = bacaIsianHadir(isian); if (!hadir) return; }
+    const nilaiKkm = Number(kkm.value);
+    if (terapK && !(kkm.value !== '' && nilaiKkm >= 0 && nilaiKkm <= 100)) return toast('KKM harus 0 sampai 100.', true);
+    if (terapK && !daftarM.length) return toast('Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.', true);
+    const apa = [terapH ? 'bobot kehadiran ' + teksHadir(hadir) : '', terapK ? 'KKM ' + nilaiKkm : ''].filter(Boolean).join(' dan ');
+    if (!confirm('Terapkan ' + apa + ' ke SEMUA mata pelajaran ' + d.namaProgram(c.prog) + ' (' + daftarM.length + ' mapel, ' + c.ajar.length + ' kelas ajar)?' + (terapH && khusus.length ? '\n\nBobot kehadiran khusus di ' + khusus.join(', ') + ' akan diganti.' : ''))) return;
     d.sibuk(btn, true, 'Menyimpan…');
-    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { bobot_hadir: bobot });
-    const r = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
-    d.sibuk(btn, false, 'Simpan bobot kehadiran');
-    if (r.error) return toast('Gagal: ' + galat(r.error), true);
-    toast('Bobot kehadiran ' + d.namaProgram(c.prog) + ' tersimpan. Rekap di Portal Guru ikut menyesuaikan.'); muatUlang();
-  } }, 'Simpan bobot kehadiran');
-  return h('div', { class: 'panel kur-bobot', style: 'margin-bottom:18px' },
-    h('div', { class: 'kur-baris' }, h('h2', null, 'Bobot Kehadiran'), h('span', { class: 'ket' }, 'Berlaku untuk semua kelas ' + d.namaProgram(c.prog))),
-    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Nilai tiap status absen dibanding 1 jam hadir penuh. Contoh: Sakit 50% berarti 1 jam sakit dihitung setengah jam hadir. Dipakai untuk kolom JML dan % di rekap kehadiran Portal Guru.'),
-    baris, contoh, h('div', { class: 'kur-baris', style: 'margin-top:8px' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { const a = BOBOT_HADIR_AWAL(); LBL.forEach(([k]) => { isian[k].value = a[k]; }); segar(); } }, 'Kembalikan bawaan'), btn));
+    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL());
+    const bobot = {}; Object.entries(data.bobot || {}).forEach(([k, v]) => { bobot[k] = Object.assign({}, v); });
+    if (terapH) { data.bobot_hadir = hadir; Object.values(bobot).forEach(v => { delete v.hadir; }); }
+    if (terapK) daftarM.forEach(([k, nama]) => {
+      if (bobot[k]) bobot[k].kkm = nilaiKkm;
+      else bobot[k] = { mapel: nama, kkm: nilaiKkm, komponen: JSON.parse(JSON.stringify(komponenContoh(c, k))) };
+    });
+    data.bobot = bobot;
+    let e = (await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data })).error;
+    const ids = c.ajar.map(a => a.id);
+    for (let i = 0; terapK && !e && i < ids.length; i += 200) e = (await d.sb.from('ag_ajar').update({ kkm: nilaiKkm }).in('id', ids.slice(i, i + 200))).error;
+    d.sibuk(btn, false, 'Terapkan ke semua mapel');
+    if (e) return toast('Gagal: ' + galat(e), true);
+    toast('Diterapkan ke semua mapel ' + d.namaProgram(c.prog) + ': ' + apa + '.'); muatUlang();
+  } }, 'Terapkan ke semua mapel');
+  return h('div', { class: 'panel kur-bobot kur-semua', style: 'margin-bottom:18px' },
+    h('div', { class: 'kur-baris' }, h('h2', null, 'Semua Mata Pelajaran'), h('span', { class: 'ket' }, daftarM.length + ' mapel · ' + c.ajar.length + ' kelas ajar ' + d.namaProgram(c.prog))),
+    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Atur bobot kehadiran dan KKM untuk seluruh mapel sekaligus. Bobot kehadiran = nilai tiap status absen dibanding 1 jam hadir penuh (contoh: Sakit 50% berarti 1 jam sakit dihitung setengah jam hadir), dipakai untuk kolom JML dan % di rekap kehadiran Portal Guru. Mapel yang perlu berbeda bisa diatur di kartunya masing-masing.'),
+    h('label', { class: 'kur-cek', style: 'margin-bottom:8px;align-self:flex-start;display:inline-flex' }, cH, h('b', null, ' Bobot kehadiran')), baris, contoh,
+    khusus.length ? h('p', { class: 'ket', style: 'margin:6px 0 0' }, 'Mapel dengan bobot kehadiran khusus: ' + khusus.join(', ') + '.') : null,
+    h('div', { class: 'kur-baris', style: 'margin-top:12px' },
+      h('label', { class: 'kur-cek' }, cK, h('b', null, ' KKM semua mapel')), kkm,
+      kkmBeda ? h('span', { class: 'ket' }, kkmBeda + ' mapel saat ini memakai KKM lain') : null),
+    h('div', { class: 'kur-baris', style: 'margin-top:12px' },
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { const a = BOBOT_HADIR_AWAL(); LBL_HADIR.forEach(([k]) => { isian[k].value = a[k]; }); segar(); } }, 'Kembalikan bawaan'), btn));
 }
 
 window.halamanKurikulum = halaman;
