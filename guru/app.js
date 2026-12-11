@@ -516,6 +516,14 @@
   const kelasPilihan = () => daftar('kelas').sort(urutKelas);
   // Kelas hanya diubah admin; daftar santri oleh admin atau wali kelasnya (dijaga juga oleh RLS).
   const bolehKelas = () => S.admin;
+  // Program tempat guru mengajar (dari pembagian mengajar): "Program Takhassus", "Program Tahfizh", atau keduanya.
+  const NAMA_PROGRAM = { takhassus: 'Takhassus', tahfizh: 'Tahfizh' };
+  const namaProgram = p => NAMA_PROGRAM[p] || (p ? p.charAt(0).toUpperCase() + p.slice(1) : '');
+  const programGuru = () => {
+    const ps = [...new Set(daftar('ajar', a => a.guru_id === S.uid).map(a => { const k = DB.data.kelas[a.kelas_id]; return k && !k.dihapus ? k.program || '' : ''; }).filter(Boolean))]
+      .sort((a, b) => (a === 'takhassus' ? 0 : 1) - (b === 'takhassus' ? 0 : 1) || a.localeCompare(b));
+    return ps.length ? 'Guru Program ' + ps.map(namaProgram).join(' & ') : '';
+  };
   // Kelas yang tampil di "Kelas & Santri": admin & Bidang Kurikulum melihat semua kelas; guru hanya kelas
   // yang ia ajar (pembagian mengajar, program apa pun), kelas yang ia walikan, dan kelas santri bimbingannya.
   const kelasTampil = () => {
@@ -557,6 +565,7 @@
     isi.push(...bannerGalat());
     isi.push(h('section', { class: 'sapa' }, h('div', { class: 'bulat', 'aria-hidden': 'true' }, inisial(S.nama)),
       h('div', null, h('div', { class: 'arab', lang: 'ar', dir: 'rtl' }, sapaArab), h('h2', null, S.nama || 'Bapak/Ibu Guru'),
+        programGuru() ? h('span', { class: 'prog' }, ik('topi'), programGuru()) : null,
         h('p', null, fmtTgl(hariIni) + (hij ? ' · ' + hij : '')))));
     const kotak = (warna, ikon, n, label, href) => h('a', { class: 'kartu', href, style: 'text-decoration:none;color:inherit' }, h('div', { class: 'kotak-ik ' + warna }, ik(ikon)), h('div', null, h('b', null, n), h('small', null, label)));
     isi.push(h('div', { class: 'angka' },
@@ -633,7 +642,7 @@
   function kartuAjar(a, bawah, tombol) {
     const k = DB.data.kelas[a.kelas_id];
     return h('div', { class: 'kartu ajar' },
-      h('span', { class: 'lencana' }, ik('topi'), (k ? k.jenjang : '') + ' IT Darul Marhamah'),
+      h('span', { class: 'lencana' }, ik('topi'), (k ? k.jenjang : '') + ' IT Darul Marhamah' + (k && k.program ? ' · Program ' + namaProgram(k.program) : '')),
       h('h3', null, (a.kode ? a.kode + ' — ' : '') + a.mapel),
       h('div', { class: 'ket' }, 'Kelas ' + namaKelas(a.kelas_id) + ' · ' + siswaKelas(a.kelas_id).length + ' santri'),
       h('div', { class: 'pengajar' }, ik('orang'), h('span', null, h('b', null, 'Pengajar: '), namaGuru(a.guru_id))),
@@ -1627,7 +1636,7 @@
   function vAkun() {
     const n = jmlAntre();
     const isi = [kepalaHalaman('Akun', null, '#beranda')];
-    isi.push(h('div', { class: 'kartu' }, h('dl', { class: 'info-tabel' }, [['Nama', S.nama], ['Email', S.email || '-'], ['Peran', S.peran], ['Mode', S.mode === 'demo' ? 'Mode coba (data contoh di perangkat ini)' : 'Akun sekolah']].map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))));
+    isi.push(h('div', { class: 'kartu' }, h('dl', { class: 'info-tabel' }, [['Nama', S.nama], ['Email', S.email || '-'], ['Peran', S.peran], ['Program mengajar', (programGuru() || 'Belum ada pembagian mengajar').replace(/^Guru /, '')], ['Mode', S.mode === 'demo' ? 'Mode coba (data contoh di perangkat ini)' : 'Akun sekolah']].map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))));
     // Sinkron
     const ket = S.mode === 'demo' ? 'Mode coba tidak mengirim data ke server.'
       : (navigator.onLine ? '' : 'Perangkat sedang offline. ') + (n ? n + ' perubahan menunggu dikirim. ' : 'Semua perubahan sudah terkirim. ') + (S.terakhir ? 'Sinkron terakhir: ' + new Date(S.terakhir).toLocaleString('id-ID') + '.' : '');
