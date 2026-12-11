@@ -9,7 +9,11 @@ const h = (...a) => D().h(...a);
 const toast = (...a) => D().toast(...a);
 const galat = (e) => D().pesanGalat(e);
 const HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu', 'Ahad'];
-const MAPEL_UMUM = ['Pendidikan Agama Islam', 'Bahasa Indonesia', 'Bahasa Inggris', 'Bahasa Arab', 'Matematika', 'IPA', 'IPS', 'Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi', 'Sejarah', 'PPKn / Pendidikan Pancasila', 'Informatika', 'Seni Budaya', 'PJOK', 'Prakarya', 'Bahasa Daerah'];
+// Daftar mapel bawaan; tiap program menyimpan daftarnya sendiri (SMP & SMA) di ag_pengaturan.data.mapel.
+const JENJANG = ['SMP', 'SMA'];
+const MAPEL_AWAL = {
+  SMP: ['Pendidikan Agama Islam', 'Bahasa Indonesia', 'Bahasa Inggris', 'Bahasa Arab', 'Matematika', 'IPA', 'IPS', 'PPKn / Pendidikan Pancasila', 'Informatika', 'Seni Budaya', 'PJOK', 'Prakarya', 'Bahasa Daerah'],
+  SMA: ['Pendidikan Agama Islam', 'Bahasa Indonesia', 'Bahasa Inggris', 'Bahasa Arab', 'Matematika', 'Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi', 'Sejarah', 'PPKn / Pendidikan Pancasila', 'Informatika', 'Seni Budaya', 'PJOK', 'Prakarya'] };
 const KOMPONEN_AWAL = () => [
   { id: 'k1', nama: 'Keaktifan & Sikap', bobot: 15, ket: 'Partisipasi, adab, dan kedisiplinan di kelas' },
   { id: 'k2', nama: 'Praktik / Proyek', bobot: 15, ket: 'Hasil praktik, proyek, atau portofolio' },
@@ -18,7 +22,7 @@ const KOMPONEN_AWAL = () => [
   { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
-const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['guruwali', '🧭', 'Guru Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
+const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['mapel', '📚', 'Mata Pelajaran'], ['guruwali', '🧭', 'Guru Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
 const J = '🗓️ Kurikulum & Jadwal';
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
@@ -62,6 +66,18 @@ function ctx() {
   atur.jml = atur.jml || {};
   return { prog, kelas, ajar, lain, atur, aturTersimpan: !!d.atur[prog] };
 }
+const jenjangKelas = (k) => /SMA/i.test((k && k.jenjang) || '') ? 'SMA' : 'SMP';
+const jenjangId = (id) => jenjangKelas(ST.data.kelas.find(x => x.id === id));
+const unikMapel = (arr) => { const lihat = new Set(); return arr.map(m => String(m || '').trim()).filter(m => { const k = kunciMapel(m); if (!m || lihat.has(k)) return false; lihat.add(k); return true; }); };
+// Daftar mapel satu jenjang di program ini. Belum disimpan: bawaan + mapel yang sudah dipakai pembagian.
+function daftarMapel(c, jenjang) {
+  const simpan = c.atur.mapel && c.atur.mapel[jenjang];
+  if (Array.isArray(simpan)) return unikMapel(simpan);
+  return unikMapel([...MAPEL_AWAL[jenjang], ...c.ajar.filter(a => jenjangId(a.kelas_id) === jenjang).map(a => a.mapel)]);
+}
+const mapelTersimpan = (c, jenjang) => !!(c.atur.mapel && Array.isArray(c.atur.mapel[jenjang]));
+const adaDiDaftar = (c, jenjang, m) => daftarMapel(c, jenjang).some(x => kunciMapel(x) === kunciMapel(m));
+const jenjangProgram = (c) => { const j = JENJANG.filter(x => c.kelas.some(k => jenjangKelas(k) === x)); return j.length ? j : JENJANG.slice(); };
 const namaGuru = (id) => { const g = ST.data.guru.find(x => x.id === id); return g ? g.nama : '(bukan akun guru)'; };
 const adaGuru = (id) => ST.data.guru.some(x => x.id === id);
 const singkat = (nama) => { const b = String(nama || '').replace(/,.*$/, '').replace(/^(ustadz(ah)?|ust\.?|ustz\.?|bapak|ibu|pak|bu|drs?\.?|hj?\.?)\s+/i, '').trim().split(/\s+/); return b.slice(0, 2).join(' '); };
@@ -250,7 +266,7 @@ function gambar() {
   const pSem = h('select', { onchange: () => { ST.periode = { ta: pTa.value, sem: pSem.value }; halaman(ST.tab); } }, ['Ganjil', 'Genap'].map(s => h('option', { value: s, selected: s === ST.periode.sem }, s)));
   const tanpaProgram = ST.data.kelas.filter(k => !k.program);
   const tab = h('nav', { class: 'tab-ppdb kur-tab' }, TAB.map(([k, ik, t]) => h('a', { href: '#/mengajar/' + k, class: k === ST.tab ? 'aktif' : null }, ik + ' ' + t)));
-  const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, guruwali: tabGuruWali, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
+  const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, mapel: tabMapel, guruwali: tabGuruWali, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
   const isi = ST.tab === 'pembagian' ? [].concat(isi0, panelKosongkan(c)) : isi0;
   d.kerangka(J, 'Diatur oleh Bidang Kurikulum. Hasilnya langsung tampil di Portal Guru: jadwal mengajar, daftar hadir, dan komponen nilai.',
     h('div', { class: 'panel kur-atas' }, saklar,
@@ -388,7 +404,7 @@ function unduhTemplatPembagian(c, mapelAda) {
   const blob = L.buatXlsx([
     { nama: 'Pembagian', batasBaris: 1000, kolom: [
       { judul: 'Nama Guru', lebar: 32, rujukan: ref('A', guru.length), bebas: 'Nama guru ini tidak ada di daftar akun. Klik Yes untuk tetap memakainya (baris akan dilewati bila akunnya belum ada).' },
-      { judul: 'Mata Pelajaran', lebar: 28, rujukan: ref('C', mapelAda.length), bebas: true },
+      { judul: 'Mata Pelajaran', lebar: 28, rujukan: ref('C', mapelAda.length), bebas: 'Mapel ini tidak ada di daftar mata pelajaran program. Baris ini akan ditolak saat diunggah kecuali mapelnya ditambahkan dulu di tab Mata Pelajaran. Klik Yes untuk tetap memakainya.' },
       { judul: 'Kelas', lebar: 26, rujukan: ref('B', kelas.length), bebas: 'Untuk beberapa kelas sekaligus, pisahkan dengan koma, misalnya: VII A, VII B. Klik Yes untuk tetap memakainya.' },
       { judul: 'JP per Pekan', lebar: 13 }, { judul: 'Maks JP Berurutan', lebar: 18, pilihan: ['1', '2', '3', '4'] }, { judul: 'Target Pertemuan', lebar: 17 }], baris: [] },
     { nama: 'Daftar', kolom: [{ judul: 'Guru', lebar: 32 }, { judul: 'Kelas', lebar: 22 }, { judul: 'Mata Pelajaran', lebar: 28 }],
@@ -396,7 +412,7 @@ function unduhTemplatPembagian(c, mapelAda) {
     { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
       ['1. Satu baris = satu guru mengajar satu mata pelajaran di satu kelas (atau beberapa kelas, dipisah koma: VII A, VII B; atau tulis "Semua").'],
       ['2. Nama Guru dipilih dari daftar (lembar "Daftar"). Guru yang belum punya akun dibuat dulu oleh admin di menu Pengguna.'],
-      ['3. Mata Pelajaran boleh dipilih dari daftar atau diketik sendiri.'],
+      ['3. Mata Pelajaran dipilih dari daftar. Daftar mapel SMP dan SMA diatur Bidang Kurikulum di tab "Mata Pelajaran"; mapel yang tidak ada di daftar jenjang kelasnya ditolak.'],
       ['4. JP per Pekan wajib (contoh 4). Maks JP Berurutan bawaan 2. Target Pertemuan boleh kosong, dihitung otomatis.'],
       ['5. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Pembagian → "Unggah pembagian". Jadwal disusun otomatis tanpa bentrok.'],
       ['6. Pembagian yang sudah ada tidak digandakan. Mapel di kelas yang sudah dipegang guru lain dilewati (ubah lewat tombol Ubah).'],
@@ -447,7 +463,8 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
     kelas.forEach(k => {
       const x = Object.assign({}, o, { kelas: k, catatan: o.catatan.slice() });
       const kunci = kunciMapel(x.mapel) + '|' + k.id, siapa = pegang.get(kunci);
-      if (siapa === x.guru.id) x.lewat = 'Sudah ada';
+      if (!adaDiDaftar(c, jenjangKelas(k), x.mapel)) x.salah = 'Mapel "' + x.mapel + '" tidak ada di daftar mapel ' + jenjangKelas(k);
+      else if (siapa === x.guru.id) x.lewat = 'Sudah ada';
       else if (siapa) x.lewat = 'Sudah dipegang ' + namaGuru(siapa);
       else pegang.set(kunci, x.guru.id);
       hasil.push(x);
@@ -504,9 +521,10 @@ function tabPembagian(c) {
     'Pada baris bertanda ⚠ di daftar bawah, klik ', h('b', null, 'Ubah'), ' lalu pilih guru pengganti, atau hapus barisnya.') : null;
   const opsiGuru = (v) => [h('option', { value: '' }, '— pilih guru —'), ...guru.map(g => h('option', { value: g.id, selected: g.id === v }, g.nama))];
   const aGuru = h('select', { onchange: () => { ST.filterGuru = aGuru.value; } }, ...opsiGuru(ST.filterGuru));
-  const mapelAda = [...new Set([...MAPEL_UMUM, ...ST.data.ajar.map(a => a.mapel), ...Object.values(c.atur.bobot).map(b => b.mapel)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'id'));
-  const dl = h('datalist', { id: 'dl-mapel-kur' }, mapelAda.map(m => h('option', { value: m })));
-  const aMapel = h('input', { type: 'text', list: 'dl-mapel-kur', placeholder: 'Contoh: Matematika' });
+  const jjg = jenjangProgram(c);
+  const mapelAda = unikMapel(jjg.flatMap(j => daftarMapel(c, j)));
+  const labelMapel = (m) => { const di = jjg.filter(j => adaDiDaftar(c, j, m)); return m + (jjg.length > 1 && di.length === 1 ? ' (' + di[0] + ')' : ''); };
+  const aMapel = h('select', { onchange: () => segarKelasMapel() }, h('option', { value: '' }, mapelAda.length ? '— pilih mapel —' : '— daftar mapel kosong —'), mapelAda.map(m => h('option', { value: m }, labelMapel(m))));
   const aJp = h('input', { type: 'number', min: 1, max: 20, value: 2 });
   const aBlok = h('select', null, [1, 2, 3, 4].map(n => h('option', { value: n, selected: n === 2 }, n + ' JP')));
   let targetManual = false;
@@ -515,14 +533,26 @@ function tabPembagian(c) {
   aJp.addEventListener('input', segarTarget); aBlok.addEventListener('change', segarTarget); segarTarget();
   const jpKelas = {}; c.ajar.forEach(a => { jpKelas[a.kelas_id] = (jpKelas[a.kelas_id] || 0) + (Number(a.jp) || 0); });
   const kapasitas = c.atur.hari.reduce((n, x) => n + Math.min(c.atur.jam.length, Number(c.atur.jml[x]) > 0 ? Number(c.atur.jml[x]) : c.atur.jam.length), 0);
-  const cek = c.kelas.map(k => ({ k, el: h('input', { type: 'checkbox', value: k.id }) }));
-  const kotakKelas = h('div', { class: 'kur-pilih-kelas' }, cek.map(({ k, el }) => h('label', null, el, h('span', null, k.nama, h('small', null, (jpKelas[k.id] || 0) + '/' + kapasitas + ' JP terisi')))));
+  const cek = c.kelas.map(k => ({ k, el: h('input', { type: 'checkbox', value: k.id }), ket: h('small', null, (jpKelas[k.id] || 0) + '/' + kapasitas + ' JP terisi') }));
+  const kotakKelas = h('div', { class: 'kur-pilih-kelas' }, cek.map(({ k, el, ket }) => h('label', null, el, h('span', null, k.nama, ket))));
+  // Kelas yang jenjangnya tidak punya mapel terpilih tidak bisa dicentang.
+  function segarKelasMapel() {
+    const m = aMapel.value;
+    cek.forEach(x => {
+      const ok = !m || adaDiDaftar(c, jenjangKelas(x.k), m);
+      x.el.disabled = !ok; if (!ok) x.el.checked = false;
+      x.el.closest('label').style.opacity = ok ? '' : '.5';
+      x.ket.textContent = ok ? (jpKelas[x.k.id] || 0) + '/' + kapasitas + ' JP terisi' : m + ' tidak ada di daftar ' + jenjangKelas(x.k);
+    });
+  }
   const aBtn = h('button', { class: 'btn btn-emas', type: 'button', onclick: async () => {
     const dipilih = cek.filter(x => x.el.checked).map(x => x.k.id);
     if (!aGuru.value) return toast('Pilih guru.', true);
     const mapel = aMapel.value.trim();
-    if (!mapel) return toast('Isi mata pelajaran.', true);
+    if (!mapel) return toast('Pilih mata pelajaran. Daftarnya diatur di tab Mata Pelajaran.', true);
     if (!dipilih.length) return toast('Centang minimal satu kelas.', true);
+    const luarDaftar = dipilih.filter(id => !adaDiDaftar(c, jenjangId(id), mapel));
+    if (luarDaftar.length) return toast(mapel + ' tidak ada di daftar mapel ' + jenjangId(luarDaftar[0]) + ' (' + luarDaftar.map(namaKelas).join(', ') + '). Tambahkan dulu di tab Mata Pelajaran.', true);
     const jp = Math.max(1, Math.min(20, Number(aJp.value) || 2)), blok = Number(aBlok.value) || 2;
     const sama = c.ajar.filter(a => kunciMapel(a.mapel) === kunciMapel(mapel) && dipilih.includes(a.kelas_id));
     const sudahSaya = new Set(sama.filter(a => a.guru_id === aGuru.value).map(a => a.kelas_id));
@@ -558,7 +588,9 @@ function tabPembagian(c) {
   const urut = c.ajar.slice().sort((a, b) => (namaGuru(a.guru_id) + a.mapel + namaKelas(a.kelas_id)).localeCompare(namaGuru(b.guru_id) + b.mapel + namaKelas(b.kelas_id), 'id', { numeric: true }));
   function editor(a, tr) {
     const eGuru = h('select', null, ...opsiGuru(a.guru_id));
-    const eMapel = h('input', { type: 'text', value: a.mapel, list: 'dl-mapel-kur' });
+    const jA = jenjangId(a.kelas_id), opsiM = daftarMapel(c, jA);
+    const eMapel = h('select', null, opsiM.some(m => kunciMapel(m) === kunciMapel(a.mapel)) ? null : h('option', { value: a.mapel, selected: true }, a.mapel + ' (tidak ada di daftar ' + jA + ')'),
+      opsiM.map(m => h('option', { value: m, selected: kunciMapel(m) === kunciMapel(a.mapel) }, m)));
     const eJp = h('input', { type: 'number', min: 1, max: 20, value: a.jp || 2 });
     const eBlok = h('select', null, [1, 2, 3, 4].map(n => h('option', { value: n, selected: n === (Number(a.blok) || 2) }, n + ' JP')));
     const eTarget = h('input', { type: 'number', min: 1, max: 120, value: a.target || 16 });
@@ -622,14 +654,14 @@ function tabPembagian(c) {
   }).filter(b => b.n && (!ST.filterGuru || b.g.id === ST.filterGuru));
   const belumMengajar = guru.filter(g => !c.ajar.some(a => a.guru_id === g.id));
 
-  return [dl, infoYatim,
+  return [infoYatim,
     h('div', { class: 'panel' }, h('h2', null, 'Bagikan mata pelajaran ke guru'),
       c.kelas.length ? h('div', { class: 'kur-baris kur-unggah', style: 'gap:8px;margin-bottom:14px' },
         h('button', { class: 'btn btn-garis', type: 'button', onclick: () => unduhTemplatPembagian(c, mapelAda) }, '⬇ Unduh templat pembagian (Excel)'),
         h('button', { class: 'btn', type: 'button', onclick: () => unggahPembagian(c, mapelAda) }, '⬆ Unggah pembagian (Excel/CSV)'),
         h('span', { class: 'ket' }, 'Isi banyak guru & mapel sekaligus di Excel, lalu unggah. Jadwal langsung disusun otomatis.')) : null,
       c.kelas.length ? [
-        h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel),
+        h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Nama guru'), aGuru), h('div', null, h('label', null, 'Mata pelajaran'), aMapel, h('small', { class: 'ket' }, 'Tidak ada di pilihan? ', h('a', { href: '#/mengajar/mapel' }, 'Atur daftar mapel'))),
           h('div', null, h('label', null, 'JP per pekan'), aJp), h('div', null, h('label', null, 'Maks. JP berurutan'), aBlok), h('div', null, h('label', null, 'Target pertemuan/semester (pekan)'), aTarget)),
         h('label', { style: 'margin-top:12px' }, 'Kelas yang diajar'), kotakKelas,
         h('div', { style: 'margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, aBtn,
@@ -1095,6 +1127,26 @@ function tabKelas(c) {
 }
 
 /* ---------- Tab: Jam pelajaran ---------- */
+// Pindahkan entri jadwal ke jam baru menurut urutan JP (JP 3–4 tetap JP 3–4).
+function sesuaikanJadwal(ajar, jamLama, jamBaru) {
+  const kirim = []; let lepas = 0;
+  const iris = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+  ajar.forEach(a => {
+    let ubah = false;
+    const baru = (a.jadwal || []).map(e => {
+      const m1 = menit(e.mulai), m2 = menit(e.selesai);
+      const idx = jamLama.map((p, i) => iris(m1, m2, menit(p.mulai), menit(p.selesai)) ? i : -1).filter(i => i >= 0);
+      if (!idx.length) return e;
+      const i1 = idx[0], i2 = idx[idx.length - 1];
+      if (i2 >= jamBaru.length) { lepas++; return e; }
+      const x = Object.assign({}, e, { mulai: jamBaru[i1].mulai, selesai: jamBaru[i2].selesai });
+      if (x.mulai !== e.mulai || x.selesai !== e.selesai) ubah = true;
+      return x;
+    });
+    if (ubah) kirim.push({ id: a.id, jadwal: baru });
+  });
+  return { kirim, lepas };
+}
 function tabJam(c) {
   const d = D();
   const f2 = (x) => String(x).padStart(2, '0');
@@ -1108,6 +1160,25 @@ function tabJam(c) {
   const urut = () => kerja.slot.sort((a, b) => menit(a.mulai) - menit(b.mulai) || (a.jenis === 'jp' ? -1 : 1));
   const jpSaja = () => kerja.slot.filter(s => s.jenis === 'jp');
   const wadah = h('div'), wadahJml = h('div', { class: 'kur-jml' }), info = h('div', { 'aria-live': 'polite' });
+  // Lama 1 JP: satu angka menit per program. Bila dikunci, semua JP sama panjang dan selesai dihitung otomatis.
+  const jp0 = c.atur.jam[0];
+  kerja.lama = Number(c.atur.lama_jp) > 0 ? Number(c.atur.lama_jp) : jp0 ? menit(jp0.selesai) - menit(jp0.mulai) : 40;
+  kerja.kunci = !!c.atur.kunci_jp;
+  const iLama = h('input', { type: 'number', min: 10, max: 120, step: 5, value: kerja.lama, style: 'max-width:110px', 'aria-label': 'Lama 1 JP (menit)',
+    onchange: () => { const v = Math.round(Number(iLama.value)); if (!(v >= 10 && v <= 120)) { iLama.value = kerja.lama; return toast('Lama 1 JP harus 10 sampai 120 menit.', true); } kerja.lama = v; lamaJp.value = v; if (kerja.kunci) { rapikan(); toast('Semua JP jadi ' + v + ' menit; jam setelahnya ikut bergeser. Klik Simpan untuk menerapkan.'); } gambar(); } });
+  const cKunci = h('input', { type: 'checkbox', checked: kerja.kunci, onchange: () => { kerja.kunci = cKunci.checked; if (kerja.kunci) rapikan(); gambar(); } });
+  // Samakan semua JP dengan lama 1 JP; istirahat dan jeda tetap, jam sesudahnya bergeser.
+  function rapikan() {
+    urut();
+    let akhirLama = null, akhirBaru = null;
+    kerja.slot.forEach(x => {
+      const m1 = menit(x.mulai), m2 = menit(x.selesai);
+      const mulai = akhirLama === null ? m1 : akhirBaru + Math.max(0, m1 - akhirLama);
+      const dur = x.jenis === 'jp' ? kerja.lama : Math.max(1, m2 - m1);
+      akhirLama = m2; akhirBaru = mulai + dur;
+      x.mulai = keTeks(mulai); x.selesai = keTeks(mulai + dur);
+    });
+  }
 
   // Pilihan jam & menit (00–23 dan 00–59)
   function pilihWaktu(nilai, ubah, label) {
@@ -1138,8 +1209,8 @@ function tabJam(c) {
       return [celah, h('tr', { class: jp ? null : 'kur-baris-ist' },
         h('td', null, jp ? h('b', null, 'JP ' + ke) : h('span', { class: 'kur-label-ist' }, '☕')),
         h('td', null, jp ? 'Jam pelajaran' : h('input', { type: 'text', value: s.nama || 'Istirahat', 'aria-label': 'Nama istirahat', placeholder: 'Istirahat / Sholat Dzuhur', oninput: (e) => { s.nama = e.target.value; } })),
-        h('td', null, pilihWaktu(s.mulai, (v) => { const dur = menit(s.selesai) - menit(s.mulai); s.mulai = v; if (dur > 0 && menit(s.selesai) <= menit(v)) s.selesai = keTeks(menit(v) + dur); gambar(); }, 'Mulai')),
-        h('td', null, pilihWaktu(s.selesai, (v) => { s.selesai = v; gambar(); }, 'Selesai')),
+        h('td', null, pilihWaktu(s.mulai, (v) => { const dur = menit(s.selesai) - menit(s.mulai); s.mulai = v; if (jp && kerja.kunci) s.selesai = keTeks(menit(v) + kerja.lama); else if (dur > 0 && menit(s.selesai) <= menit(v)) s.selesai = keTeks(menit(v) + dur); gambar(); }, 'Mulai')),
+        h('td', null, jp && kerja.kunci ? h('span', { class: 'kur-waktu', title: 'Dikunci: selesai = mulai + ' + kerja.lama + ' menit' }, '🔒 ' + s.selesai) : pilihWaktu(s.selesai, (v) => { s.selesai = v; gambar(); }, 'Selesai')),
         h('td', { class: lama > 0 ? null : 'kur-salah' }, lama + ' menit'),
         h('td', null, h('button', { class: 'btn btn-merah btn-kecil', type: 'button', 'aria-label': 'Hapus', onclick: () => { kerja.slot.splice(kerja.slot.indexOf(s), 1); gambar(); } }, '×')))];
     }).flat();
@@ -1154,7 +1225,7 @@ function tabJam(c) {
     urut();
     const akhir = kerja.slot[kerja.slot.length - 1];
     const jpAkhir = jpSaja().slice(-1)[0];
-    const dur = jenis === 'jp' ? (jpAkhir ? menit(jpAkhir.selesai) - menit(jpAkhir.mulai) : Number(lamaJp.value) || 40) : 15;
+    const dur = jenis === 'jp' ? (kerja.kunci ? kerja.lama : jpAkhir ? menit(jpAkhir.selesai) - menit(jpAkhir.mulai) : kerja.lama) : 15;
     const m = akhir ? menit(akhir.selesai) : 7 * 60 + 30;
     kerja.slot.push(jenis === 'jp' ? { jenis, mulai: keTeks(m), selesai: keTeks(m + dur) } : { jenis, mulai: keTeks(m), selesai: keTeks(m + dur), nama: 'Istirahat' });
     gambar();
@@ -1170,7 +1241,7 @@ function tabJam(c) {
 
   // Buat cepat: jam mulai, lama 1 JP, jumlah JP, istirahat setelah JP ke-…
   let mulaiCepat = '07:30';
-  const lamaJp = h('input', { type: 'number', min: 10, max: 120, value: 40 });
+  const lamaJp = h('input', { type: 'number', min: 10, max: 120, value: kerja.lama, oninput: () => { if (kerja.kunci) lamaJp.value = kerja.lama; } });
   const jmlJp = h('input', { type: 'number', min: 1, max: 16, value: 8 });
   const istCepat = h('input', { type: 'text', value: '3:15, 6:75', placeholder: '3:15, 6:75' });
   const buatCepat = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
@@ -1182,6 +1253,7 @@ function tabJam(c) {
       baru.push({ jenis: 'jp', mulai: keTeks(m), selesai: keTeks(m + L) }); m += L;
       if (jeda[i] && i < N) { baru.push({ jenis: 'istirahat', mulai: keTeks(m), selesai: keTeks(m + jeda[i]), nama: jeda[i] >= 45 ? 'Ishoma' : 'Istirahat' }); m += jeda[i]; }
     }
+    if (L !== kerja.lama && !kerja.kunci) { kerja.lama = L; iLama.value = L; }
     kerja.slot = baru; gambar(); toast('Susunan waktu dibuat. Ubah jam/menit tiap baris bila perlu, lalu simpan.');
   } }, 'Buat cepat');
 
@@ -1189,22 +1261,32 @@ function tabJam(c) {
     urut();
     if (!kerja.hari.length) return toast('Pilih minimal satu hari sekolah.', true);
     if (!jpSaja().length) return toast('Tambahkan minimal satu JP.', true);
+    if (kerja.kunci) { rapikan(); gambar(); }
     const p = periksa(); if (p.length) return toast(p[0], true);
     const jam = jpSaja().map(s => ({ mulai: s.mulai, selesai: s.selesai }));
     const istirahat = kerja.slot.filter(s => s.jenis === 'istirahat').map(s => ({ mulai: s.mulai, selesai: s.selesai, nama: String(s.nama || 'Istirahat').trim() || 'Istirahat' }));
     const jml = {}; Object.entries(kerja.jml).forEach(([x, v]) => { if (Number(v) > 0 && Number(v) < jam.length) jml[x] = Number(v); });
-    const data = Object.assign({}, ST.data.atur[c.prog] || {}, { hari: kerja.hari, jam, istirahat, jml });
+    const data = Object.assign({}, ST.data.atur[c.prog] || {}, { hari: kerja.hari, jam, istirahat, jml, lama_jp: kerja.lama, kunci_jp: kerja.kunci });
+    // Jadwal yang sudah ada ikut jam baru: tiap entri tetap di JP ke-sekian yang sama.
+    const geser = sesuaikanJadwal(c.ajar, c.atur.jam, jam);
     d.sibuk(simpan, true, 'Menyimpan…');
     const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    const r2 = !error && geser.kirim.length ? await d.sb.rpc('ag_simpan_jadwal', { p_data: geser.kirim }) : {};
     d.sibuk(simpan, false, 'Simpan jam pelajaran');
     if (error) return toast('Gagal: ' + galat(error), true);
-    toast('Jam pelajaran ' + d.namaProgram(c.prog) + ' disimpan. Jadwal yang sudah ada tidak berubah; klik "Susun ulang semua" di tab Jadwal bila jamnya ikut berubah.'); muatUlang();
+    if (r2.error) { toast('Jam pelajaran disimpan, tetapi jadwal belum ikut disesuaikan: ' + galat(r2.error) + '. Klik "Susun ulang semua" di tab Jadwal.', true); return muatUlang(); }
+    toast('Jam pelajaran ' + d.namaProgram(c.prog) + ' disimpan' + (geser.kirim.length ? '; ' + geser.kirim.length + ' jadwal mengajar ikut disesuaikan ke jam baru' : '') + '.'
+      + (geser.lepas ? ' ' + geser.lepas + ' jam pelajaran jatuh di JP yang sudah tidak ada; susun ulang di tab Jadwal.' : ''), !!geser.lepas); muatUlang();
   } }, 'Simpan jam pelajaran');
   gambar();
-  return [!c.aturTersimpan ? h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Ini susunan waktu contoh (1 JP = 40 menit). Sesuaikan lalu simpan.') : null,
+  return [!c.aturTersimpan ? h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Ini susunan waktu contoh (1 JP = 40 menit). Atur lama 1 JP dan jamnya, lalu simpan.') : null,
     h('div', { class: 'panel' }, h('h2', null, 'Hari sekolah'), h('div', { class: 'kur-hari-cek' }, cbHari)),
     h('div', { class: 'panel' }, h('h2', null, 'Susunan waktu: jam pelajaran (JP) & istirahat'),
-      h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Isi jam dan menit mulai/selesai setiap JP dan setiap istirahat. Lama tiap JP boleh berbeda. Pelajaran berurutan diusahakan tidak terpotong istirahat.'),
+      h('div', { class: 'kur-baris kur-lama-jp', style: 'gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center' },
+        h('label', { style: 'margin:0;display:flex;gap:8px;align-items:center' }, h('b', null, 'Lama 1 JP'), iLama, 'menit'),
+        h('label', { class: 'kur-cek', style: 'margin:0;display:flex;gap:6px;align-items:center' }, cKunci, '🔒 Kunci: semua JP sama panjang'),
+        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { rapikan(); gambar(); toast('Semua JP disamakan ' + kerja.lama + ' menit. Klik Simpan untuk menerapkan.'); } }, 'Samakan semua JP')),
+      h('p', { class: 'ket', style: 'margin-bottom:10px' }, 'Atur lama 1 JP (misalnya 40 atau 50 menit). Saat dikunci, jam selesai tiap JP dihitung otomatis dan mengubah lama 1 JP menggeser jam sesudahnya (istirahat tetap). Tanpa kunci, lama tiap JP boleh berbeda. Saat disimpan, jadwal mengajar yang sudah ada ikut pindah ke jam baru.'),
       wadah, info,
       h('div', { class: 'kur-alat', style: 'margin-top:10px' }, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => tambah('jp') }, '+ JP'), h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => tambah('istirahat') }, '+ Istirahat')),
       h('details', { class: 'kur-cepat' }, h('summary', null, 'Buat cepat (isi otomatis lalu ubah seperlunya)'),
@@ -1351,6 +1433,93 @@ function tabBobot(c) {
   });
   return [panelBobotHadir(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Bobot persen komponen nilai diatur Bidang Kurikulum untuk tiap mata pelajaran di ' + d.namaProgram(c.prog) + ' dan berlaku untuk semua guru mapel itu. Guru hanya mengisi nilai; bobot tampil terkunci di Portal Guru. Pembagian baru otomatis memakai bobot yang tersimpan.'),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
+}
+
+/* ---------- Tab: Mata pelajaran (daftar SMP & SMA per program) ---------- */
+async function simpanDaftarMapel(c, jenjang, daftar, tambahan) {
+  const lama = ST.data.atur[c.prog] || ATUR_AWAL();
+  const data = Object.assign({}, lama, tambahan || {}, { mapel: Object.assign({}, lama.mapel || {}, { [jenjang]: unikMapel(daftar) }) });
+  const { error } = await D().sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+  if (error) { toast('Gagal: ' + galat(error), true); return false; }
+  ST.data.atur[c.prog] = data;
+  return true;
+}
+function tabMapel(c) {
+  const d = D();
+  const panel = (jenjang) => {
+    const daftar = daftarMapel(c, jenjang);
+    const ajarJ = c.ajar.filter(a => jenjangId(a.kelas_id) === jenjang);
+    const pakai = (m) => ajarJ.filter(a => kunciMapel(a.mapel) === kunciMapel(m));
+    const simpan = async (baru, pesan, el, tambahan) => { if (el) el.disabled = true; const ok = await simpanDaftarMapel(c, jenjang, baru, tambahan); if (el) el.disabled = false; if (ok) { toast(pesan); muatUlang(); } return ok; };
+    const geser = (i, arah) => { const b = daftar.slice(); const j = i + arah; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; simpan(b, 'Urutan mapel ' + jenjang + ' disimpan.'); };
+    async function ubahNama(i) {
+      const lama = daftar[i];
+      const nama = (prompt('Nama baru untuk "' + lama + '" (' + jenjang + '):', lama) || '').trim();
+      if (!nama || nama === lama) return;
+      if (daftar.some((m, k) => k !== i && kunciMapel(m) === kunciMapel(nama))) return toast(nama + ' sudah ada di daftar ' + jenjang + '.', true);
+      const dp = pakai(lama);
+      if (dp.length && !confirm('Ganti nama "' + lama + '" menjadi "' + nama + '"?\n\n' + dp.length + ' pembagian mengajar ' + jenjang + ' (' + ST.periode.ta + ' ' + ST.periode.sem + ') ikut berganti nama. Nilai, RPS, dan daftar hadirnya tetap.')) return;
+      if (dp.length) {
+        const { error } = await d.sb.from('ag_ajar').update({ mapel: nama }).in('id', dp.map(a => a.id));
+        if (error) return toast('Gagal mengganti nama di pembagian: ' + galat(error), true);
+      }
+      // Bobot nilai ikut ke nama baru (bobot lama tetap untuk jenjang lain yang masih memakainya).
+      const bobot = Object.assign({}, c.atur.bobot), bl = bobot[kunciMapel(lama)];
+      const tambahan = bl && !bobot[kunciMapel(nama)] ? { bobot: Object.assign(bobot, { [kunciMapel(nama)]: Object.assign({}, bl, { mapel: nama }) }) } : null;
+      const b = daftar.slice(); b[i] = nama;
+      simpan(b, '"' + lama + '" diganti menjadi "' + nama + '"' + (dp.length ? ' di daftar dan ' + dp.length + ' pembagian.' : '.'), null, tambahan);
+    }
+    function hapus(i, el) {
+      const m = daftar[i], dp = pakai(m);
+      if (dp.length) {
+        const ke = dp.slice(0, 6).map(a => namaKelas(a.kelas_id) + ' (' + namaGuru(a.guru_id) + ')').join(', ') + (dp.length > 6 ? ', …' : '');
+        return alert(m + ' tidak bisa dihapus karena masih dipakai ' + dp.length + ' pembagian mengajar ' + jenjang + ' ' + ST.periode.ta + ' ' + ST.periode.sem + ': ' + ke + '.\n\nHapus atau ganti mapel pembagian itu dulu di tab Pembagian Mengajar, atau pakai "Ubah nama" bila hanya namanya yang berubah.');
+      }
+      if (!confirm('Hapus ' + m + ' dari daftar mata pelajaran ' + jenjang + ' ' + d.namaProgram(c.prog) + '? Mapel ini tidak bisa dipilih lagi untuk pembagian baru. Data semester lalu tidak berubah.')) return;
+      simpan(daftar.filter((_, k) => k !== i), m + ' dihapus dari daftar ' + jenjang + '.', el);
+    }
+    const iBaru = h('input', { type: 'text', placeholder: jenjang === 'SMP' ? 'Contoh: Tahsin, Bahasa Arab Lanjut' : 'Contoh: Tahfizh, Fiqih', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); bTambah.click(); } } });
+    const bTambah = h('button', { class: 'btn btn-kecil', type: 'button', onclick: () => {
+      const nama = iBaru.value.split(/[;\n]/).map(x => x.trim()).filter(Boolean);
+      if (!nama.length) return toast('Ketik nama mata pelajaran.', true);
+      const baru = nama.filter(n => !daftar.some(m => kunciMapel(m) === kunciMapel(n)));
+      if (!baru.length) return toast('Mapel itu sudah ada di daftar ' + jenjang + '.', true);
+      simpan([...daftar, ...baru], baru.join(', ') + ' ditambahkan ke daftar ' + jenjang + '.', bTambah);
+    } }, '+ Tambah');
+    // Mapel yang dipakai pembagian tetapi tidak ada di daftar
+    const yatim = unikMapel(ajarJ.map(a => a.mapel)).filter(m => !daftar.some(x => kunciMapel(x) === kunciMapel(m)));
+    // Salin dari program lain
+    const lain = d.PROGRAM_PPDB.filter(([k]) => k !== c.prog && ST.data.atur[k] && ST.data.atur[k].mapel && Array.isArray(ST.data.atur[k].mapel[jenjang]));
+    const pSalin = lain.length ? h('select', null, h('option', { value: '' }, '— salin dari program lain —'), lain.map(([k, t]) => h('option', { value: k }, t))) : null;
+    const bSalin = pSalin ? h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => {
+      if (!pSalin.value) return toast('Pilih programnya.', true);
+      const sumber = ST.data.atur[pSalin.value].mapel[jenjang];
+      const baru = sumber.filter(n => !daftar.some(m => kunciMapel(m) === kunciMapel(n)));
+      if (!baru.length) return toast('Semua mapel ' + jenjang + ' ' + d.namaProgram(pSalin.value) + ' sudah ada di sini.', true);
+      if (!confirm('Tambahkan ' + baru.length + ' mapel dari ' + d.namaProgram(pSalin.value) + ': ' + baru.join(', ') + '?')) return;
+      simpan([...daftar, ...baru], baru.length + ' mapel ' + jenjang + ' disalin.', bSalin);
+    } }, 'Salin') : null;
+    const kelasJ = c.kelas.filter(k => jenjangKelas(k) === jenjang);
+    return h('div', { class: 'panel' },
+      h('div', { class: 'kur-baris' }, h('h2', null, 'Mata pelajaran ' + jenjang), h('span', { class: 'ket' }, daftar.length + ' mapel · ' + kelasJ.length + ' kelas ' + jenjang + (mapelTersimpan(c, jenjang) ? '' : ' · daftar bawaan (belum pernah diubah)'))),
+      yatim.length ? h('div', { class: 'pesan peringatan', style: 'margin:8px 0' }, 'Dipakai pembagian tetapi tidak ada di daftar: ', h('b', null, yatim.join(', ')), '. ',
+        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: (e) => simpan([...daftar, ...yatim], yatim.length + ' mapel ditambahkan ke daftar ' + jenjang + '.', e.target) }, 'Tambahkan ke daftar')) : null,
+      h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['No', 'Mata pelajaran', 'Dipakai ' + ST.periode.sem + ' ini', ''].map(t => h('th', null, t)))),
+        h('tbody', null, daftar.length ? daftar.map((m, i) => {
+          const dp = pakai(m);
+          const bH = h('button', { class: 'btn btn-merah btn-kecil', type: 'button', title: dp.length ? 'Masih dipakai pembagian, tidak bisa dihapus' : 'Hapus dari daftar', onclick: () => hapus(i, bH) }, dp.length ? '🔒 Hapus' : 'Hapus');
+          return h('tr', null, h('td', null, i + 1), h('td', null, h('b', null, m)),
+            h('td', null, dp.length ? dp.length + ' kelas ajar' : h('small', { style: 'color:var(--abu)' }, 'belum dipakai')),
+            h('td', { style: 'white-space:nowrap' },
+              h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Naikkan ' + m, disabled: i === 0, onclick: () => geser(i, -1) }, '↑'),
+              h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Turunkan ' + m, disabled: i === daftar.length - 1, onclick: () => geser(i, 1) }, '↓'), ' ',
+              h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => ubahNama(i) }, 'Ubah nama'), ' ', bH));
+        }) : h('tr', null, h('td', { colspan: 4, class: 'kur-kosong' }, 'Daftar mapel ' + jenjang + ' kosong. Tambahkan di bawah.'))))),
+      h('div', { class: 'kur-baris', style: 'gap:8px;margin-top:10px;flex-wrap:wrap' }, iBaru, bTambah, pSalin, bSalin),
+      h('p', { class: 'ket', style: 'margin-top:6px' }, 'Beberapa sekaligus: pisahkan dengan titik koma, misalnya "Tahsin; Tahfizh; Fiqih".'));
+  };
+  return [h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Daftar mata pelajaran ' + d.namaProgram(c.prog) + ' untuk SMP dan SMA. Tambah, ubah nama, urutkan, atau hapus sesuai kebutuhan. Hanya mapel di daftar ini yang bisa dibagikan ke guru (kelas SMP memakai daftar SMP, kelas SMA memakai daftar SMA). Mapel yang masih dipakai pembagian tidak bisa dihapus.'),
+    ...JENJANG.map(panel)];
 }
 
 // Guru Wali: tiap santri dibimbing satu guru. Diatur per kelas di program ini.
