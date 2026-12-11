@@ -407,7 +407,16 @@
   const urutKelasId = (x, y) => { const a = DB.data.kelas[x], b = DB.data.kelas[y]; return a && b ? urutKelas(a, b) : namaKelas(x).localeCompare(namaKelas(y), 'id', { numeric: true }); };
   const siswaKelas = id => daftar('siswa', s => s.kelas_id === id).sort(urutNama);
   const pertemuanAjar = id => daftar('pertemuan', p => p.ajar_id === id).sort((a, b) => a.ke - b.ke || String(a.tanggal).localeCompare(b.tanggal));
-  const nilaiAjar = id => daftar('nilai', n => n.ajar_id === id)[0] || null;
+  // Satu kelas ajar seharusnya satu baris nilai. Bila terlanjur ada dua (diisi dari dua perangkat
+  // sebelum sempat sinkron), gabungkan isinya supaya tidak ada nilai yang "hilang".
+  function nilaiAjar(id) {
+    const rs = daftar('nilai', n => n.ajar_id === id).sort((x, y) => String(x.diubah || '').localeCompare(String(y.diubah || '')));
+    if (rs.length < 2) return rs[0] || null;
+    const g = Object.assign({}, rs[rs.length - 1], { data: {} });
+    rs.forEach(r => Object.entries(r.data || {}).forEach(([sid, v]) => { g.data[sid] = Object.assign({}, g.data[sid], v); }));
+    g.terbit = rs.some(r => r.terbit); g._ganda = rs.slice(0, -1).filter(r => r.guru_id === S.uid).map(r => r.id);
+    return g;
+  }
   const labelAjar = a => a.mapel + ' · ' + namaKelas(a.kelas_id);
   const jamTeks = j => HARI_KE[j.hari].toUpperCase() + ' ' + (j.mulai || '') + (j.selesai ? '-' + j.selesai : '') + (j.ruang ? ' · ' + j.ruang : '');
   function nilaiTotal(a, n, sid) {
@@ -416,6 +425,7 @@
     ks.forEach(k => { const v = d[k.id]; if (v == null || v === '') lengkap = false; else t += Number(v) * Number(k.bobot || 0) / 100; });
     return { total: t, lengkap };
   }
+  const adaNilai = (n, sid) => !!(n && n.data && n.data[sid] && Object.keys(n.data[sid]).length);
   const huruf = x => x >= 90 ? 'A' : x >= 80 ? 'B' : x >= 70 ? 'C' : x >= 60 ? 'D' : 'E';
   const KOMPONEN_BAWAAN = () => [
     { id: 'k1', nama: 'Keaktifan & Sikap', bobot: 15, ket: 'Partisipasi, adab, dan kedisiplinan di kelas' },
@@ -972,7 +982,7 @@
         h('button', { class: 'btn', onclick: cetak }, ik('cetak'), 'Cetak / PDF'),
         h('button', { class: 'btn garis', onclick: () => salinTeks(keTSV([c.head, ...c.rows])) }, ik('salin'), 'Salin ke Excel'),
         h('button', { class: 'btn garis', onclick: () => unduh(amanFile(c.namaFile) + '.csv', keCSV([c.head, ...c.rows]), 'text/csv;charset=utf-8') }, ik('unduh'), 'Unduh CSV')),
-      h('div', { class: 'kartu' }, kop(c.judul.toUpperCase()),
+      h('div', { class: 'kartu lembar-cetak' + (c.head.length > 8 ? ' cetak-lanskap' : '') }, kop(c.judul.toUpperCase()),
         h('dl', { class: 'info-tabel' }, c.info.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
         c.rows.length ? h('div', { class: 'scroll' }, tabel) : h('p', { class: 'kosong' }, 'Belum ada data.'), ttd())];
   }
@@ -1098,15 +1108,23 @@
     const terkunci = !!kerja.terbit;
     const kkm = Number(a.kkm != null ? a.kkm : 75);
     let tAuto;
-    const simpanNilai = () => { clearTimeout(tAuto); tAuto = setTimeout(() => { n = simpan('nilai', kerja); kerja.id = n.id; }, 500); };
+    const ganda = kerja._ganda || []; delete kerja._ganda;
+    const tulisNilai = () => {
+      clearTimeout(tAuto); tAuto = null; n = simpan('nilai', kerja); kerja.id = n.id;
+      ganda.splice(0).forEach(gid => { if (gid !== kerja.id) hapus('nilai', gid); });
+    };
+    const simpanNilai = () => { clearTimeout(tAuto); tAuto = setTimeout(tulisNilai, 500); };
+    // Nilai yang baru diketik jangan hilang saat pindah halaman, sinkron, cetak, atau aplikasi ditutup.
+    window.__tunda = () => { if (tAuto) tulisNilai(); };
     const sel = {};
     const tbody = h('tbody');
     ss.forEach((s, i) => {
       const tot = h('td', { class: 'n total' }), hr = h('td', { class: 'huruf' });
       const tr = h('tr', null, h('td', { class: 'n' }, i + 1), h('td', { class: 'kol-nis' }, s.nis || '-'), h('td', { class: 'nm-kunci' }, s.nama));
-      const segar = () => { const r = nilaiTotal(a, kerja, s.id); tot.textContent = angka(r.total); hr.textContent = huruf(r.total); tr.classList.toggle('bawah-kkm', r.lengkap && r.total < kkm); };
+      const segar = () => { const r = nilaiTotal(a, kerja, s.id); const ada = adaNilai(kerja, s.id); tot.textContent = ada ? angka(r.total) : '-'; hr.textContent = ada ? huruf(r.total) : '-'; tr.classList.toggle('bawah-kkm', r.lengkap && r.total < kkm); };
       ks.forEach((k, j) => {
         const v = (kerja.data[s.id] || {})[k.id];
+        const cetakV = h('span', { class: 'nilai-cetak' }, v == null ? '' : String(v).replace('.', ','));
         const inp = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Input', 'aria-label': k.nama + ' ' + s.nama, value: v == null ? '' : String(v).replace('.', ','), disabled: terkunci,
           'data-r': i, 'data-c': j,
           oninput: () => {
@@ -1115,11 +1133,12 @@
             inp.style.borderColor = '';
             kerja.data[s.id] = kerja.data[s.id] || {};
             if (x === null) delete kerja.data[s.id][k.id]; else kerja.data[s.id][k.id] = x;
+            cetakV.textContent = x === null ? '' : String(x).replace('.', ',');
             segar(); statistik(); simpanNilai();
           },
           onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); const nx = tbody.querySelector('input[data-r="' + (i + (e.shiftKey ? -1 : 1)) + '"][data-c="' + j + '"]'); if (nx) { nx.focus(); nx.select(); } } } });
         sel[s.id + ':' + k.id] = inp;
-        tr.append(h('td', null, inp));
+        tr.append(h('td', null, inp, cetakV));
       });
       tr.append(tot, hr); tbody.append(tr); segar();
     });
@@ -1140,7 +1159,7 @@
         ks.map(k => h('th', { class: 'c', title: k.ket || '' }, k.nama, h('span', { class: 'bobot' }, angka(k.bobot, 0) + '%'))), h('th', { class: 'n' }, 'TOTAL'), h('th', { class: 'c' }, 'HURUF'))), tbody);
     function dataEkspor() {
       const head = ['No', 'NIS', 'Nama', ...ks.map(k => k.nama + ' (' + k.bobot + '%)'), 'Total', 'Huruf'];
-      const rows = ss.map((s, i) => { const r = nilaiTotal(a, kerja, s.id); return [i + 1, s.nis || '', s.nama, ...ks.map(k => { const v = (kerja.data[s.id] || {})[k.id]; return v == null ? '' : String(v).replace('.', ','); }), angka(r.total), huruf(r.total)]; });
+      const rows = ss.map((s, i) => { const r = nilaiTotal(a, kerja, s.id); return [i + 1, s.nis || '', s.nama, ...ks.map(k => { const v = (kerja.data[s.id] || {})[k.id]; return v == null ? '' : String(v).replace('.', ','); }), ...(adaNilai(kerja, s.id) ? [angka(r.total), huruf(r.total)] : ['', ''])]; });
       return [head, ...rows];
     }
     function beritaAcara() {
@@ -1162,8 +1181,8 @@
       h('div', { class: 'baris-alat no-print' }, h('button', { class: 'btn garis', onclick: beritaAcara, style: 'border-color:var(--ungu);color:var(--ungu)' }, ik('cetak'), 'Berita Acara / Terbitkan'),
         h('a', { class: 'btn garis', href: '#komponen-' + id }, ik('tugas'), 'Komponen'),
         terkunci ? h('span', { class: 'ringkas', style: 'margin:0' }, h('span', { class: 's-H' }, 'Terbit · terkunci')) : h('span', { class: 'contoh', style: 'margin:0' }, 'Tersimpan otomatis saat diketik. Enter = turun ke santri berikutnya.')),
-      h('div', { class: 'kartu' }, kop('DAFTAR NILAI'),
-        h('h2', { style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DAFTAR NILAI'),
+      h('div', { class: 'kartu lembar-cetak cetak-lanskap' }, kop('DAFTAR NILAI'),
+        h('h2', { class: 'judul-cetak', style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DAFTAR NILAI'),
         h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Hari (jam) / ruang', jadwalT], ['KKM', String(kkm)]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
         h('div', { class: 'no-print' }, stat),
         ss.length ? h('div', { class: 'scroll' }, tabel) : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), bolehSantri(a.kelas_id) ? h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri') : h('div', null, 'Minta admin atau wali kelas mengisi daftar santri.')),
@@ -1641,6 +1660,7 @@
   let hashLalu = '';
   function rute(tetap) {
     if (!elMain) return;
+    if (window.__tunda) window.__tunda();
     if (!tetap && window.__kotor && window.__kotor() && hashLalu && location.hash !== hashLalu) {
       const ke = location.hash; history.replaceState(null, '', hashLalu);
       tanya('Isian pertemuan belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan', true).then(ok => { if (ok) { window.__kotor = null; location.hash = ke; } });
@@ -1745,6 +1765,10 @@
   function mulaiAplikasi() {
     kerangka(); rute();
     window.addEventListener('hashchange', () => rute());
+    const tundaSimpan = () => { if (window.__tunda) window.__tunda(); };
+    window.addEventListener('pagehide', tundaSimpan);
+    window.addEventListener('beforeprint', tundaSimpan);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') tundaSimpan(); });
     window.addEventListener('online', () => { S.online = true; statusSinkron(); jadwalkanSinkron(200); });
     window.addEventListener('offline', () => { S.online = false; statusSinkron(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') jadwalkanSinkron(300); });

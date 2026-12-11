@@ -254,7 +254,33 @@ th.nm-kunci{background:var(--sorot)}
   table.nilai input{border:0;width:auto;min-height:0;padding:0}
   td.nm-kunci,th.nm-kunci{position:static}
   .ttd{display:flex!important}
+  /* Lembar cetak rapi: kop di atas, tanpa judul aplikasi, tabel utuh, tanpa kotak isian */
+  main:has(.lembar-cetak) .halaman-kepala{display:none!important}
+  .lembar-cetak{font-size:10pt;margin:0}
+  .lembar-cetak .kop{margin-top:0}
+  .lembar-cetak .judul-cetak{font-size:13pt!important;margin:0 0 8px!important;letter-spacing:.04em}
+  .lembar-cetak .info-tabel{font-size:10pt;gap:1px 14px;margin-bottom:10px;grid-template-columns:auto 1fr auto 1fr}
+  .lembar-cetak .scroll{overflow:visible}
+  .lembar-cetak table{width:100%;border-collapse:collapse;font-size:9.5pt;page-break-inside:auto}
+  .lembar-cetak thead{display:table-header-group}
+  .lembar-cetak tr{break-inside:avoid;page-break-inside:avoid}
+  .lembar-cetak th,.lembar-cetak td{padding:3px 5px;line-height:1.25}
+  .lembar-cetak th{font-size:9pt;vertical-align:middle}
+  .lembar-cetak th .bobot{color:#333!important;font-weight:600}
+  .lembar-cetak td.nm-kunci,.lembar-cetak td.kol-nis{white-space:nowrap}
+  table.nilai input{display:none!important}
+  table.nilai .nilai-cetak{display:inline!important}
+  table.nilai td{text-align:center}
+  table.nilai td.nm-kunci{text-align:left}
+  table.nilai tr.bawah-kkm td.total{color:#000}
+  .ttd{break-inside:avoid;page-break-inside:avoid;margin-top:10px;font-size:10pt;line-height:1.3}
+  .ttd .ruang{height:52px}
+  .lembar-cetak .kop{padding-bottom:6px;margin-bottom:10px}
+  .lembar-cetak .kop img{width:54px;height:54px}
 }
+@page lanskap{size:A4 landscape;margin:12mm 12mm 14mm}
+@media print{body:has(.cetak-lanskap){page:lanskap}}
+.nilai-cetak{display:none}
 .ttd{display:none;justify-content:flex-end;margin-top:28px}
 .ttd div{text-align:center;min-width:220px}
 .ttd .ruang{height:70px}
