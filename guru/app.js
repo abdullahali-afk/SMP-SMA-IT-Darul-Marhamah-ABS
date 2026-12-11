@@ -268,7 +268,7 @@
       // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
       const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
       if (!eAtur && atur) {
-        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (Object.keys(o).length) baru[r.program || ''] = o; });
+        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (Array.isArray(x.predikat) && x.predikat.length) o.predikat = x.predikat; if (Object.keys(o).length) baru[r.program || ''] = o; });
         if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
@@ -426,7 +426,16 @@
     return { total: t, lengkap };
   }
   const adaNilai = (n, sid) => !!(n && n.data && n.data[sid] && Object.keys(n.data[sid]).length);
-  const huruf = x => x >= 90 ? 'A' : x >= 80 ? 'B' : x >= 70 ? 'C' : x >= 60 ? 'D' : 'E';
+  // Predikat huruf per program diatur admin / Bidang Kurikulum (ag_pengaturan.data.predikat); bawaan A–E.
+  const PREDIKAT_BAWAAN = [{ huruf: 'A', min: 90 }, { huruf: 'B', min: 80 }, { huruf: 'C', min: 70 }, { huruf: 'D', min: 60 }, { huruf: 'E', min: 0 }];
+  const predikatAjar = a => {
+    const k = a && DB.data.kelas[a.kelas_id]; const p = ((DB.atur || {})[(k && k.program) || ''] || {}).predikat;
+    const v = Array.isArray(p) ? p.filter(x => x && String(x.huruf || '').trim() && Number(x.min) >= 0).map(x => ({ huruf: String(x.huruf).trim(), min: Number(x.min), ket: x.ket || '' })).sort((x, y) => y.min - x.min) : [];
+    return v.length ? v : PREDIKAT_BAWAAN;
+  };
+  const predikatNilai = (x, ps) => ps.find(p => x >= p.min - 1e-9) || ps[ps.length - 1];
+  const huruf = (x, ps) => predikatNilai(x, ps || PREDIKAT_BAWAAN).huruf;
+  const teksPredikat = ps => 'Huruf: ' + ps.map((p, i) => (i === ps.length - 1 && ps.length > 1 ? p.huruf + ' < ' + String(ps[i - 1].min).replace('.', ',') : p.huruf + ' ≥ ' + String(p.min).replace('.', ',')) + (p.ket ? ' (' + p.ket + ')' : '')).join(' · ');
   const KOMPONEN_BAWAAN = () => [
     { id: 'k1', nama: 'Keaktifan & Sikap', bobot: 15, ket: 'Partisipasi, adab, dan kedisiplinan di kelas' },
     { id: 'k2', nama: 'Praktik / Proyek', bobot: 15, ket: 'Hasil praktik, proyek, atau portofolio' },
@@ -1065,7 +1074,7 @@
         h('div', { class: 'kartu' }, h('table', { class: 'tabel-bobot' }, h('thead', null, h('tr', null, h('th', null, 'Komponen'), h('th', { class: 'c' }, 'Bobot'))),
           h('tbody', null, ks.map(k => h('tr', null, h('td', null, h('b', null, k.nama), k.ket ? h('small', { style: 'display:block;color:var(--abu)' }, k.ket) : null), h('td', { class: 'c' }, angka(Number(k.bobot) || 0, 0) + '%')))),
           h('tfoot', null, h('tr', null, h('th', null, 'KKM (batas tuntas)'), h('th', { class: 'c' }, String(a.kkm != null ? a.kkm : 75))))),
-          h('p', { class: 'contoh', style: 'margin:10px 0 0' }, 'Huruf: A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · E < 60')),
+          h('p', { class: 'contoh', style: 'margin:10px 0 0' }, teksPredikat(predikatAjar(a)))),
         h('a', { class: 'btn penuh', href: '#nilai-' + id }, ik('nilai'), 'Input Nilai')];
     }
     let ks = JSON.parse(JSON.stringify(a.komponen && a.komponen.length ? a.komponen : KOMPONEN_BAWAAN()));
@@ -1088,7 +1097,7 @@
     gambar(); hitung();
     return [kepalaHalaman('Komponen Penilaian', (a.kode ? a.kode + ' - ' : '') + a.mapel + ' · Kelas ' + namaKelas(a.kelas_id), '#nilai'),
       h('div', { class: 'kartu', style: 'margin-bottom:14px' }, medan('KKM (batas tuntas)', kkm, 'Total nilai di bawah KKM ditandai merah.'),
-        h('p', { class: 'contoh', style: 'margin:0' }, 'Huruf: A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · E < 60')),
+        h('p', { class: 'contoh', style: 'margin:0' }, teksPredikat(predikatAjar(a)))),
       jumlah, wadah,
       h('button', { class: 'btn garis', onclick: () => { ks.push({ id: 'k' + uuid().slice(0, 8), nama: '', bobot: 0, ket: '' }); gambar(); hitung(); } }, ik('plus'), 'Tambah komponen'),
       h('div', { class: 'lengket-bawah' }, h('button', { class: 'btn penuh', onclick: () => {
@@ -1107,6 +1116,7 @@
     const kerja = n ? JSON.parse(JSON.stringify(n)) : { ajar_id: id, kelas_id: a.kelas_id, data: {}, terbit: false };
     const terkunci = !!kerja.terbit;
     const kkm = Number(a.kkm != null ? a.kkm : 75);
+    const ps = predikatAjar(a);
     let tAuto;
     const ganda = kerja._ganda || []; delete kerja._ganda;
     const tulisNilai = () => {
@@ -1121,7 +1131,7 @@
     ss.forEach((s, i) => {
       const tot = h('td', { class: 'n total' }), hr = h('td', { class: 'huruf' });
       const tr = h('tr', null, h('td', { class: 'n' }, i + 1), h('td', { class: 'kol-nis' }, s.nis || '-'), h('td', { class: 'nm-kunci' }, s.nama));
-      const segar = () => { const r = nilaiTotal(a, kerja, s.id); const ada = adaNilai(kerja, s.id); tot.textContent = ada ? angka(r.total) : '-'; hr.textContent = ada ? huruf(r.total) : '-'; tr.classList.toggle('bawah-kkm', r.lengkap && r.total < kkm); };
+      const segar = () => { const r = nilaiTotal(a, kerja, s.id); const ada = adaNilai(kerja, s.id); tot.textContent = ada ? angka(r.total) : '-'; const pr = ada ? predikatNilai(r.total, ps) : null; hr.textContent = pr ? pr.huruf : '-'; hr.title = pr && pr.ket ? pr.ket : ''; tr.classList.toggle('bawah-kkm', r.lengkap && r.total < kkm); };
       ks.forEach((k, j) => {
         const v = (kerja.data[s.id] || {})[k.id];
         const cetakV = h('span', { class: 'nilai-cetak' }, v == null ? '' : String(v).replace('.', ','));
@@ -1145,7 +1155,7 @@
     const stat = h('div', { class: 'ringkas', 'aria-live': 'polite' });
     function hitungStat() {
       const tot = ss.map(s => nilaiTotal(a, kerja, s.id)); const lk = tot.filter(t => t.lengkap).map(t => t.total);
-      const dist = { A: 0, B: 0, C: 0, D: 0, E: 0 }; lk.forEach(t => dist[huruf(t)]++);
+      const dist = {}; ps.forEach(p => { dist[p.huruf] = 0; }); lk.forEach(t => dist[huruf(t, ps)]++);
       const ada = ss.filter(s => Object.keys(kerja.data[s.id] || {}).length).map(s => nilaiTotal(a, kerja, s.id).total);
       return { tot, lk, dist, rata: ada.length ? ada.reduce((x, y) => x + y, 0) / ada.length : 0, maks: lk.length ? Math.max(...lk) : 0, min: lk.length ? Math.min(...lk) : 0, tuntas: lk.filter(t => t >= kkm).length };
     }
@@ -1159,7 +1169,7 @@
         ks.map(k => h('th', { class: 'c', title: k.ket || '' }, k.nama, h('span', { class: 'bobot' }, angka(k.bobot, 0) + '%'))), h('th', { class: 'n' }, 'TOTAL'), h('th', { class: 'c' }, 'HURUF'))), tbody);
     function dataEkspor() {
       const head = ['No', 'NIS', 'Nama', ...ks.map(k => k.nama + ' (' + k.bobot + '%)'), 'Total', 'Huruf'];
-      const rows = ss.map((s, i) => { const r = nilaiTotal(a, kerja, s.id); return [i + 1, s.nis || '', s.nama, ...ks.map(k => { const v = (kerja.data[s.id] || {})[k.id]; return v == null ? '' : String(v).replace('.', ','); }), ...(adaNilai(kerja, s.id) ? [angka(r.total), huruf(r.total)] : ['', ''])]; });
+      const rows = ss.map((s, i) => { const r = nilaiTotal(a, kerja, s.id); return [i + 1, s.nis || '', s.nama, ...ks.map(k => { const v = (kerja.data[s.id] || {})[k.id]; return v == null ? '' : String(v).replace('.', ','); }), ...(adaNilai(kerja, s.id) ? [angka(r.total), huruf(r.total, ps)] : ['', ''])]; });
       return [head, ...rows];
     }
     function beritaAcara() {

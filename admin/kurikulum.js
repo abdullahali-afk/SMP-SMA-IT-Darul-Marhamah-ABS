@@ -1535,10 +1535,70 @@ function tabBobot(c) {
         jumlah, h('label', { class: 'kur-kkm' }, 'KKM ', kkm), btn));
   });
   const info = (t) => h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Hanya Admin dan Bidang Kurikulum ' + d.namaProgram(c.prog) + ' yang bisa mengubah pengaturan ini. ' + t);
-  if (modeSeragam(c)) return [info('Guru hanya mengisi nilai dan kehadiran; bobot dan KKM tampil terkunci di Portal Guru.'), pilihModeBobot(c), panelSeragam(c, daftarM)];
+  if (modeSeragam(c)) return [info('Guru hanya mengisi nilai dan kehadiran; bobot, KKM, dan predikat tampil terkunci di Portal Guru.'), pilihModeBobot(c), panelSeragam(c, daftarM), panelPredikat(c)];
   return [pilihModeBobot(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Hanya Admin dan Bidang Kurikulum ' + d.namaProgram(c.prog) + ' yang bisa mengubah pengaturan ini. Atur sekaligus untuk semua mapel di panel pertama, lalu sesuaikan per mata pelajaran di kartu di bawahnya (komponen nilai, KKM, bobot kehadiran). Guru hanya mengisi nilai dan kehadiran; bobot dan KKM tampil terkunci di Portal Guru. Pembagian baru otomatis memakai pengaturan yang tersimpan.'),
     panelSemuaMapel(c, daftarM),
+    panelPredikat(c),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
+}
+
+/* ---------- Predikat nilai (huruf) ---------- */
+// Predikat huruf dan batas nilai minimalnya per program: ag_pengaturan.data.predikat
+// [{huruf:'A', min:90, ket:'Sangat Baik'}, …] urut dari batas tertinggi; predikat terakhir selalu mulai 0.
+// Dipakai Portal Guru untuk kolom HURUF, sebaran huruf, ekspor, dan cetak. Kosong = bawaan A/B/C/D/E.
+const PREDIKAT_AWAL = () => [{ huruf: 'A', min: 90, ket: '' }, { huruf: 'B', min: 80, ket: '' }, { huruf: 'C', min: 70, ket: '' }, { huruf: 'D', min: 60, ket: '' }, { huruf: 'E', min: 0, ket: '' }];
+const predikatProgram = (c) => { const p = (ST.data.atur[c.prog] || {}).predikat; return Array.isArray(p) && p.length ? p : PREDIKAT_AWAL(); };
+const teksPredikat = (ps) => ps.map((x, i) => i === ps.length - 1 && ps.length > 1 ? x.huruf + ' < ' + ps[i - 1].min : x.huruf + ' ≥ ' + x.min).join(' · ');
+function panelPredikat(c) {
+  const d = D();
+  let ps = JSON.parse(JSON.stringify(predikatProgram(c)));
+  const wadah = h('div'), contoh = h('p', { class: 'ket', style: 'margin:8px 0 0' });
+  const segarContoh = () => { const v = ps.slice().sort((a, b) => (Number(b.min) || 0) - (Number(a.min) || 0)); contoh.textContent = 'Pratinjau: ' + teksPredikat(v.map((x, i) => i === v.length - 1 ? Object.assign({}, x, { min: 0 }) : x)); };
+  function gambarP() {
+    wadah.replaceChildren(h('div', { class: 'kur-predikat kepala' }, h('span', null, 'Predikat'), h('span', null, 'Nilai minimal'), h('span', null, 'Keterangan (opsional)'), h('span')),
+      ...ps.map((x, i) => {
+        const akhir = i === ps.length - 1;
+        return h('div', { class: 'kur-predikat' },
+          h('input', { type: 'text', value: x.huruf, maxlength: 12, placeholder: 'mis. A', 'aria-label': 'Predikat ke-' + (i + 1), oninput: (e) => { x.huruf = e.target.value; segarContoh(); } }),
+          akhir ? h('span', { class: 'ket' }, 'di bawah ' + (ps.length > 1 ? ps[i - 1].min : '-') + ' (sisa)')
+            : h('input', { type: 'number', min: 0, max: 100, step: 'any', value: x.min, 'aria-label': 'Nilai minimal ' + (x.huruf || ''), oninput: (e) => { x.min = e.target.value === '' ? '' : Number(e.target.value); segarContoh(); }, onchange: urutkan }),
+          h('input', { type: 'text', value: x.ket || '', maxlength: 40, placeholder: 'mis. Sangat Baik', 'aria-label': 'Keterangan ' + (x.huruf || ''), oninput: (e) => { x.ket = e.target.value; } }),
+          h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus predikat', disabled: ps.length <= 1, onclick: () => { ps.splice(i, 1); if (ps.length) ps[ps.length - 1].min = 0; gambarP(); } }, '×'));
+      }));
+    segarContoh();
+  }
+  // Predikat baru disisipkan di atas predikat terbawah, batasnya separuh batas di atasnya.
+  const tambah = () => { const n = ps.length; ps.splice(n - 1, 0, { huruf: '', min: n >= 2 ? Math.round((Number(ps[n - 2].min) || 0) / 2) : 50, ket: '' }); gambarP(); };
+  // Saat batas selesai diubah, urutkan ulang dari tertinggi (predikat terbawah tetap di bawah).
+  const urutkan = () => { const akhir = ps.pop(); ps.sort((a, b) => (Number(b.min) || 0) - (Number(a.min) || 0)); ps.push(akhir); gambarP(); };
+  gambarP();
+  const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
+    const v = ps.map((x, i) => ({ huruf: String(x.huruf || '').trim(), min: i === ps.length - 1 ? 0 : x.min, ket: String(x.ket || '').trim() }));
+    if (!v.length) return toast('Minimal satu predikat.', true);
+    if (v.some(x => !x.huruf)) return toast('Setiap predikat harus diberi nama, mis. A atau B+.', true);
+    if (new Set(v.map(x => x.huruf.toLowerCase())).size !== v.length) return toast('Nama predikat tidak boleh sama.', true);
+    for (const x of v) { const m = Number(x.min); if (x.min === '' || x.min == null || !(m >= 0 && m <= 100)) return toast('Nilai minimal ' + x.huruf + ' harus 0 sampai 100.', true); x.min = m; }
+    v.sort((a, b) => b.min - a.min);
+    for (let i = 1; i < v.length; i++) if (v[i].min === v[i - 1].min) return toast('Batas ' + v[i - 1].huruf + ' dan ' + v[i].huruf + ' sama (' + v[i].min + '). Bedakan batasnya.', true);
+    v[v.length - 1].min = 0;
+    v.forEach(x => { if (!x.ket) delete x.ket; });
+    d.sibuk(btn, true, 'Menyimpan…');
+    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { predikat: v });
+    const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    d.sibuk(btn, false, 'Simpan predikat');
+    if (error) return toast('Gagal: ' + galat(error), true);
+    ST.data.atur[c.prog] = data;
+    toast('Predikat nilai ' + d.namaProgram(c.prog) + ' disimpan: ' + teksPredikat(v)); muatUlang();
+  } }, 'Simpan predikat');
+  const tersimpan = Array.isArray((ST.data.atur[c.prog] || {}).predikat) && (ST.data.atur[c.prog] || {}).predikat.length;
+  return h('div', { class: 'panel kur-bobot', style: 'margin-bottom:18px' },
+    h('div', { class: 'kur-baris' }, h('h2', null, 'Predikat nilai (huruf)'), h('span', { class: 'ket' }, tersimpan ? 'Tersimpan: ' + teksPredikat(predikatProgram(c)) : 'Bawaan: A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · E < 60')),
+    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Berlaku untuk semua mata pelajaran ' + d.namaProgram(c.prog) + '. Nilai total ≥ batas minimal mendapat predikat itu. Boleh menambah atau mengganti nama, mis. A+, A, A-, atau keterangan "Sangat Baik". Predikat paling bawah otomatis menampung nilai sisanya. Dipakai kolom HURUF, sebaran huruf, ekspor, dan cetak di Portal Guru.'),
+    wadah, contoh,
+    h('div', { class: 'kur-baris', style: 'margin-top:10px' },
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: tambah }, '+ Predikat'),
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ps = PREDIKAT_AWAL(); gambarP(); } }, 'Kembalikan bawaan'),
+      h('span', { style: 'flex:1' }), btn));
 }
 
 /* ---------- Tab: Mata pelajaran (daftar SMP & SMA per program) ---------- */

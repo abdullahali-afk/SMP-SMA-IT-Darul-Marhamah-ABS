@@ -359,3 +359,5 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-sudah{color:var(--hijau,#1e7a46);font-weight:600;margin:8px 0 0}
 .pesan.sukses{background:#eaf6ef;border-color:#bfe3cc;color:#14532d}
 .kur-yatim td{background:#fdecec}
+.kur-predikat{display:grid;grid-template-columns:110px 130px 1fr 30px;gap:8px;align-items:center;margin-bottom:6px}.kur-predikat.kepala{font-size:.8rem;color:var(--abu,#6b7b73);font-weight:600;margin-bottom:4px}
+@media(max-width:700px){.kur-predikat{grid-template-columns:80px 100px 1fr 30px}}
