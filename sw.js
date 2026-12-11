@@ -3,7 +3,7 @@
 //   (data guru disimpan sendiri oleh aplikasinya lalu disinkron ke Supabase saat online).
 // - Halaman lain: selalu dari internet; jika tidak ada koneksi tampil halaman "Tidak ada koneksi".
 // Data Supabase tidak pernah disimpan di cache.
-const CACHE = 'dm-aplikasi-v16';
+const CACHE = 'dm-aplikasi-v17';
 const DASAR = self.registration.scope;
 const OFFLINE = new URL('aplikasi/offline.html', DASAR).href;
 const GURU = new URL('guru/', DASAR).href;
