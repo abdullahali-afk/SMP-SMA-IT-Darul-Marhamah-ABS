@@ -211,6 +211,8 @@ function kerangka(judul, sub, ...isi) {
     h('a', { href: '#', onclick: (e) => { e.preventDefault(); sb.auth.signOut(); } }, h('span', null, '🚪'), 'Keluar'));
   const burger = h('button', { class: 'burger', 'aria-label': 'Menu', onclick: () => samping.classList.toggle('buka') }, '☰');
   samping.addEventListener('click', (e) => { if (e.target.closest('a')) samping.classList.remove('buka'); });
+  // HP: ketuk di luar menu samping untuk menutupnya
+  if (!window.__tutupSamping) { window.__tutupSamping = true; document.addEventListener('click', (e) => { const sp = document.querySelector('.samping.buka'); if (sp && !e.target.closest('.samping,.burger')) sp.classList.remove('buka'); }); }
   const atas = h('div', { class: 'atas' }, burger, h('div', { class: 'siapa' }, 'Masuk sebagai ', h('b', null, profil.nama || profil.email), h('span', { class: 'lencana' }, peranSaya.nama + (programSaya() ? ' · ' + namaProgram(programSaya()) : ''))));
   app.replaceChildren(h('div', { class: 'kerangka' }, samping, h('div', { class: 'utama' }, atas,
     h('div', { class: 'isi' }, h('h1', null, judul), sub ? h('p', { class: 'sub' }, sub) : null, ...isi))));
