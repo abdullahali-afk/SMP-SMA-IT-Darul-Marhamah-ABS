@@ -755,8 +755,8 @@
     const hk = hariKe(new Date());
     let jam = (() => { const kos = []; for (let i = 0; i < n; i++) if (!tg[i]) kos.push(i); const hrIni = kos.filter(i => jamA[i].hari === hk); return hrIni.length ? hrIni[0] : kos.length ? kos[0] : 0; })();
     let urut = S.pref.urutHadir === 'nis' ? 'nis' : 'nama';
-    const isiJam = i => { ss.forEach(s => { if (!kode[s.id][i]) kode[s.id][i] = 'H'; }); };
-    isiJam(jam);
+    // Tidak ada pilihan bawaan: guru wajib memilih H/S/I/A untuk setiap santri.
+    const belumIsi = i => ss.filter(s => !kode[s.id][i]);
     const infoJam = i => { const x = jamA[i]; return x.j ? HARI_KE[x.hari] + ' ' + (x.mulai || '') + (x.selesai ? '-' + x.selesai : '') : 'Belum terjadwal'; };
 
     // ---- Kehadiran santri (per jam) ----
@@ -766,7 +766,8 @@
     const daftarEl = h('div');
     function perbaruiRingkas() {
       const c = { H: 0, S: 0, I: 0, A: 0 }; ss.forEach(s => { const k = kode[s.id][jam]; if (c[k] != null) c[k]++; });
-      ringkas.replaceChildren(...KODE.map(k => h('span', { class: 's-' + k }, LBL_HADIR[k] + ' ' + c[k])));
+      const blm = belumIsi(jam).length;
+      ringkas.replaceChildren(...KODE.map(k => h('span', { class: 's-' + k }, LBL_HADIR[k] + ' ' + c[k])), blm ? h('span', { class: 's-belum' }, 'Belum diisi ' + blm) : null);
     }
     function gambarTab() {
       tabJam.replaceChildren(...jamA.map((x, i) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === jam), title: infoJam(i), onclick: () => pilihJam(i) },
@@ -778,8 +779,8 @@
       daftarEl.replaceChildren(...urutan.map((s, i) => {
         const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kehadiran ' + s.nama });
         KODE.forEach(k => seg.append(h('button', { type: 'button', class: k, title: LBL_HADIR[k], 'aria-label': LBL_HADIR[k], 'aria-pressed': String(kode[s.id][jam] === k),
-          onclick: () => { kode[s.id][jam] = k; ubahJam.add(jam); kotor = true; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(k)))); perbaruiRingkas(); } }, k)));
-        return h('div', { class: 'hadir-baris' }, h('span', { class: 'no' }, i + 1), h('span', { class: 'nm' }, s.nama, s.nis ? h('small', null, s.nis) : null), seg);
+          onclick: () => { kode[s.id][jam] = k; ubahJam.add(jam); kotor = true; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(k)))); seg.parentNode.classList.remove('belum'); perbaruiRingkas(); } }, k)));
+        return h('div', { class: 'hadir-baris', 'data-sid': s.id }, h('span', { class: 'no' }, i + 1), h('span', { class: 'nm' }, s.nama, s.nis ? h('small', null, s.nis) : null), seg);
       }));
       perbaruiRingkas();
     }
@@ -823,7 +824,7 @@
     const btnLink = h('button', { class: 'btn garis kecil', type: 'button', onclick: () => { const r = barisLink(); linkWadah.append(r); r.querySelector('input').focus(); } }, ik('plus'), 'Tambah Link');
 
     function pilihJam(i) {
-      jam = i; isiJam(i); pilJam.value = String(i); tglIn.value = tgK[i] || '';
+      jam = i; pilJam.value = String(i); tglIn.value = tgK[i] || '';
       gambarTab(); gambarDaftar();
     }
     function salinKeJam() {
@@ -844,7 +845,20 @@
     }
 
     const btnSimpan = h('button', { class: 'btn penuh', onclick: () => {
-      ubahJam.add(jam);
+      // Jam yang sedang dibuka ikut disimpan bila sudah tersimpan sebelumnya, ada isian, atau tidak ada jam lain yang diubah.
+      const ikutJam = tg[jam] || ss.some(s => kode[s.id][jam]) || !ubahJam.size;
+      for (const i of [...new Set([...ubahJam, ...(ikutJam ? [jam] : [])])].sort((x, y) => x - y)) {
+        const blm = belumIsi(i);
+        if (blm.length) {
+          pilihJam(i);
+          const ids = new Set(blm.map(s => s.id));
+          daftarEl.querySelectorAll('.hadir-baris').forEach(b => b.classList.toggle('belum', ids.has(b.dataset.sid)));
+          const pertama = daftarEl.querySelector('.hadir-baris.belum'); if (pertama) pertama.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          toast(blm.length + ' santri belum dipilih kehadirannya di Jam ke-' + (i + 1) + '. Pilih H/S/I/A untuk setiap santri.');
+          return;
+        }
+      }
+      if (ikutJam) ubahJam.add(jam);
       for (const i of ubahJam) if (!tgK[i]) { pilihJam(i); toast('Isi tanggal Jam ke-' + (i + 1) + '.'); tglIn.focus(); return; }
       const mat = pilihan === LAIN ? materiLain.value.trim() : String(rencana[Number(pilihan)] || '').trim();
       if (!mat) { toast(pilihan === LAIN ? 'Tulis materi yang diajarkan.' : 'Pilih materi dari RPS.'); (pilihan === LAIN ? materiLain : daftarMateri).focus(); return; }

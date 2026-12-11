@@ -162,6 +162,8 @@ textarea{min-height:90px;resize:vertical;line-height:1.5}
 .s-H{background:#dcf5e8;color:#0b7a4b}.s-T{background:#efe7ff;color:#5a3fc8}.s-S{background:#dcecff;color:#1f5fb4}.s-I{background:#fff0d4;color:#8a5a00}.s-A{background:#fde0e0;color:#a32121}
 .hadir-baris{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--garis)}
 .hadir-baris:last-child{border-bottom:0}
+.hadir-baris.belum{background:#fff4f4;box-shadow:inset 3px 0 0 #d33c3c;border-radius:6px;padding-left:10px;padding-right:6px}
+.s-belum{background:#eef0f3;color:#5b6472}
 .hadir-baris .no{width:28px;text-align:right;color:var(--abu);font-variant-numeric:tabular-nums;flex:none}
 .hadir-baris .nm{flex:1;font-weight:600;line-height:1.25}
 .hadir-baris .nm small{display:block;color:var(--abu);font-weight:400;font-size:13px}
