@@ -3,7 +3,19 @@
 <meta name="theme-color" content="#076d45"><title>Tidak ada koneksi</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#076d45;color:#fff;text-align:center;padding:24px;box-sizing:border-box}
 .k{background:#fff;color:#2b2a2b;border-radius:12px;padding:28px 22px;max-width:360px}h1{font-size:1.15rem;color:#044a2f;margin:.4em 0}
-button{margin-top:14px;background:#076d45;color:#fff;border:0;border-radius:7px;padding:10px 20px;font-weight:600;font-size:1rem}</style></head>
+button,a.b{display:inline-block;margin-top:14px;background:#076d45;color:#fff;border:0;border-radius:7px;padding:10px 20px;font-weight:600;font-size:1rem;text-decoration:none}
+button.g{background:#fff;color:#076d45;border:2px solid #076d45}#guru{display:none;margin-top:16px;padding-top:14px;border-top:1px solid #e3e3e3}#guru p{font-size:.9rem;margin:0}</style></head>
 <body><div class="k"><div style="font-size:42px">📶</div><h1>Tidak ada koneksi internet</h1>
-<p>Aplikasi Darul Marhamah membutuhkan internet. Periksa sinyal atau paket data Anda, lalu coba lagi.</p>
-<button onclick="location.reload()">Coba lagi</button></div></body></html>
+<p>Halaman ini membutuhkan internet. Periksa sinyal atau paket data Anda, lalu coba lagi.</p>
+<button class="g" onclick="location.reload()">Coba lagi</button>
+<div id="guru"><p><b>Guru:</b> absen dan nilai tetap bisa diisi tanpa internet. Data tersimpan di HP dan terkirim otomatis saat online.</p>
+<a class="b" id="keGuru" href="/guru/">Buka Portal Guru</a></div></div>
+<script>
+// Tampilkan jalan pintas ke Portal Guru bila guru pernah masuk di perangkat ini (tampilannya tersimpan untuk offline).
+try {
+  if (localStorage.getItem('dmguru:akun')) {
+    document.getElementById('guru').style.display = 'block';
+    var u = new URL('/guru/', location.href); document.getElementById('keGuru').href = u.href;
+  }
+} catch (e) {}
+</script></body></html>

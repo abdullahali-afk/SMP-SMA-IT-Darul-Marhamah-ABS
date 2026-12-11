@@ -78,8 +78,20 @@
 
   async function mulai() {
     var cfg = {};
-    try { cfg = await (await fetch('../admin/konfigurasi.json', { cache: 'no-store' })).json(); } catch (e) { /* abaikan */ }
-    if (!cfg.url || !cfg.anonKey || !window.supabase) {
+    try {
+      var batas = new Promise(function (_, tolak) { setTimeout(function () { tolak(new Error('lambat')); }, 6000); });
+      cfg = await (await Promise.race([fetch('../admin/konfigurasi.json', { cache: 'no-store' }), batas])).json();
+    } catch (e) { /* abaikan */ }
+    // Offline: pakai konfigurasi yang tersimpan oleh Portal Guru.
+    if (!cfg || !cfg.url) { try { cfg = JSON.parse(baca('dmguru:cfg') || 'null') || {}; } catch (e) { cfg = {}; } }
+    var guruTersimpan = !!baca('dmguru:akun');
+    if (cfg.url && !navigator.onLine && guruTersimpan && !/ganti/.test(location.hash)) {
+      // Tanpa internet: langsung buka Portal Guru (absen & nilai tetap bisa diisi, terkirim saat online).
+      location.replace(URL_GURU);
+      return;
+    }
+    if (!cfg.url || !cfg.anonKey) {
+      if (guruTersimpan) { location.replace(URL_GURU); return; }
       isi.replaceChildren(h('div', { class: 'pesan galat' }, 'Tidak dapat terhubung. Periksa koneksi internet Anda, lalu ',
         h('a', { href: location.href }, 'muat ulang'), '.'));
       return;
@@ -92,6 +104,11 @@
       var t = baca(TERAKHIR);
       var tujuan = adaPpdb && adaPanel ? (t === 'ppdb' ? URL_PPDB : t === 'guru' ? URL_GURU : URL_PANEL) : adaPpdb ? URL_PPDB : (t === 'guru' ? URL_GURU : URL_PANEL);
       location.replace(tujuan);
+      return;
+    }
+    if (!window.supabase) {
+      isi.replaceChildren(h('div', { class: 'pesan galat' }, 'Tidak dapat terhubung. Periksa koneksi internet Anda, lalu ',
+        h('a', { href: location.href }, 'muat ulang'), '.'));
       return;
     }
     tampilMasuk(cfg, KUNCI_PANEL);

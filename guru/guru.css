@@ -39,9 +39,10 @@ svg.ik{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .pil{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:7px 14px;font-weight:700;font-size:14px;background:var(--hijau);color:#fff;border:0;cursor:pointer;white-space:nowrap}
 .pil.sinkron{background:var(--hijau-muda);color:var(--hijau-tua);font-weight:700;font-size:13px;padding:6px 12px}
 :root[data-theme=dark] .pil.sinkron{color:#bfe8d0}
+.hanya-hp{display:none}
 .pil.sinkron.tunggu{background:#fff1dc;color:#8a5200}.pil.sinkron.galat{background:#fde6e6;color:#9b2020}
 .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--hijau);color:#fff;font-weight:800;font-size:18px;border:0;cursor:pointer;flex:none}
-@media (max-width:640px){.kepala .merek small,.sembunyi-hp{display:none}.kepala .merek b{font-size:16px}.kepala{gap:6px}.pil{padding:7px 11px;font-size:13px}.pil.sinkron{padding:6px 8px}}
+@media (max-width:640px){.kepala .merek small,.sembunyi-hp{display:none}.hanya-hp{display:inline}.kepala .merek b{font-size:16px}.kepala{gap:6px}.pil{padding:7px 11px;font-size:13px}.pil.sinkron{padding:6px 8px}}
 @media (max-width:400px){.pil .panjang{display:none}}
 @media (max-width:350px){.kepala .merek b{display:none}}
 @media (max-width:600px){.kol-nis{display:none}}
