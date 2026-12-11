@@ -1724,7 +1724,7 @@ function tabGuruWali(c) {
       return h('div', { class: 'panel' },
         h('div', { class: 'kur-baris' }, h('h2', null, k.nama), h('span', { class: 'ket' }, ss.length + ' santri · ' + ss.filter(x => !x.guru_wali).length + ' belum punya Guru Wali')),
         ss.length ? [h('div', { class: 'kur-baris', style: 'gap:8px;margin:8px 0 12px' }, h('span', { class: 'ket' }, 'Satu guru untuk semua santri kelas ini:'), massal, btnMassal),
-          h('div', { class: 'tabel-wrap' }, h('table', null, h('thead', null, h('tr', null, ['No', 'NIS', 'Nama santri', 'Guru Wali'].map(t => h('th', null, t)))),
+          h('div', { class: 'tabel-wrap' }, h('table', { class: 'kur-tabel-gw' }, h('thead', null, h('tr', null, ['No', 'NIS', 'Nama santri', 'Guru Wali'].map(t => h('th', null, t)))),
             h('tbody', null, ss.map((x, i) => {
               const sel = h('select', { onchange: async () => { if (await simpanGW([x.id], sel.value, sel)) { x.guru_wali = sel.value || null; toast('Guru Wali ' + x.nama + ' disimpan.'); } else sel.value = x.guru_wali || ''; } }, opsiGuru(x.guru_wali));
               return h('tr', null, h('td', null, i + 1), h('td', null, x.nis || '-'), h('td', null, x.nama), h('td', null, sel));

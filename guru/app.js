@@ -603,6 +603,7 @@
     if (!ajar.length) isi.push(tidakAdaAjar());
     const belumRps = ajar.filter(a => !rpsLengkap(a));
     if (belumRps.length) isi.splice(isi.length - 1, 0, h('div', { class: 'pesan peringatan' }, h('b', null, 'RPS belum lengkap: '), belumRps.map(a => a.mapel + ' ' + namaKelas(a.kelas_id)).join(', ') + '. Daftar hadir kelas itu terbuka setelah materi semua pertemuan diisi. ', h('a', { href: belumRps.length === 1 ? '#rencana-' + belumRps[0].id : '#rencana' }, 'Isi RPS')));
+    if (!ajar.length) { /* sudah ditampilkan di atas */ }
     else if (!slotHariIni.length) isi.push(h('div', { class: 'kartu', style: 'color:var(--abu)' }, 'Tidak ada jadwal mengajar hari ' + HARI[sekarang.getDay()] + '. ', h('a', { href: '#jadwal' }, 'Lihat jadwal sepekan')));
     else isi.push(h('div', null, slotHariIni.map(({ a, j }) => slotJadwal(a, j, sudahHariIni(a)))));
     // Menu cepat
@@ -995,8 +996,8 @@
       const p = byKe[ke]; const r = rencana[ke - 1] || '';
       const links = (p && Array.isArray(p.tautan)) ? p.tautan : [];
       baris.push(h('tr', null, h('td', { class: 'c ke' }, ke),
-        h('td', { dir: 'auto', class: 'teks-rr' }, r || h('span', { class: 'kosong-rr' }, '—')),
-        h('td', { class: 'teks-rr' }, p ? [
+        h('td', { dir: 'auto', class: 'teks-rr', 'data-l': 'Rencana' }, r || h('span', { class: 'kosong-rr' }, '—')),
+        h('td', { class: 'teks-rr', 'data-l': 'Realisasi' }, p ? [
           h('div', { dir: 'auto' }, p.materi || ''),
           p.materi && r && String(p.materi).trim() !== String(r).trim() ? h('span', { class: 'beda-rencana' }, (() => { const i = rencana.findIndex(x => x && String(x).trim() === String(p.materi).trim()); return i >= 0 ? 'Materi RPS pertemuan ' + (i + 1) : 'Di luar RPS'; })()) : null,
           p.kegiatan ? h('div', { dir: 'auto', class: 'keg' }, p.kegiatan) : null,
@@ -1553,8 +1554,8 @@
       ubahS ? h('div', { class: 'baris-alat' }, h('button', { class: 'btn', onclick: () => formSiswa(null, id) }, ik('plus'), 'Tambah santri'), h('button', { class: 'btn garis', onclick: () => tempelSiswa(id) }, ik('salin'), 'Isi dari Excel (templat/unggah/tempel)'))
         : h('p', { class: 'contoh' }, 'Daftar santri diisi oleh admin atau wali kelas.')];
     if (!ss.length) return isi.concat(kosong('Belum ada santri', ubahS ? 'Cara tercepat: klik "Isi dari Excel", unduh templat, isi, lalu unggah filenya.' : 'Daftar santri diisi oleh admin atau wali kelas.'));
-    isi.push(h('div', { class: 'kartu' }, h('table', { class: 'stack' }, h('thead', null, h('tr', null, h('th', { class: 'n' }, 'No'), h('th', null, 'NIS'), h('th', null, 'Nama'), h('th', null, 'L/P'), h('th', null, ''))),
-      h('tbody', null, ss.map((s, i) => h('tr', null, h('td', { class: 'n' }, i + 1), h('td', null, s.nis || '-'), h('td', null, h('b', null, s.nama)), h('td', null, s.jk || '-'), h('td', null, h('button', { class: 'btn garis kecil', onclick: () => formSiswa(s, id) }, 'Ubah'))))))));
+    isi.push(h('div', { class: 'kartu' }, h('table', { class: 'tabel-santri' }, h('thead', null, h('tr', null, h('th', { class: 'n' }, 'No'), h('th', null, 'NIS'), h('th', null, 'Nama'), h('th', null, 'L/P'), h('th', null, ''))),
+      h('tbody', null, ss.map((s, i) => h('tr', null, h('td', { class: 'n' }, i + 1), h('td', { class: 'ts-nis' }, s.nis || '-'), h('td', { class: 'ts-nm' }, h('b', null, s.nama)), h('td', { class: 'ts-jk' }, s.jk || '-'), h('td', { class: 'ts-b' }, h('button', { class: 'btn garis kecil', onclick: () => formSiswa(s, id) }, 'Ubah'))))))));
     return isi;
   }
   function formSiswa(s, kelasId) {

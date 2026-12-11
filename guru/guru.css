@@ -218,12 +218,12 @@ th.nm-kunci{background:var(--sorot)}
 .soal ol{margin:6px 0 0;padding-left:22px}
 .soal li.kunci{font-weight:800;color:var(--hijau-2)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;background:var(--sorot);border:1px solid var(--garis);margin-right:4px}
-.pilih-soal{width:22px;height:22px;margin-top:3px;accent-color:var(--hijau)}
+.pilih-soal{width:26px;height:26px;margin-top:3px;accent-color:var(--hijau)}
 
 /* ---------- Lembar bawah (sheet) ---------- */
 .lapis{position:fixed;inset:0;z-index:60;background:rgba(10,20,15,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s}
 .lapis.buka{opacity:1}
-.sheet{width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--kartu);border-radius:20px 20px 0 0;transform:translateY(30px);transition:transform .2s}
+.sheet{width:min(640px,100%);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;background:var(--kartu);border-radius:20px 20px 0 0;transform:translateY(30px);transition:transform .2s}
 .lapis.buka .sheet{transform:none}
 @media (min-width:700px){.lapis{align-items:center}.sheet{border-radius:20px}}
 .sheet-kepala{display:flex;align-items:center;gap:8px;padding:12px 10px 12px 20px;border-bottom:1px solid var(--garis)}
@@ -392,3 +392,48 @@ table.grid-hadir th.jam{color:var(--ungu);font-weight:800}
 .baris-rps-isi .no-rps{font-weight:700;font-size:.95rem}
 .baris-rps-isi textarea{min-height:58px}
 .baris-rps-isi textarea.kosong-rps{border-color:#f0c48a;background:#fffaf2}
+
+/* ===== Rapi di HP (layar kecil) ===== */
+.tab-ajar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-ajar::-webkit-scrollbar{display:none}
+.tab-ajar a,.tab-ajar button{white-space:nowrap;flex:none}
+.info-tabel dd{overflow-wrap:anywhere}
+@media (max-width:420px){
+  .kepala{padding-left:max(6px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));gap:4px}
+  .kepala .merek{gap:6px}
+  .kepala .merek img{width:30px;height:30px}
+  .kepala .merek b{font-size:15px}
+  .tbl-ikon{width:40px;height:40px}
+  .avatar{width:40px;height:40px;font-size:16px}
+  .pil{padding:7px 10px}
+  main{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .kartu{padding:14px}
+  .tab-ajar a,.tab-ajar button{padding:9px 10px}
+}
+@media (max-width:600px){
+  /* Kartu kelas ajar: tombol rapi 2 kolom */
+  .kartu.ajar .aksi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kartu.ajar .aksi .btn{justify-content:center;width:100%;margin:0;white-space:normal;text-align:center;line-height:1.2;padding-left:8px;padding-right:8px}
+  .kartu.ajar .aksi .ringkas{grid-column:1/-1}
+  /* Kolom nama yang menempel saat tabel digeser: lebih ramping */
+  td.nm-kunci,th.nm-kunci{min-width:108px;max-width:140px}
+  table.grid-hadir td.nm-kunci{white-space:normal;line-height:1.2;font-size:13px}
+  table.nilai td.nm-kunci{font-size:14px;line-height:1.25}
+  /* Rencana & Realisasi: kartu per pertemuan */
+  table.tabel-rr thead{display:none}
+  table.tabel-rr,table.tabel-rr tbody,table.tabel-rr tr,table.tabel-rr td{display:block;width:auto!important;min-width:0!important}
+  table.tabel-rr tr{border:1px solid var(--garis);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  table.tabel-rr td{border:0!important;padding:8px 12px}
+  table.tabel-rr td.ke{background:var(--sorot);text-align:left}
+  table.tabel-rr td.ke::before{content:"Pertemuan "}
+  table.tabel-rr td.teks-rr::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--abu);white-space:normal}
+  /* Daftar santri kelas: satu baris ringkas per santri */
+  table.tabel-santri thead{display:none}
+  table.tabel-santri tr{display:grid;grid-template-columns:30px auto 1fr auto;grid-template-areas:"n nm nm b" "n nis jk b";column-gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--garis)}
+  table.tabel-santri td{border:0;padding:0}
+  table.tabel-santri td.n{grid-area:n;color:var(--abu);text-align:right;align-self:start}
+  table.tabel-santri td.ts-nm{grid-area:nm}
+  table.tabel-santri td.ts-nis{grid-area:nis;color:var(--abu);font-size:13px}
+  table.tabel-santri td.ts-jk{grid-area:jk;color:var(--abu);font-size:13px}
+  table.tabel-santri td.ts-b{grid-area:b}
+}
