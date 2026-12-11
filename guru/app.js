@@ -516,6 +516,13 @@
   const kelasPilihan = () => daftar('kelas').sort(urutKelas);
   // Kelas hanya diubah admin; daftar santri oleh admin atau wali kelasnya (dijaga juga oleh RLS).
   const bolehKelas = () => S.admin;
+  // Kelas yang tampil di "Kelas & Santri": admin & Bidang Kurikulum melihat semua kelas; guru hanya kelas
+  // yang ia ajar (pembagian mengajar, program apa pun), kelas yang ia walikan, dan kelas santri bimbingannya.
+  const kelasTampil = () => {
+    if (S.admin || S.kurikulum) return kelasPilihan();
+    const id = new Set(daftar('ajar', a => a.guru_id === S.uid).map(a => a.kelas_id).concat(daftar('siswa', x => x.guru_wali === S.uid).map(x => x.kelas_id)));
+    return kelasPilihan().filter(k => k.wali === S.uid || id.has(k.id));
+  };
   const bolehSantri = (kelasId) => { const k = DB.data.kelas[kelasId]; return bolehKelas() || S.kurikulum || !!(k && k.wali === S.uid); };
   // RPS lengkap = materi semua pertemuan (1..target) terisi. Daftar hadir baru bisa diisi setelah itu (dijaga juga di database).
   const rpsTerisi = a => ((a.rencana && a.rencana.materi) || []).slice(0, a.target || 16).filter(x => x && String(x).trim()).length;
@@ -1467,17 +1474,20 @@
 
   /* ================= Kelas & Santri ================= */
   function vKelas() {
-    const kls = kelasPilihan();
+    const kls = kelasTampil();
     const isi = [kepalaHalaman('Kelas & Santri', bolehKelas() ? 'Data bersama untuk semua guru' : 'Kelas diatur admin · daftar santri diisi wali kelas', '#beranda', bolehKelas() ? h('button', { class: 'btn kecil', onclick: () => formKelas(null) }, ik('plus'), 'Kelas') : null)];
     if (!kls.length) return isi.concat(bolehKelas() ? kosong('Belum ada kelas', 'Tambahkan kelas, lalu tempel daftar nama santri sekaligus dari Excel.', h('button', { class: 'btn', onclick: () => formKelas(null) }, ik('plus'), 'Tambah kelas'))
       : kosong('Belum ada kelas', 'Kelas dibuat oleh admin sekolah di Panel Admin → Pembagian Mengajar.'));
-    ['SMP', 'SMA'].forEach(j => {
-      const d = kls.filter(k => (k.jenjang || 'SMP') === j); if (!d.length) return;
-      isi.push(h('h3', { class: 'judul' }, j + ' IT Darul Marhamah'), h('div', { class: 'ubin-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(220px,1fr))' }, d.map(k =>
+    // Kelas dikelompokkan per program (Takhassus / Tahfizh) lalu jenjang, agar kelas dua program tidak bercampur.
+    const NAMA_PROG = { takhassus: 'Program Takhassus', tahfizh: 'Program Tahfizh' };
+    const progs = [...new Set(kls.map(k => k.program || ''))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b));
+    progs.forEach(p => ['SMP', 'SMA'].forEach(j => {
+      const d = kls.filter(k => (k.program || '') === p && (k.jenjang || 'SMP') === j); if (!d.length) return;
+      isi.push(h('h3', { class: 'judul' }, j + ' IT Darul Marhamah' + (progs.length > 1 ? ' · ' + (NAMA_PROG[p] || p || 'Tanpa program') : '')), h('div', { class: 'ubin-grid', style: 'grid-template-columns:repeat(auto-fill,minmax(220px,1fr))' }, d.map(k =>
         h('a', { class: 'kartu', href: '#kelas-' + k.id, style: 'text-decoration:none;color:inherit;display:flex;gap:12px;align-items:center' },
           h('span', { class: 'ik-ubin w-tosca', style: 'width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none' }, ik('santri')),
           h('div', null, h('b', { style: 'display:block' }, k.nama), h('small', { style: 'color:var(--abu)' }, siswaKelas(k.id).length + ' santri' + (k.wali ? ' · Wali: ' + namaGuru(k.wali) : '')))))));
-    });
+    }));
     return isi;
   }
   function formKelas(k) {
