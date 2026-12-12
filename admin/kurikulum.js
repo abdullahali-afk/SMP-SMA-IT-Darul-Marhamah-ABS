@@ -1074,7 +1074,7 @@ function tabJadwal(c) {
     const lg = legendaGuru(c), lebar = (j) => 2 + kls[j].length;
     const thead = h('thead', null,
       h('tr', null, h('th', { rowspan: 2 }, 'Hari'), jj.map(j => h('th', { colspan: lebar(j), class: 'kur-gab-jenjang' }, j))),
-      h('tr', null, jj.map(j => [h('th', null, 'Jam'), h('th', null, 'Waktu'), kls[j].map(k => h('th', null, k.nama))])));
+      h('tr', null, jj.flatMap(j => [h('th', null, 'Jam'), h('th', null, 'Waktu'), ...kls[j].map(k => h('th', null, k.nama))])));
     const tbody = h('tbody');
     c.atur.hari.forEach(x => {
       const rows = barisGabungan(c, x, jj);
