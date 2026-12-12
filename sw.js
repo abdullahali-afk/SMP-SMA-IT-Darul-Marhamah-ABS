@@ -6,7 +6,7 @@
 // - Halaman lain: selalu dari internet; jika tidak ada koneksi tampil halaman "Tidak ada koneksi"
 //   (dengan tombol ke Portal Guru bila pernah dipakai di perangkat ini).
 // Data Supabase tidak pernah disimpan di cache.
-const CACHE = 'dm-aplikasi-v25';
+const CACHE = 'dm-aplikasi-v26';
 const DASAR = self.registration.scope;
 const OFFLINE = new URL('aplikasi/offline.html', DASAR).href;
 const GURU = new URL('guru/', DASAR).href;
@@ -15,7 +15,7 @@ const ADMIN_CSS = new URL('admin/admin.css', DASAR).href; // tampilan halaman ma
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const KONFIG = new URL('admin/konfigurasi.json', DASAR).href;
 const LEMBAR = new URL('assets/lembar.js', DASAR).href; // baca/buat Excel untuk daftar santri
-const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=12', GURU + 'app.js?v=22', LEMBAR + '?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
+const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=12', GURU + 'app.js?v=23', LEMBAR + '?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
