@@ -306,7 +306,7 @@ function gambar() {
   const saklar = h('div', { class: 'saklar-program', role: 'group', 'aria-label': 'Program' },
     d.PROGRAM_PPDB.filter(([k]) => !kunci || k === kunci).map(([k, t]) => h('button', { type: 'button', class: k === c.prog ? 'aktif' : null, 'aria-pressed': String(k === c.prog),
       onclick: () => { if (ST.program === k) return; if (ST.draf && drafBerubah(ctx()).length && !confirm('Perubahan jadwal belum disimpan. Pindah program?')) return; ST.program = k; ST.modeBobot = null; tulis('kur-program', k); ST.draf = null; ST.gagal = {}; d.bersih(); gambar(); } },
-      h('span', null, t), h('span', { class: 'jml' }, ST.data.kelas.filter(x => x.program === k).length))));
+      t)));
   const y0 = new Date().getFullYear();
   const pTa = h('select', { onchange: () => { ST.periode = { ta: pTa.value, sem: pSem.value }; halaman(ST.tab); } }, [y0 - 1, y0, y0 + 1].map(t => t + '/' + (t + 1)).map(t => h('option', { value: t, selected: t === ST.periode.ta }, t)));
   const pSem = h('select', { onchange: () => { ST.periode = { ta: pTa.value, sem: pSem.value }; halaman(ST.tab); } }, ['Ganjil', 'Genap'].map(s => h('option', { value: s, selected: s === ST.periode.sem }, s)));
