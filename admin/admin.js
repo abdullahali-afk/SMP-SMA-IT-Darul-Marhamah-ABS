@@ -205,7 +205,7 @@ function kerangka(judul, sub, ...isi) {
     if (isiWeb.length) { samping.append(h('h4', null, 'Isi Website')); isiWeb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
     if (menuSpmb.length) { samping.append(h('h4', null, 'SPMB')); menuSpmb.forEach(b => samping.append(tautan(hrefBagian(b), b.ikon, b.label))); }
   }
-  if (adalahAdmin()) samping.append(h('h4', null, 'Administrasi'), tautan('#/pengguna', '👥', 'Pengguna'), tautan('#/peran', '🔐', 'Peran & Hak Akses'));
+  if (adalahAdmin()) samping.append(h('h4', null, 'Administrasi'), tautan('#/pengguna', '👥', 'Pengguna'), tautan('#/peran', '🔐', 'Peran & Hak Akses'), tautan('#/riwayat-login', '📊', 'Riwayat Login'));
   samping.append(h('h4', null, 'Akun'), tautan('#/akun', '⚙️', 'Pengaturan Akun'),
     h('a', { href: SITUS, target: '_blank' }, h('span', null, '🌐'), 'Lihat Website'),
     h('a', { href: '#', onclick: (e) => { e.preventDefault(); sb.auth.signOut(); } }, h('span', null, '🚪'), 'Keluar'));
@@ -244,6 +244,7 @@ function rute() {
   if (r[0] === 'berita' || r[0] === 'artikel') return !boleh(r[0]) ? tolak() : (r[1] ? halamanTulisanForm(r[0], r[1]) : halamanTulisan(r[0]));
   if (r[0] === 'pengguna') return adalahAdmin() ? halamanPengguna() : tolak();
   if (r[0] === 'peran') return adalahAdmin() ? halamanPeran() : tolak();
+  if (r[0] === 'riwayat-login') return adalahAdmin() ? halamanRiwayatLogin() : tolak();
   if (r[0] === 'mengajar') return bolehKurikulum() && window.halamanKurikulum ? window.halamanKurikulum(r[1]) : tolak();
   return halamanDasbor();
 }
@@ -259,7 +260,8 @@ function halamanDasbor() {
     h('a', { class: 'ubin', href: hrefBagian(b) }, h('span', { class: 'ik' }, b.ikon), h('div', null, h('b', null, b.label), h('small', null, b.kunci === 'aplikasi_guru' ? 'Jadwal, daftar hadir, nilai' : b.kunci === 'kurikulum' ? 'Pembagian, jadwal otomatis, bobot nilai' : 'Kelola')) ));
   if (adalahAdmin()) ubin.push(
     h('a', { class: 'ubin', href: '#/pengguna' }, h('span', { class: 'ik' }, '👥'), h('div', null, h('b', null, 'Pengguna'), h('small', null, 'Akun & peran'))),
-    h('a', { class: 'ubin', href: '#/peran' }, h('span', { class: 'ik' }, '🔐'), h('div', null, h('b', null, 'Peran & Hak Akses'), h('small', null, 'Buka/tutup akses'))));
+    h('a', { class: 'ubin', href: '#/peran' }, h('span', { class: 'ik' }, '🔐'), h('div', null, h('b', null, 'Peran & Hak Akses'), h('small', null, 'Buka/tutup akses'))),
+    h('a', { class: 'ubin', href: '#/riwayat-login' }, h('span', { class: 'ik' }, '📊'), h('div', null, h('b', null, 'Riwayat Login'), h('small', null, 'Siapa sudah/belum pernah login'))));
   kerangka('Assalamu\'alaikum, ' + (profil.nama || ''), 'Pilih bagian yang ingin Anda kelola.',
     h('div', { class: 'pesan info', style: 'margin-bottom:18px' }, 'Perubahan yang disimpan tampil di website dalam ±3 menit. Jika belum terlihat, muat ulang (refresh) halaman website.'),
     h('div', { class: 'kisi' }, ubin));
@@ -876,6 +878,112 @@ async function halamanPengguna() {
       adaProgram ? h('th', null, 'Program') : null, h('th', { class: 'tengah' }, 'Aktif'), h('th', null, ''))), tbody)),
     adaProgram ? h('div', { class: 'pesan info' }, 'Kolom Program: pilih "Program Tahfizh" atau "Program Takhassus" untuk akun yang hanya boleh mengelola satu program, misalnya peran "Ketua Panitia PPDB" atau "Bidang Kurikulum". Akun Bidang Kurikulum Program Tahfizh hanya mengatur kelas, pembagian mengajar, jadwal, dan bobot nilai Program Tahfizh (begitu juga Takhassus). "Semua program" = tanpa batasan. Admin selalu melihat semua program.')
       : h('div', { class: 'pesan peringatan' }, 'Untuk membatasi akun panitia per program (Tahfizh/Takhassus), jalankan ulang file supabase/ppdb-online.sql versi terbaru di Supabase → SQL Editor.'));
+}
+
+/* ---------- Riwayat login akun (admin) ---------- */
+// Data dari RPC admin_riwayat_masuk (supabase/riwayat-login.sql).
+function waktuId(t) { return t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; }
+function sejakId(t) {
+  if (!t) return '';
+  const m = Math.floor((Date.now() - new Date(t).getTime()) / 60000);
+  if (m < 1) return 'baru saja'; if (m < 60) return m + ' menit lalu';
+  const j = Math.floor(m / 60); if (j < 24) return j + ' jam lalu';
+  const hr = Math.floor(j / 24); if (hr < 30) return hr + ' hari lalu';
+  const bl = Math.floor(hr / 30); return bl < 12 ? bl + ' bulan lalu' : Math.floor(bl / 12) + ' tahun lalu';
+}
+async function halamanRiwayatLogin() {
+  const JUDUL = '📊 Riwayat Login';
+  kerangka(JUDUL, 'Memuat…');
+  const { data, error } = await sb.rpc('admin_riwayat_masuk');
+  if (error) {
+    const belum = /admin_riwayat_masuk|schema cache|does not exist|Could not find/i.test(error.message || '');
+    return kerangka(JUDUL, null, h('div', { class: 'pesan ' + (belum ? 'peringatan' : 'galat') }, belum
+      ? 'Fitur ini belum dipasang di database. Buka Supabase → SQL Editor → New query, tempel seluruh isi file supabase/riwayat-login.sql, lalu klik Run. Setelah itu muat ulang halaman ini.'
+      : 'Gagal memuat: ' + pesanGalat(error)));
+  }
+  const semua = data || [];
+  const namaPeran = (k) => (semuaPeran.find(r => r.kode === k) || {}).nama || k || '';
+  const ketJenis = (x) => x.jenis === 'staf' ? namaPeran(x.peran) : x.jenis === 'pendaftar' ? 'Calon santri (PPDB)' : 'Lainnya';
+  let kelompok = bacaSesi('riwayat-kelompok') || 'staf', saring = 'semua', cari = '', urut = 'terakhir';
+
+  const ringkas = h('div', { class: 'kisi-angka' });
+  const tbody = h('tbody');
+  const info = h('p', { class: 'ket', style: 'margin:0 0 8px' });
+  const pilihKelompok = h('select', { onchange: (e) => { kelompok = e.target.value; try { sessionStorage.setItem('riwayat-kelompok', kelompok); } catch (er) { /* abaikan */ } gambar(); } },
+    [['staf', 'Guru & staf'], ['pendaftar', 'Calon santri (PPDB)'], ['semua', 'Semua akun']].map(([k, t]) => h('option', { value: k, selected: k === kelompok }, t)));
+  const pilihUrut = h('select', { onchange: (e) => { urut = e.target.value; gambar(); } },
+    [['terakhir', 'Urut: login terakhir'], ['jumlah', 'Urut: paling sering login'], ['nama', 'Urut: nama (A–Z)']].map(([k, t]) => h('option', { value: k }, t)));
+  const kotakCari = h('input', { type: 'search', placeholder: 'Cari nama atau email…', oninput: (e) => { cari = e.target.value.trim().toLowerCase(); gambar(); } });
+  const tab = h('div', { class: 'tab-ppdb' });
+
+  function dalamKelompok() { return semua.filter(x => kelompok === 'semua' || x.jenis === kelompok || (kelompok === 'staf' && x.jenis === 'lain')); }
+  function kartu(angka, label, warna, nilai) {
+    return h('button', { type: 'button', class: 'kartu-angka ' + warna + (saring === nilai ? ' aktif' : ''), onclick: () => { saring = nilai; gambar(); } },
+      h('b', null, angka), h('span', null, label));
+  }
+  function bukaDetail(x, tr) {
+    const ada = tr.nextElementSibling && tr.nextElementSibling.classList.contains('detail-login');
+    if (ada) return tr.nextElementSibling.remove();
+    const sel = h('td', { colspan: 6 }, h('span', { class: 'ket' }, 'Memuat…'));
+    tr.after(h('tr', { class: 'detail-login' }, sel));
+    sb.rpc('admin_riwayat_masuk_akun', { akun: x.id }).then(({ data: d, error: e }) => {
+      if (e) return sel.replaceChildren(h('span', { class: 'ket' }, 'Gagal memuat: ' + pesanGalat(e)));
+      if (!d || !d.length) return sel.replaceChildren(h('span', { class: 'ket' }, 'Belum ada catatan login.'));
+      sel.replaceChildren(h('b', null, 'Waktu login (terbaru dulu' + (d.length >= 200 ? ', 200 terakhir' : '') + '):'),
+        h('div', { class: 'daftar-waktu' }, d.map(r => h('span', null, waktuId(r.waktu)))));
+    });
+  }
+  function gambar() {
+    const isi = dalamKelompok();
+    const sudah = isi.filter(x => x.jumlah > 0), belum = isi.filter(x => !(x.jumlah > 0));
+    const aktif30 = isi.filter(x => x.login_30_hari > 0);
+    const totalLogin = isi.reduce((a, x) => a + Number(x.jumlah || 0), 0);
+    ringkas.replaceChildren(
+      kartu(isi.length, 'Total akun', 'abu', 'semua'),
+      kartu(sudah.length, 'Sudah pernah login', 'hijau', 'sudah'),
+      kartu(belum.length, 'Belum pernah login', 'merah', 'belum'),
+      kartu(aktif30.length, 'Login 30 hari terakhir', 'biru', '30'),
+      h('div', { class: 'kartu-angka emas' }, h('b', null, totalLogin.toLocaleString('id-ID')), h('span', null, 'Jumlah login seluruhnya')));
+    let baris = saring === 'sudah' ? sudah : saring === 'belum' ? belum : saring === '30' ? aktif30 : isi;
+    if (cari) baris = baris.filter(x => ((x.nama || '') + ' ' + (x.email || '')).toLowerCase().includes(cari));
+    baris = [...baris].sort(urut === 'nama' ? (a, b) => (a.nama || a.email).localeCompare(b.nama || b.email, 'id')
+      : urut === 'jumlah' ? (a, b) => (b.jumlah - a.jumlah) || String(b.terakhir || '').localeCompare(String(a.terakhir || ''))
+      : (a, b) => String(b.terakhir || '').localeCompare(String(a.terakhir || '')) || (a.nama || a.email).localeCompare(b.nama || b.email, 'id'));
+    tab.replaceChildren(...[['semua', 'Semua'], ['sudah', 'Sudah login'], ['belum', 'Belum pernah login']].map(([k, t]) =>
+      h('a', { href: '#', class: saring === k ? 'aktif' : null, onclick: (e) => { e.preventDefault(); saring = k; gambar(); } }, t)));
+    info.textContent = baris.length + ' akun ditampilkan. Klik baris untuk melihat waktu-waktu loginnya.';
+    tbody.replaceChildren(...baris.map((x, i) => {
+      const tr = h('tr', { class: 'bisa-klik' + (x.jumlah > 0 ? '' : ' belum-login'), title: 'Klik untuk melihat waktu login', onclick: () => bukaDetail(x, tr) },
+        h('td', { class: 'tengah' }, i + 1),
+        h('td', null, h('b', null, x.nama || '(tanpa nama)'), h('br'), h('small', null, x.email), x.aktif === false ? h('span', { class: 'lencana-st merah', style: 'margin-left:6px' }, 'Nonaktif') : ''),
+        h('td', null, ketJenis(x)),
+        h('td', { class: 'tengah' }, x.jumlah > 0 ? h('b', { class: 'angka-login' }, Number(x.jumlah).toLocaleString('id-ID') + '×') : h('span', { class: 'lencana-st merah' }, 'Belum pernah')),
+        h('td', null, x.terakhir ? [waktuId(x.terakhir), h('br'), h('small', null, sejakId(x.terakhir))] : h('span', { class: 'ket' }, '—')),
+        h('td', null, tglId(x.dibuat)));
+      return tr;
+    }));
+    if (!baris.length) tbody.append(h('tr', null, h('td', { colspan: 6, class: 'tengah ket' }, 'Tidak ada akun yang cocok.')));
+  }
+  function unduh() {
+    const isi = dalamKelompok();
+    const kolom = [['Nama', x => x.nama], ['Email', x => x.email], ['Peran/jenis', ketJenis], ['Jumlah login', x => x.jumlah],
+      ['Login terakhir', x => waktuId(x.terakhir)], ['Login 30 hari terakhir', x => x.login_30_hari], ['Akun dibuat', x => tglId(x.dibuat)], ['Aktif', x => x.aktif === false ? 'Tidak' : 'Ya']];
+    const sel = (v) => { let t = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const csv = [kolom.map(k => sel(k[0])).join(';'), ...isi.map(x => kolom.map(k => sel(k[1](x))).join(';'))].join('\r\n');
+    const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })), download: 'riwayat-login-' + kelompok + '-' + new Date().toISOString().slice(0, 10) + '.csv' });
+    document.body.append(a); a.click(); a.remove();
+  }
+  gambar();
+  kerangka(JUDUL, 'Akun yang sudah login beserta berapa kali login, dan akun yang belum pernah login sama sekali.',
+    h('div', { class: 'alat-riwayat' }, pilihKelompok, kotakCari, pilihUrut,
+      h('button', { class: 'btn btn-garis', type: 'button', onclick: unduh }, '⬇ Unduh Excel (CSV)'),
+      h('button', { class: 'btn btn-garis', type: 'button', onclick: () => halamanRiwayatLogin() }, '↻ Muat ulang')),
+    ringkas, tab,
+    h('div', { class: 'panel tabel-wrap' }, info, h('table', { class: 'tabel-riwayat' }, h('thead', null, h('tr', null,
+      h('th', { class: 'tengah' }, 'No'), h('th', null, 'Nama & email'), h('th', null, 'Peran'), h('th', { class: 'tengah' }, 'Jumlah login'),
+      h('th', null, 'Login terakhir'), h('th', null, 'Akun dibuat'))), tbody)),
+    h('div', { class: 'pesan info' }, 'Yang dihitung adalah setiap kali akun berhasil masuk dengan email & password (atau link dari email), baik di website, Portal Guru, maupun aplikasi HP. '
+      + 'Tetap masuk karena sesi tersimpan tidak dihitung sebagai login baru. Login dari sebelum fitur ini dipasang ikut dihitung sejauh masih tercatat di Supabase.'));
 }
 
 /* ---------- Buat banyak akun sekaligus (admin) ---------- */
