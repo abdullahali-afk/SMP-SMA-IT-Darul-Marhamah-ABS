@@ -287,7 +287,7 @@
       // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
       const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
       if (!eAtur && atur) {
-        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (x.jam_jenjang && typeof x.jam_jenjang === 'object') { const jj = {}; ['SMP', 'SMA'].forEach(j => { const t = x.jam_jenjang[j]; if (t && Array.isArray(t.jam) && t.jam.length) jj[j] = { jam: t.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })), lama_jp: Number(t.lama_jp) > 0 ? Number(t.lama_jp) : undefined }; }); if (Object.keys(jj).length) o.jam_jenjang = jj; } if (Array.isArray(x.predikat) && x.predikat.length) o.predikat = x.predikat; if (Object.keys(o).length) baru[r.program || ''] = o; });
+        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (x.mulai_hari && typeof x.mulai_hari === 'object') o.mulai_hari = x.mulai_hari; if (x.jam_jenjang && typeof x.jam_jenjang === 'object') { const jj = {}; ['SMP', 'SMA'].forEach(j => { const t = x.jam_jenjang[j]; if (t && Array.isArray(t.jam) && t.jam.length) jj[j] = { jam: t.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })), lama_jp: Number(t.lama_jp) > 0 ? Number(t.lama_jp) : undefined, mulai_hari: t.mulai_hari && typeof t.mulai_hari === 'object' ? t.mulai_hari : undefined }; }); if (Object.keys(jj).length) o.jam_jenjang = jj; } if (Array.isArray(x.predikat) && x.predikat.length) o.predikat = x.predikat; if (Object.keys(o).length) baru[r.program || ''] = o; });
         if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
@@ -475,10 +475,14 @@
   const teksMenit = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   // Pengaturan jam pelajaran program kelas ajar (Kurikulum > Jam Pelajaran): daftar JP & lama 1 JP
   // SMP dan SMA bisa punya jam sendiri (jam_jenjang); bila belum, memakai jam bersama program.
-  const aturAjar = a => {
-    const k = DB.data.kelas[a.kelas_id], p = (DB.atur || {})[(k && k.program) || ''] || {};
-    const t = (p.jam_jenjang || {})[/SMA/i.test((k && k.jenjang) || '') ? 'SMA' : 'SMP'];
-    return t && (t.jam || []).length ? Object.assign({}, p, { jam: t.jam, lama_jp: t.lama_jp }) : p;
+  // Bila hari diberikan dan jam mulai hari itu diatur beda (mulai_hari, misalnya Sabtu 09:00), semua JP ikut bergeser.
+  const aturAjar = (a, hari) => {
+    const k = DB.data.kelas[a.kelas_id], p0 = (DB.atur || {})[(k && k.program) || ''] || {};
+    const t = (p0.jam_jenjang || {})[/SMA/i.test((k && k.jenjang) || '') ? 'SMA' : 'SMP'];
+    const p = t && (t.jam || []).length ? Object.assign({}, p0, { jam: t.jam, lama_jp: t.lama_jp, mulai_hari: t.mulai_hari }) : p0;
+    const m = hari && p.mulai_hari && p.mulai_hari[hari], jam = (p.jam || []).slice().sort((x, y) => menitJam(x.mulai) - menitJam(y.mulai));
+    const g = m && jam.length ? menitJam(m) - menitJam(jam[0].mulai) : 0;
+    return g > 0 || g < 0 ? Object.assign({}, p, { jam: jam.map(q => ({ mulai: teksMenit(menitJam(q.mulai) + g), selesai: teksMenit(menitJam(q.selesai) + g) })) }) : p;
   };
   const lamaJp = a => { const p = aturAjar(a); if (Number(p.lama_jp) > 0) return Number(p.lama_jp); const q = (p.jam || [])[0]; const d = q ? menitJam(q.selesai) - menitJam(q.mulai) : NaN; return d > 0 ? d : 40; };
   function jpSlot(a, j) {
@@ -491,10 +495,11 @@
   function pecahBlok(a, j, n) {
     const m1 = menitJam(j.mulai), m2 = menitJam(j.selesai);
     if (!(m1 >= 0)) return Array(n).fill(null);
-    const dalam = (aturAjar(a).jam || []).map(q => [menitJam(q.mulai), menitJam(q.selesai)])
+    const at = aturAjar(a, Number(j.hari));
+    const dalam = (at.jam || []).map(q => [menitJam(q.mulai), menitJam(q.selesai)])
       .filter(([x, y]) => x >= m1 && y > x && (!(m2 > m1) || y <= m2)).sort((x, y) => x[0] - y[0]);
     if (dalam.length >= n) return dalam.slice(0, n).map(([x, y]) => ({ mulai: teksMenit(x), selesai: teksMenit(y) }));
-    const L = m2 > m1 && !aturAjar(a).lama_jp && !(aturAjar(a).jam || []).length ? (m2 - m1) / n : lamaJp(a);
+    const L = m2 > m1 && !at.lama_jp && !(at.jam || []).length ? (m2 - m1) / n : lamaJp(a);
     return Array.from({ length: n }, (_, i) => ({ mulai: teksMenit(Math.round(m1 + i * L)), selesai: teksMenit(Math.round(m1 + (i + 1) * L)) }));
   }
   // Daftar jam dalam satu pertemuan: [{hari, j (entri jadwal), mulai, selesai (waktu JP itu sendiri)}]
