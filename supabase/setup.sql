@@ -1685,6 +1685,37 @@ end $$;
 revoke execute on function public.isi_riwayat_masuk_lama() from public, anon, authenticated;
 select public.isi_riwayat_masuk_lama() as login_lama_ditambahkan;
 
+-- ---------- 3b. Bila catatan audit kosong: ambil dari sesi Supabase ----------
+-- Setiap sesi yang dibuat lebih dari 2 menit setelah akun dibuat = satu login.
+-- Ditambah login terakhir (last_sign_in_at) bila belum terwakili oleh sesi.
+-- Ini batas bawah: sesi yang sudah keluar/kedaluwarsa tidak lagi tersimpan.
+create or replace function public.isi_riwayat_masuk_sesi() returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  batas timestamptz := coalesce((select min(waktu) from public.riwayat_masuk where sumber = 'login'), now());
+  n integer := 0; m integer := 0;
+begin
+  insert into public.riwayat_masuk (pengguna, waktu, sumber, sumber_id)
+  select s.user_id, s.created_at, 'sesi', s.id
+    from auth.sessions s join auth.users u on u.id = s.user_id
+   where s.created_at > u.created_at + interval '2 minutes' and s.created_at < batas
+  on conflict (sumber_id) do nothing;
+  get diagnostics n = row_count;
+  insert into public.riwayat_masuk (pengguna, waktu, sumber, sumber_id)
+  select u.id, u.last_sign_in_at, 'sesi', md5(u.id::text || u.last_sign_in_at::text)::uuid
+    from auth.users u
+   where u.last_sign_in_at > u.created_at + interval '2 minutes' and u.last_sign_in_at < batas
+     and not exists (select 1 from public.riwayat_masuk r where r.pengguna = u.id
+                      and abs(extract(epoch from r.waktu - u.last_sign_in_at)) < 60)
+  on conflict (sumber_id) do nothing;
+  get diagnostics m = row_count;
+  return n + m;
+exception when others then
+  return 0;
+end $$;
+revoke execute on function public.isi_riwayat_masuk_sesi() from public, anon, authenticated;
+select public.isi_riwayat_masuk_sesi() as login_dari_sesi_ditambahkan;
+
 -- ---------- 4. Data untuk halaman Riwayat Login (khusus admin) ----------
 drop function if exists public.admin_riwayat_masuk();
 create or replace function public.admin_riwayat_masuk()
