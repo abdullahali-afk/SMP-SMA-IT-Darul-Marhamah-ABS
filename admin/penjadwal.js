@@ -31,6 +31,10 @@
       .filter(p => p.m1 < p.m2).sort((a, b) => a.m1 - b.m1);
     const NP = P.length;
     const HARI = [...new Set((o.hari || [1, 2, 3, 4, 5, 6]).map(Number))].filter(d => d >= 1 && d <= 7).sort();
+    // Jam mulai berbeda per hari (misalnya Sabtu mulai 09:00): semua JP hari itu bergeser sekian menit.
+    const geser = o.geser || {}, G = d => Number(geser[d]) || 0;
+    const f2 = x => String(x).padStart(2, '0'), keTeks = m => f2(Math.floor(m / 60) % 24) + ':' + f2(m % 60);
+    const PH = d => G(d) ? P.map(p => ({ mulai: keTeks(p.m1 + G(d)), selesai: keTeks(p.m2 + G(d)) })) : P;
     const maksJam = d => Math.min(NP, Number((o.jml || {})[d]) > 0 ? Number(o.jml[d]) : NP);
     const jeda = []; for (let p = 0; p < NP - 1; p++) jeda[p] = P[p + 1].m1 - P[p].m2 > 0; // ada istirahat setelah jam p
     const tersedia = o.tersedia || {};
@@ -43,7 +47,7 @@
     const tandai = (peta, kunci, e) => {
       const g = grid(peta, kunci), d = Number(e.hari); if (!g[d]) return;
       const m1 = menit(e.mulai), m2 = menit(e.selesai);
-      for (let p = 0; p < NP; p++) if (iris(m1, m2, P[p].m1, P[p].m2)) g[d][p] = -1;
+      for (let p = 0; p < NP; p++) if (iris(m1, m2, P[p].m1 + G(d), P[p].m2 + G(d))) g[d][p] = -1;
     };
     (o.sibuk || []).forEach(e => { if (e.guru_id) tandai(dasarG, e.guru_id, e); if (e.kelas_id) tandai(dasarK, e.kelas_id, e); });
     ajar.forEach(a => { grid(dasarG, a.guru_id); grid(dasarK, a.kelas_id); a.tetap.forEach(e => { tandai(dasarG, a.guru_id, e); tandai(dasarK, a.kelas_id, e); }); });
@@ -51,7 +55,7 @@
     // Satuan yang harus ditempatkan: sisa JP dipecah per blok
     const unit = [];
     ajar.forEach((a, ai) => {
-      const pakai = a.tetap.reduce((n, e) => n + jpEntri(e, P), 0);
+      const pakai = a.tetap.reduce((n, e) => n + jpEntri(e, PH(Number(e.hari))), 0);
       let sisa = Math.max(0, (Number(a.jp) || 0) - pakai);
       const b = Math.max(1, Math.min(Number(a.blok) || 2, NP || 1));
       const potong = [];
@@ -210,7 +214,7 @@
     if (best) best.letak.forEach((l, ui) => {
       if (!l) return;
       const u = unit[ui], a = ajar[u.ai];
-      jadwal[a.id].push({ hari: l.d, mulai: P[l.s].mulai, selesai: P[l.s + u.L - 1].selesai, ruang: a.ruang || '', jp: u.L });
+      jadwal[a.id].push({ hari: l.d, mulai: G(l.d) ? keTeks(P[l.s].m1 + G(l.d)) : P[l.s].mulai, selesai: G(l.d) ? keTeks(P[l.s + u.L - 1].m2 + G(l.d)) : P[l.s + u.L - 1].selesai, ruang: a.ruang || '', jp: u.L });
     });
     Object.keys(jadwal).forEach(id => jadwal[id].sort((x, y) => x.hari - y.hari || menit(x.mulai) - menit(y.mulai)));
     const sisa = {};
