@@ -14,7 +14,7 @@ button,input,select,textarea{font:inherit}
 .kotak-masuk .tautan-bawah{display:flex;justify-content:space-between;margin-top:14px;font-size:.88rem;flex-wrap:wrap;gap:8px}
 .kotak-masuk .tautan-bawah a{cursor:pointer}
 label{display:block;font-weight:500;font-size:.88rem;margin-bottom:4px}
-input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=url],select,textarea{width:100%;padding:9px 12px;border:1px solid #cdd7d2;border-radius:7px;background:#fff}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=url],input[type=search],select,textarea{width:100%;padding:9px 12px;border:1px solid #cdd7d2;border-radius:7px;background:#fff}
 input:focus,select:focus,textarea:focus,.editor-isi:focus{outline:2px solid var(--emas);border-color:transparent}
 textarea{min-height:80px;resize:vertical}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:7px;border:0;cursor:pointer;font-weight:600;text-decoration:none;background:var(--hijau);color:#fff;font-size:.9rem}
@@ -388,3 +388,25 @@ input[type=time]{padding:8px 10px;border:1px solid #cdd7d2;border-radius:7px;bac
 .kur-legenda-no{min-width:28px;text-align:center;border-radius:4px;font-weight:700;padding:2px 4px;color:#111}
 .kur-ist-nama{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.kur-ist-posisi{width:auto!important}
 @media print{.kur-gabungan .kur-tabel-gab th,.kur-gabungan .kur-tabel-gab td{font-size:8pt;padding:1px 3px}.kur-gab-isi,.kur-legenda-no,.kur-gab-ist,.kur-gab-jenjang{-webkit-print-color-adjust:exact;print-color-adjust:exact}.kur-gabungan .ket{display:none}}
+/* Riwayat login */
+.alat-riwayat{display:grid;grid-template-columns:180px 1fr 200px auto auto;gap:8px;margin-bottom:14px;align-items:center}
+.alat-riwayat .btn{white-space:nowrap}
+.kisi-angka{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kartu-angka{background:#fff;border:1px solid var(--garis);border-left:5px solid #9aa5a0;border-radius:10px;padding:14px 16px;text-align:left;font:inherit;color:var(--teks);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+div.kartu-angka{cursor:default}
+.kartu-angka b{font-size:1.7rem;line-height:1.1;color:var(--hijau-tua)}
+.kartu-angka span{font-size:.85rem;color:var(--abu)}
+.kartu-angka.hijau{border-left-color:#1f8a57}.kartu-angka.merah{border-left-color:#c0392b}.kartu-angka.merah b{color:#9b1c1c}
+.kartu-angka.biru{border-left-color:#2c6e9e}.kartu-angka.emas{border-left-color:var(--emas)}
+button.kartu-angka:hover{box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.kartu-angka.aktif{background:#eef6f1;outline:2px solid var(--hijau)}
+.tabel-riwayat td{vertical-align:top}
+.tabel-riwayat td small{color:var(--abu)}
+.tabel-riwayat tr.bisa-klik{cursor:pointer}
+.tabel-riwayat tr.bisa-klik:hover td{background:#f6faf8}
+.tabel-riwayat tr.belum-login td{background:#fffafa}
+.tabel-riwayat .angka-login{font-size:1.05rem;color:var(--hijau-tua)}
+.tabel-riwayat tr.detail-login td{background:#f6f8f7}
+.daftar-waktu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.daftar-waktu span{background:#fff;border:1px solid var(--garis);border-radius:99px;padding:2px 10px;font-size:.8rem}
+@media(max-width:760px){.alat-riwayat{grid-template-columns:1fr}.kisi-angka{grid-template-columns:1fr 1fr}}
