@@ -53,7 +53,7 @@
     {
       "isi": "",
       "foto": "https://youtube.com/shorts/3bjtp5vL2h8?feature=share",
-      "nama": "Kesan dan Pesan Alumni",
+      "nama": "Kesan dan Pesan Ortu Sahlah Rirqi Nafi'ah",
       "video": "https://youtube.com/shorts/3bjtp5vL2h8?feature=share",
       "program": "Program Tahfizh",
       "kategori": "Orang Tua",
@@ -63,6 +63,20 @@
       "video_jenis": "youtube",
       "video_tegak": true,
       "video_gambar": "https://i.ytimg.com/vi/3bjtp5vL2h8/hqdefault.jpg"
+    },
+    {
+      "isi": "",
+      "foto": "https://youtube.com/shorts/9UkxvrnVMiI?feature=share",
+      "nama": "Kesan dan Pesan Ortu Khairatul Izzah",
+      "video": "https://youtube.com/shorts/9UkxvrnVMiI?feature=share",
+      "program": "Program Tahfizh",
+      "kategori": "Orang Tua",
+      "keterangan": "Ortu Alumni",
+      "video_embed": "https://www.youtube-nocookie.com/embed/9UkxvrnVMiI?rel=0&playsinline=1",
+      "video_link": "https://www.youtube.com/shorts/9UkxvrnVMiI",
+      "video_jenis": "youtube",
+      "video_tegak": true,
+      "video_gambar": "https://i.ytimg.com/vi/9UkxvrnVMiI/hqdefault.jpg"
     }
   ]
 }
