@@ -49,6 +49,20 @@
       "video_jenis": "youtube",
       "video_tegak": true,
       "video_gambar": "https://i.ytimg.com/vi/NMZ2pvGNRJ4/hqdefault.jpg"
+    },
+    {
+      "isi": "",
+      "foto": "https://youtube.com/shorts/3bjtp5vL2h8?feature=share",
+      "nama": "Kesan dan Pesan Alumni",
+      "video": "https://youtube.com/shorts/3bjtp5vL2h8?feature=share",
+      "program": "Program Tahfizh",
+      "kategori": "Orang Tua",
+      "keterangan": "Orang Tua Alumni",
+      "video_embed": "https://www.youtube-nocookie.com/embed/3bjtp5vL2h8?rel=0&playsinline=1",
+      "video_link": "https://www.youtube.com/shorts/3bjtp5vL2h8",
+      "video_jenis": "youtube",
+      "video_tegak": true,
+      "video_gambar": "https://i.ytimg.com/vi/3bjtp5vL2h8/hqdefault.jpg"
     }
   ]
 }
