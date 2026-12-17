@@ -403,19 +403,27 @@
     // ----- Jalankan -----
     let unit = buatUnit(null);
     let best = unit.length ? cari(unit, mulaiWaktu + batasWaktu * 0.5) : { letak: [], gagalJp: 0, biaya: 0 };
-    // Tahap 2 — memaksimalkan: blok pembagian yang tidak muat diperkecil (2 JP → 1 + 1, 3 → 2 + 1 …)
+    // Tahap 2 — memaksimalkan: blok diperkecil (2 JP → 1 + 1, 3 → 2 + 1 …). Pertama blok yang tidak muat; bila
+    // belum cukup, juga blok lain di kelas yang sama dan blok guru yang sama (mis. Informatika 2 JP dipecah
+    // ke dua hari agar mapel lain mendapat jam kosongnya).
+    // (sebelumnya: poles singkat — sering sudah cukup untuk menyisipkan sisa blok tanpa memecah apa pun)
+    if (best.gagalJp && unit.length) best = poles(unit, best, Date.now() + batasWaktu * 0.1);
     const kecil = new Map();
-    for (let tahap = 0; best.gagalJp && tahap < 3 && Date.now() < mulaiWaktu + batasWaktu * 0.8; tahap++) {
+    let unitK = unit, dipecah = 0;
+    for (let tahap = 0; best.gagalJp && tahap < 4 && Date.now() < mulaiWaktu + batasWaktu * 0.8; tahap++) {
+      const gagalU = best.letak.map((l, ui) => l ? -1 : ui).filter(ui => ui >= 0);
+      const perkecil = (ai) => { const b = Math.max(0, ...unitK.filter(u => u.ai === ai).map(u => u.L)); if (b > 1) { kecil.set(ai, b - 1); return true; } return false; };
       let ada = false;
-      best.letak.forEach((l, ui) => {
-        if (l || unit[ui].L < 2) return;
-        const ai = unit[ui].ai, b = Math.max(...unit.filter(u => u.ai === ai).map(u => u.L));
-        if (b > 1 && (!kecil.has(ai) || kecil.get(ai) >= b)) { kecil.set(ai, b - 1); ada = true; }
-      });
+      gagalU.forEach(ui => { if (unit[ui].L > 1 && perkecil(unit[ui].ai)) ada = true; });
+      if (!ada) {
+        const kelasG = new Set(gagalU.map(ui => ajar[unit[ui].ai].kelas_id)), guruG = new Set(gagalU.map(ui => ajar[unit[ui].ai].guru_id));
+        ajar.forEach((a, ai) => { if ((kelasG.has(a.kelas_id) || guruG.has(a.guru_id)) && perkecil(ai)) ada = true; });
+      }
       if (!ada) break;
-      const unit2 = buatUnit(kecil);
-      const r2 = cari(unit2, Math.min(mulaiWaktu + batasWaktu * 0.8, Date.now() + batasWaktu * 0.2));
-      if (r2 && lebihBaik(r2, best)) { best = r2; unit = unit2; }
+      unitK = buatUnit(kecil);
+      const r2 = cari(unitK, Math.min(mulaiWaktu + batasWaktu * 0.8, Date.now() + batasWaktu * 0.2));
+      // Blok asli lebih disukai: hasil pecahan dipakai hanya bila JP terjadwal bertambah
+      if (r2 && r2.gagalJp < best.gagalJp) { best = r2; unit = unitK; dipecah = kecil.size; }
     }
     // Tahap 3 — memoles sisa waktu
     if (unit.length) best = poles(unit, best, tenggatAkhir);
@@ -431,13 +439,32 @@
     Object.keys(jadwal).forEach(id => jadwal[id].sort((x, y) => x.hari - y.hari || menit(x.mulai) - menit(y.mulai)));
     const sisa = {};
     best.letak.forEach((l, ui) => { if (l) return; const id = ajar[unit[ui].ai].id; sisa[id] = (sisa[id] || 0) + unit[ui].L; });
+    // Keadaan akhir, untuk menjelaskan mengapa sisa JP tidak muat
+    const akhir = Object.keys(sisa).length ? buatKeadaan(unit) : null;
+    if (akhir) best.letak.forEach((l, ui) => { if (l) akhir.pasang(ui, l.d, l.s); });
     const gagal = Object.keys(sisa).map(id => ({ id, sisa: sisa[id], alasan: alasan(ajar.find(x => x.id === id)) }));
     function alasan(a) {
       if (!a.kel.NP) return 'Jam pelajaran belum diatur.';
       if (!a.hari.length) return 'Hari mengajar guru tidak ada yang cocok dengan hari sekolah.';
-      return 'Jam kosong guru & kelas pada hari ' + a.hari.map(d => NAMA_HARI[d]).join(', ') + ' tidak cukup. Tambah hari mengajar guru, kecilkan "JP berurutan", atau geser jadwal yang dikunci.';
+      // Jam kosong kelas ini: guru sedang apa?
+      const kosong = [], olehKunci = [];
+      a.kel.hari.forEach(d => {
+        const k = akhir.Kk[a.kelas_id][d]; if (!k) return;
+        for (let p = 0; p < a.kel.maks[d]; p++) {
+          if (k[p]) continue;
+          const nama = NAMA_HARI[d] + ' JP ' + (p + 1);
+          kosong.push(nama);
+          if (!a.boleh[d]) continue;
+          const g = akhir.Gg[a.guru_id][d], [c1, c2] = a.kel.sel(d, p, 1);
+          let kunci = false; for (let c = c1; c < c2; c++) if (g[c] === -1) kunci = true;
+          if (kunci) olehKunci.push(nama);
+        }
+      });
+      if (!kosong.length) return 'Semua jam pelajaran kelas ini sudah terisi: JP per pekan kelas ini melebihi jumlah jam pelajarannya.';
+      if (olehKunci.length) return 'Jam kosong kelas ini (' + olehKunci.join(', ') + ') bertepatan dengan jam mengajar guru ini yang dikunci 🔒 (atau di program lain). Buka kunci jam itu atau pindahkan manual, lalu klik "Susun ulang semua".';
+      return 'Jam kosong kelas ini (' + kosong.join(', ') + ') bertepatan dengan jam mengajar guru ini di kelas lain. Tambah hari mengajar guru, buka kunci 🔒 jadwal yang menghalangi, atau tukar manual di tab Jadwal.';
     }
-    return { jadwal, gagal, unit: unit.length, ditempatkan: best.letak.filter(Boolean).length, dipecah: kecil.size, mutu: mutu(jadwal), ms: Date.now() - mulaiWaktu };
+    return { jadwal, gagal, unit: unit.length, ditempatkan: best.letak.filter(Boolean).length, dipecah, mutu: mutu(jadwal), ms: Date.now() - mulaiWaktu };
 
     // Ringkasan mutu (untuk laporan): jam kosong di tengah hari kelas & mapel dobel sehari
     function mutu(jdw) {
