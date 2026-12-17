@@ -354,82 +354,118 @@ function dialog(judul, isi, aksi) {
 }
 
 /* ---------- Penjadwalan ---------- */
-// SMP dan SMA punya jam sendiri, jadi disusun per jenjang: jenjang dengan beban terbesar dulu, lalu jenjang
-// berikutnya menghindari jam guru yang sudah terpakai di jenjang pertama (bentrok dicek menurut waktu, bukan nomor JP).
-function susun(c, daftar, aturTetap, waktu, jpUntuk) {
+// Semua program yang disusun (cs) diolah dalam SATU penyusunan: SMP & SMA (jam berbeda) dan program lain
+// berbagi guru, jadi bentrok guru dicek menurut waktu. Jadwal program di luar cs dianggap tetap (sibuk).
+function susunBanyak(cs, aturTetap, waktu, jpUntuk, saran) {
   const jpDari = (a) => jpUntuk ? jpUntuk(a) : Number(a.jp) || 0;
-  const per = { SMP: [], SMA: [] };
-  daftar.forEach(a => per[jenjangId(a.kelas_id)].push(a));
-  const beban = (j) => per[j].reduce((n, a) => n + jpDari(a), 0);
-  const urutan = JENJANG.filter(j => per[j].length).sort((x, y) => beban(y) - beban(x));
-  const total = urutan.reduce((n, j) => n + beban(j), 0) || 1;
-  const hasil = { jadwal: {}, gagal: [], unit: 0, ditempatkan: 0, ms: 0 };
-  const sudah = new Set();
-  const keSibuk = (a, daftarE) => (daftarE || []).map(e => ({ guru_id: a.guru_id, hari: Number(e.hari), mulai: e.mulai, selesai: e.selesai }));
-  urutan.forEach(j => {
-    const t = c.atur.jj[j];
-    if (!t.jam.length) { per[j].forEach(a => { hasil.jadwal[a.id] = aturTetap(a); hasil.gagal.push({ id: a.id, sisa: Math.max(0, jpDari(a) - jpAjar(a, aturTetap(a))), alasan: 'Jam pelajaran ' + j + ' belum diatur.' }); }); return; }
-    const ajar = per[j].map(a => ({ id: a.id, guru_id: a.guru_id, kelas_id: a.kelas_id, jp: jpDari(a), blok: Number(a.blok) || 2, tetap: aturTetap(a) }));
-    const silang = daftar.filter(a => jenjangId(a.kelas_id) !== j).flatMap(a => keSibuk(a, sudah.has(a.id) ? hasil.jadwal[a.id] : aturTetap(a)));
-    const r = window.Penjadwal.susun({ hari: c.atur.hari, jam: t.jam, jml: t.jml, geser: geserSemua(t, c.atur.hari), ajar, sibuk: [...sibukLain(c), ...silang], tersedia: tersedia(),
-      waktu: Math.max(400, Math.round((waktu || 1500) * beban(j) / total)) });
-    Object.assign(hasil.jadwal, r.jadwal); hasil.gagal.push(...r.gagal);
-    hasil.unit += r.unit || 0; hasil.ditempatkan += r.ditempatkan || 0; hasil.ms += r.ms || 0;
-    per[j].forEach(a => sudah.add(a.id));
+  const kelompok = {}, ajar = [], kosong = { jadwal: {}, gagal: [] };
+  const idKelas = new Set(cs.flatMap(c => c.kelas.map(k => k.id)));
+  cs.forEach(c => {
+    JENJANG.forEach(j => { const t = c.atur.jj[j]; if (t.jam.length) kelompok[c.prog + '|' + j] = { jam: t.jam, jml: t.jml, geser: geserSemua(t, c.atur.hari), hari: c.atur.hari }; });
+    c.ajar.forEach(a => {
+      const j = jenjangId(a.kelas_id), kk = c.prog + '|' + j;
+      if (!kelompok[kk]) { kosong.jadwal[a.id] = aturTetap(a); kosong.gagal.push({ id: a.id, sisa: Math.max(0, jpDari(a) - jpAjar(a, aturTetap(a))), alasan: 'Jam pelajaran ' + j + ' belum diatur.' }); return; }
+      ajar.push({ id: a.id, guru_id: a.guru_id, kelas_id: a.kelas_id, jp: jpDari(a), blok: Number(a.blok) || 2, tetap: aturTetap(a), saran: saran ? saran(a) : [], kelompok: kk });
+    });
   });
-  return hasil;
+  const sibuk = ST.data.ajar.filter(a => !idKelas.has(a.kelas_id)).flatMap(a => (a.jadwal || []).map(e => ({ guru_id: a.guru_id, hari: Number(e.hari), mulai: e.mulai, selesai: e.selesai })));
+  const r = ajar.length ? window.Penjadwal.susun({ kelompok, ajar, sibuk, tersedia: tersedia(), waktu: waktu || 1500 })
+    : { jadwal: {}, gagal: [], unit: 0, ditempatkan: 0, ms: 0, mutu: { lubangKelas: 0, mapelDobel: 0 } };
+  Object.assign(r.jadwal, kosong.jadwal); r.gagal = r.gagal.concat(kosong.gagal.filter(g => g.sisa > 0));
+  return r;
+}
+function susun(c, aturTetap, waktu, jpUntuk) { return susunBanyak([c], aturTetap, waktu, jpUntuk); }
+const samaEntri = (x, y) => Number(x.hari) === Number(y.hari) && x.mulai === y.mulai && x.selesai === y.selesai;
+// Penyusunan "pintar":
+//  • 'lengkapi': jam yang sudah ada tetap di tempatnya. Bila masih ada JP yang tidak muat, jam lama yang tidak
+//    dikunci boleh digeser SEPERLUNYA (posisi lamanya jadi saran kuat) agar JP terjadwal sebanyak mungkin.
+//  • 'ulang': hanya jam 🔒 yang tetap; sisanya disusun ulang dari awal untuk hasil paling rapi.
+// kena(a): pembagian yang JP-nya diisi penuh (lainnya dipertahankan sebanyak yang sudah terjadwal).
+function susunPintar(cs, mode, jdw, waktu, kena) {
+  kena = kena || (() => true);
+  const jpDari = (a) => kena(a) ? Number(a.jp) || 0 : jpAjar(a, jdw(a));
+  const kunciSaja = (a) => jdw(a).filter(e => e.kunci);
+  const kurang = (r) => r.gagal.reduce((n, g) => n + g.sisa, 0);
+  if (mode === 'ulang') return Object.assign(susunBanyak(cs, a => kena(a) ? kunciSaja(a) : jdw(a), waktu, jpDari), { digeser: 0 });
+  const r1 = Object.assign(susunBanyak(cs, a => jdw(a), waktu, jpDari), { digeser: 0 });
+  if (!kurang(r1)) return r1;
+  const r2 = susunBanyak(cs, kunciSaja, waktu, jpDari, a => jdw(a).filter(e => !e.kunci));
+  if (kurang(r2) >= kurang(r1)) return r1;
+  r2.digeser = cs.reduce((n, c) => n + c.ajar.reduce((m, a) => m + jdw(a).filter(e => !e.kunci && !(r2.jadwal[a.id] || []).some(x => samaEntri(x, e))).length, 0), 0);
+  return r2;
 }
 // Jadwalkan kelas ajar tertentu tanpa menggeser jadwal lain lalu simpan.
 async function jadwalkanDanSimpan(c, ids, tetapAwal) {
   if (!c.atur.jj.SMP.jam.length && !c.atur.jj.SMA.jam.length) return { pesan: 'Jam pelajaran belum diatur.' };
   // Kelas ajar lain tetap di tempatnya (JP-nya dianggap sebanyak yang sudah terjadwal)
-  const r = susun(c, c.ajar, a => ids.has(a.id) ? (tetapAwal ? tetapAwal(a) : (a.jadwal || []).filter(e => e.kunci)) : (a.jadwal || []), 1200,
+  const r = susun(c, a => ids.has(a.id) ? (tetapAwal ? tetapAwal(a) : (a.jadwal || []).filter(e => e.kunci)) : (a.jadwal || []), 1200,
     a => ids.has(a.id) ? Number(a.jp) || 0 : jpAjar(a));
   const kirim = [...ids].map(id => ({ id, jadwal: r.jadwal[id] || [] }));
   const { error } = await D().sb.rpc('ag_simpan_jadwal', { p_data: kirim });
   if (error) return { error };
   return { r };
 }
-// Satu klik: jadwalkan semua pembagian yang JP-nya belum lengkap, di semua program yang boleh diatur.
-// Jam yang sudah ada tetap di tempatnya (mode 'lengkapi'); mode 'ulang' menyusun ulang semua kecuali jam 🔒.
+// Satu klik: jadwalkan semua pembagian yang JP-nya belum lengkap, di semua program yang boleh diatur — semua
+// program disusun SEKALIGUS (guru lintas program/jenjang tidak bentrok). Mode 'lengkapi': jam yang ada tetap,
+// kecuali perlu digeser sedikit agar semua muat; mode 'ulang' menyusun ulang semua kecuali jam 🔒.
 async function jadwalkanSemua(mode, hanya) {
   const d = D(), kunci = d.programSaya(), asal = ST.program;
   const progs = d.PROGRAM_PPDB.map(([k]) => k).filter(k => (!kunci || k === kunci) && (!hanya || k === hanya));
   // Program yang sedang dibuka dikerjakan dulu
   progs.sort((x, y) => (y === asal) - (x === asal));
-  const hasil = [];
+  const cs = [];
+  try { progs.forEach(p => { ST.program = p; cs.push(ctx()); }); } finally { ST.program = asal; }
+  const target = new Set(cs.flatMap(c => c.ajar.filter(a => mode === 'ulang' || jpAjar(a) < (Number(a.jp) || 0)).map(a => a.id)));
+  const kena = (a) => target.has(a.id);
+  const hasil = [], siap = [];
+  cs.forEach(c => {
+    const tg = c.ajar.filter(kena);
+    if (!tg.length) return;
+    if (!c.atur.jj.SMP.jam.length && !c.atur.jj.SMA.jam.length) { hasil.push({ np: d.namaProgram(c.prog), pesan: 'Jam pelajaran belum diatur', jp: tg.reduce((n, a) => n + (Number(a.jp) || 0), 0) }); return; }
+    siap.push(c);
+  });
+  if (!siap.length) return hasil;
   if (mode === 'ulang') ST.gagal = {};
-  try {
-    for (const prog of progs) {
-      ST.program = prog;
-      const c = ctx();
-      const target = c.ajar.filter(a => mode === 'ulang' || jpAjar(a) < (Number(a.jp) || 0));
-      if (!target.length) continue;
-      const np = d.namaProgram(prog);
-      if (!c.atur.jj.SMP.jam.length && !c.atur.jj.SMA.jam.length) { hasil.push({ np, pesan: 'Jam pelajaran belum diatur', jp: target.reduce((n, a) => n + (Number(a.jp) || 0), 0) }); continue; }
-      const ids = new Set(target.map(a => a.id));
-      const sebelum = target.reduce((n, a) => n + Math.min(Number(a.jp) || 0, jpAjar(a)), 0);
-      const r = await jadwalkanDanSimpan(c, ids, a => mode === 'ulang' ? (a.jadwal || []).filter(e => e.kunci) : (a.jadwal || []));
-      if (r.error || r.pesan) { hasil.push({ np, pesan: r.pesan || galat(r.error) }); continue; }
-      // Perbarui data di memori agar program berikutnya tahu jam guru yang sudah terpakai
-      target.forEach(a => { a.jadwal = r.r.jadwal[a.id] || []; });
-      r.r.gagal.forEach(g => { ST.gagal[g.id] = g; });
-      const sesudah = target.reduce((n, a) => n + Math.min(Number(a.jp) || 0, jpAjar(a)), 0);
-      hasil.push({ np, n: target.length, tambah: sesudah - sebelum,
-        gagal: r.r.gagal.map(g => { const a = c.ajar.find(x => x.id === g.id); return { a, sisa: g.sisa, alasan: g.alasan }; }).filter(x => x.a) });
+  const r = susunPintar(siap, mode, a => a.jadwal || [], 3000, kena);
+  hasil.mutu = r.mutu; hasil.digeser = r.digeser || 0; hasil.dipecah = r.dipecah || 0;
+  for (const c of siap) {
+    const np = d.namaProgram(c.prog), tg = c.ajar.filter(kena);
+    const sebelum = tg.reduce((n, a) => n + Math.min(Number(a.jp) || 0, jpAjar(a)), 0);
+    const ubah = c.ajar.filter(a => r.jadwal[a.id] && JSON.stringify(r.jadwal[a.id]) !== JSON.stringify(a.jadwal || []));
+    if (ubah.length) {
+      const { error } = await d.sb.rpc('ag_simpan_jadwal', { p_data: ubah.map(a => ({ id: a.id, jadwal: r.jadwal[a.id] })) });
+      if (error) { hasil.push({ np, pesan: galat(error) }); continue; }
+      // Perbarui data di memori
+      ubah.forEach(a => { a.jadwal = r.jadwal[a.id]; });
     }
-  } finally { ST.program = asal; }
+    const gagalC = r.gagal.filter(g => c.ajar.some(a => a.id === g.id));
+    gagalC.forEach(g => { ST.gagal[g.id] = g; });
+    const sesudah = tg.reduce((n, a) => n + Math.min(Number(a.jp) || 0, jpAjar(a)), 0);
+    hasil.push({ np, n: tg.length, tambah: sesudah - sebelum,
+      gagal: gagalC.map(g => { const a = c.ajar.find(x => x.id === g.id); return { a, sisa: g.sisa, alasan: g.alasan }; }).filter(x => x.a) });
+  }
   return hasil;
+}
+// Ringkasan kecerdasan penyusun untuk pesan: jam lama yang digeser, blok yang dipecah, kerapian.
+function teksMutu(r) {
+  const t = [];
+  if (r.digeser) t.push(r.digeser + ' jam lama digeser seperlunya agar semua JP muat.');
+  if (r.dipecah) t.push(r.dipecah + ' pembagian dipecah ke blok lebih kecil agar muat.');
+  if (r.mutu) t.push(r.mutu.lubangKelas ? r.mutu.lubangKelas + ' jam kosong tersisa di tengah hari kelas.' : 'Tidak ada jam kosong di tengah hari kelas.');
+  if (r.mutu && r.mutu.mapelDobel) t.push(r.mutu.mapelDobel + ' mapel terpaksa dua kali sehari di kelas yang sama.');
+  return t.join(' ');
 }
 function laporanJadwalSemua(hasil, mode) {
   const kurang = hasil.reduce((n, x) => n + (x.gagal || []).reduce((m, g) => m + g.sisa, 0), 0);
   const tambah = hasil.reduce((n, x) => n + (x.tambah || 0), 0);
   const galatP = hasil.filter(x => x.pesan);
   if (!hasil.length) { toast('Semua pembagian sudah terjadwal lengkap. Tidak ada yang perlu dijadwalkan.'); return; }
-  if (!kurang && !galatP.length) { toast((mode === 'ulang' ? 'Jadwal disusun ulang. ' : tambah + ' JP baru terjadwal. ') + 'Semua pembagian kini terjadwal lengkap tanpa bentrok.'); muatUlang(); return; }
+  const info = teksMutu(hasil);
+  if (!kurang && !galatP.length) { toast((mode === 'ulang' ? 'Jadwal disusun ulang. ' : tambah + ' JP baru terjadwal. ') + 'Semua pembagian kini terjadwal lengkap tanpa bentrok.' + (info ? ' ' + info : '')); muatUlang(); return; }
   const isi = [
     h('p', { style: 'margin:0 0 10px' }, mode === 'ulang' ? 'Jadwal disusun ulang dan disimpan.' : h('span', null, h('b', null, tambah + ' JP'), ' berhasil dijadwalkan dan langsung disimpan.'),
       kurang ? [' ', h('b', null, kurang + ' JP'), ' belum mendapat jam kosong:'] : null),
+    info ? h('p', { class: 'ket', style: 'margin:0 0 10px' }, info) : null,
     ...hasil.map(x => h('div', { style: 'margin-bottom:10px' }, h('b', null, x.np), x.pesan ? h('div', { class: 'pesan galat', style: 'margin-top:4px' }, 'Belum dijadwalkan: ' + x.pesan + '.')
       : x.gagal.length ? h('ul', { style: 'margin:4px 0 0' }, x.gagal.map(g => h('li', null, g.a.mapel + ' · ' + namaKelas(g.a.kelas_id) + ' (' + namaGuru(g.a.guru_id) + '): kurang ' + g.sisa + ' JP.', g.alasan ? [' ', h('small', null, g.alasan)] : null)))
       : h('span', null, ' · semua lengkap ✓'))),
@@ -445,7 +481,7 @@ function laporanJadwalSemua(hasil, mode) {
 }
 function tombolJadwalSemua(kelas) {
   const d = D(), kunci = d.programSaya();
-  const btn = h('button', { class: 'btn btn-emas' + (kelas ? ' ' + kelas : ''), type: 'button', title: 'Jadwalkan semua pembagian yang belum lengkap sekaligus, tanpa bentrok, lalu langsung disimpan', onclick: async () => {
+  const btn = h('button', { class: 'btn btn-emas' + (kelas ? ' ' + kelas : ''), type: 'button', title: 'Jadwalkan semua pembagian yang belum lengkap sekaligus (SMP, SMA, dan semua program disusun bersama), tanpa bentrok, rapi tanpa jam kosong, lalu langsung disimpan', onclick: async () => {
     if (ST.draf && drafBerubah(ctx()).length && !confirm('Ada perubahan jadwal yang belum disimpan di tab Jadwal; perubahan itu akan dibatalkan. Lanjutkan?')) return;
     ST.draf = null; d.bersih();
     d.sibuk(btn, true, 'Menjadwalkan semua…');
@@ -949,12 +985,13 @@ function tabJadwal(c) {
     const btns = document.querySelectorAll('.kur-alat button'); btns.forEach(b => { b.disabled = true; });
     toast('Menyusun jadwal…');
     setTimeout(() => {
-      const r = susun(c, c.ajar, a => mode === 'ulang' ? (ST.draf[a.id] || []).filter(e => e.kunci) : (ST.draf[a.id] || []), 2500);
+      const r = susunPintar([c], mode, a => ST.draf[a.id] || [], 2500);
       c.ajar.forEach(a => { ST.draf[a.id] = r.jadwal[a.id] || []; });
       ST.gagal = {}; r.gagal.forEach(g => { ST.gagal[g.id] = g; });
       const k = r.gagal.reduce((n, g) => n + g.sisa, 0);
       tandaiDraf(); gambar();
-      toast(k ? 'Tersusun, tetapi ' + k + ' JP belum dapat jam kosong. Lihat daftar di atas jadwal. Belum disimpan.' : 'Jadwal tersusun tanpa bentrok. Periksa lalu klik "Simpan jadwal".', !!k);
+      const info = teksMutu(r);
+      toast((k ? 'Tersusun, tetapi ' + k + ' JP belum dapat jam kosong. Lihat daftar di atas jadwal. ' : 'Jadwal tersusun tanpa bentrok. ') + (info ? info + ' ' : '') + (k ? 'Belum disimpan.' : 'Periksa lalu klik "Simpan jadwal".'), !!k);
     }, 30);
   }
   const btnSimpan = h('button', { class: 'btn', disabled: !ubah.length, onclick: async () => {
@@ -966,7 +1003,7 @@ function tabJadwal(c) {
   } }, '💾 Simpan jadwal' + (ubah.length ? ' (' + ubah.length + ')' : ''));
   const alat = h('div', { class: 'kur-alat' },
     kurang.length ? tombolJadwalSemua() : null,
-    h('button', { class: 'btn btn-garis', onclick: () => jalankan('lengkapi'), title: 'Isi JP yang belum terjadwal tanpa menggeser jadwal yang sudah ada' }, '⚡ Lengkapi otomatis'),
+    h('button', { class: 'btn btn-garis', onclick: () => jalankan('lengkapi'), title: 'Isi JP yang belum terjadwal. Jadwal yang sudah ada tetap; hanya digeser seperlunya bila tanpa itu JP tidak muat (jam 🔒 tidak pernah digeser)' }, '⚡ Lengkapi otomatis'),
     h('button', { class: 'btn btn-garis', onclick: () => { if (confirm('Susun ulang semua jadwal ' + d.namaProgram(c.prog) + '? Jam yang dikunci 🔒 tetap di tempatnya; yang lain diatur ulang. Belum tersimpan sampai Anda klik Simpan.')) jalankan('ulang'); } }, '↻ Susun ulang semua'),
     btnSimpan,
     ubah.length ? h('button', { class: 'btn btn-garis', onclick: () => { ST.draf = null; ST.gagal = {}; d.bersih(); gambar(); } }, 'Batalkan perubahan') : null,
