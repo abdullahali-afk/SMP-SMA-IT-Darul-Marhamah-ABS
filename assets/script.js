@@ -15,7 +15,7 @@ document.querySelectorAll('.filter').forEach(g=>g.querySelectorAll('button').for
 })));
 // Lightbox galeri (hanya untuk foto asli)
 const lb=document.querySelector('.lightbox');
-if(lb){document.querySelectorAll('.galeri figure img').forEach(i=>i.parentElement.addEventListener('click',()=>{lb.querySelector('img').src=i.src;lb.classList.add('buka')}));
+if(lb){document.querySelectorAll('.galeri figure img').forEach(i=>i.parentElement.addEventListener('click',()=>{lb.querySelector('img').src=i.dataset.asli||i.src;lb.classList.add('buka')}));
 lb.addEventListener('click',()=>lb.classList.remove('buka'));}
 // Formulir: kirim lewat WhatsApp (gratis, tanpa server)
 document.querySelectorAll('form[data-wa]').forEach(f=>f.addEventListener('submit',e=>{
@@ -30,7 +30,10 @@ if(k){const b=document.querySelector('.filter:not([data-kunci]) button[data-k="'
 if(p)document.querySelectorAll('.filter[data-kunci="p"] button[data-k="'+CSS.escape(p)+'"]').forEach(b=>b.click());})();
 // Slider banner beranda
 (function(){const sl=[...document.querySelectorAll('.slider .slide')],dots=[...document.querySelectorAll('.slider .titik button')];if(sl.length<2)return;let i=0,t;
-function go(n){sl[i].classList.remove('aktif');dots[i]&&dots[i].classList.remove('aktif');i=(n+sl.length)%sl.length;sl[i].classList.add('aktif');dots[i]&&dots[i].classList.add('aktif');}
+// Foto banner berikutnya baru diunduh setelah halaman selesai dimuat (banner pertama tampil lebih cepat).
+const muat=s=>{if(s&&s.dataset.bg){s.setAttribute('style',s.dataset.bg);s.removeAttribute('data-bg');}};
+const muatSemua=()=>sl.forEach(muat);if(document.readyState==='complete')setTimeout(muatSemua,300);else addEventListener('load',()=>setTimeout(muatSemua,300),{once:true});
+function go(n){muat(sl[(n+sl.length)%sl.length]);sl[i].classList.remove('aktif');dots[i]&&dots[i].classList.remove('aktif');i=(n+sl.length)%sl.length;sl[i].classList.add('aktif');dots[i]&&dots[i].classList.add('aktif');}
 function auto(){clearInterval(t);t=setInterval(()=>go(i+1),6000);}dots.forEach((d,n)=>d.addEventListener('click',()=>{go(n);auto();}));auto();})();
 // Karusel testimoni
 document.querySelectorAll('[data-geser]').forEach(b=>b.addEventListener('click',()=>{const k=b.closest('section').querySelector('.karusel');if(k)k.scrollBy({left:k.clientWidth*parseInt(b.dataset.geser),behavior:'smooth'});}));
@@ -44,7 +47,7 @@ b.addEventListener('click',e=>{e.stopPropagation();d.hidden=!d.hidden;b.setAttri
 document.addEventListener('click',e=>{if(!w.contains(e.target)){d.hidden=true;b.setAttribute('aria-expanded','false');}});});
 /* Video testimoni: diputar langsung di halaman saat diklik */
 document.querySelectorAll('.video-fasad').forEach(b=>b.addEventListener('click',()=>{const f=document.createElement('iframe');const s=b.dataset.embed;
-f.src=s+(s.includes('?')?'&':'?')+'autoplay=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=b.getAttribute('aria-label')||'Video';b.replaceWith(f);}));
+f.src=s+(s.includes('?')?'&':'?')+'autoplay=1';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=b.getAttribute('aria-label')||'Video';if(b.classList.contains('video'))f.className='video';b.replaceWith(f);}));
 /* Berita/artikel: jumlah dibaca & dibagikan (supabase/statistik.sql), salin link, menu bagikan bawaan HP.
    Satu perangkat dihitung sekali sehari sebagai pembaca, agar refresh berulang tidak menambah angka. */
 const statTulisan=(()=>{const st=document.querySelector('.statistik-tulisan');if(!st||!st.dataset.id)return null;
@@ -90,5 +93,5 @@ const buka=()=>{p.hidden=false;document.body.classList.add('poster-terbuka');req
   document.addEventListener('keydown',esc);try{if(simpan)simpan.setItem(k,hari);}catch(e){}if(tutupBtn)tutupBtn.focus({preventScroll:true});};
 tutupBtn.addEventListener('click',tutup);
 p.addEventListener('click',e=>{if(e.target===p)tutup();});
-if(img.complete&&img.naturalWidth)buka();else{img.addEventListener('load',buka,{once:true});}
+img.addEventListener('load',buka,{once:true});if(img.dataset.src&&!img.getAttribute('src'))img.src=img.dataset.src;else if(img.complete&&img.naturalWidth)buka();
 })();
