@@ -100,9 +100,9 @@
 <meta name="theme-color" content="#076d45">
 <link rel="manifest" href="{{ '/manifest.webmanifest' | relative_url }}">
 <link rel="icon" href="{{ '/assets/favicon.png' | relative_url }}" type="image/png">
-{%- comment -%}Huruf disimpan di situs sendiri (assets/fonts) agar tidak menunggu server Google; huruf utama dimuat lebih awal.{%- endcomment %}
-<link rel="preload" href="{{ '/assets/fonts/poppins-latin-400.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ '/assets/fonts/poppins-latin-600.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 {%- for g in page.gaya %}
 <link rel="stylesheet" href="{{ g | relative_url }}">
@@ -139,7 +139,7 @@
 {{ content }}
 </main>
 <footer><div class="wadah grid kaki">
-  <div><img src="{{ idt_logo | relative_url }}" alt="Logo {{ s.nama_singkat | default: 'Darul Marhamah ABS' | escape }}" width="96" height="96" class="logo-kaki" loading="lazy" decoding="async">
+  <div><img src="{{ idt_logo | relative_url }}" alt="Logo {{ s.nama_singkat | default: 'Darul Marhamah ABS' | escape }}" width="96" height="96" class="logo-kaki">
     <p><b style="color:#fff">{{ s.nama_lengkap }}</b></p>
     <p style="margin-top:6px"><i>"{{ s.slogan }}"</i></p>
     <div class="sosmed" style="margin-top:14px">{% include sosmed.html %}</div></div>

@@ -546,8 +546,6 @@ function medanBerkas(f, ambil, set, kunci) {
     title: 'Alamat ' + (gambar ? 'foto' : 'file') + ' terisi otomatis setelah unggah' });
   const salahUrl = h('div', { class: 'ket galat-isian', hidden: true });
   const sahUrl = (v) => !v || /^(https?:\/\/\S+|\/\S*|assets\/\S+)$/i.test(v);
-  // Link video (YouTube/Instagram/TikTok/Facebook) bukan foto: tampil sebagai gambar rusak di website.
-  const linkVideo = (v) => gambar && /(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.watch)\//i.test(v);
   const tempel = h('button', { class: 'btn btn-garis btn-kecil', type: 'button', title: 'Tempel link ' + (gambar ? 'foto' : 'file') + ' dari tempat lain', onclick: () => {
     url.readOnly = false; url.placeholder = 'Tempel link ' + (gambar ? 'foto' : 'file') + ' (https://…)'; url.select(); url.focus(); } }, '🔗 Tempel link');
   const tampil = () => {
@@ -557,11 +555,6 @@ function medanBerkas(f, ambil, set, kunci) {
   };
   url.addEventListener('change', () => {
     const v = url.value.trim();
-    if (linkVideo(v)) {
-      salahUrl.hidden = false;
-      salahUrl.textContent = 'Ini link video, bukan foto. Tempel link video di isian "Video", lalu unggah foto dengan tombol Unggah foto.';
-      url.value = ambil() || ''; return;
-    }
     if (!sahUrl(v)) {
       salahUrl.hidden = false;
       salahUrl.textContent = 'Kotak ini khusus alamat ' + (gambar ? 'foto' : 'file') + ' (https://…), bukan keterangan. "' + v.slice(0, 40) + '" tidak disimpan. '

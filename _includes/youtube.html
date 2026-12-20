@@ -9,9 +9,7 @@
 {%- assign id = id | split: "#" | first | remove: "/" | strip -%}
 {%- if id != "" -%}
 <div class="video-kartu">
-  {%- comment -%}Pemutar YouTube baru dimuat saat diklik (±1 MB per video). Sebelumnya semua pemutar langsung dimuat,
-  sehingga halaman Galeri (puluhan video) sangat berat di HP. Gambar sampul kecil dari YouTube dimuat saat terlihat.{%- endcomment %}
-  <button type="button" class="video video-fasad" data-embed="https://www.youtube-nocookie.com/embed/{{ id }}?rel=0" aria-label="Putar video: {{ include.judul | default: 'YouTube' | escape }}"><img src="https://i.ytimg.com/vi/{{ id }}/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="putar" aria-hidden="true"></span></button>
+  <iframe class="video" src="https://www.youtube-nocookie.com/embed/{{ id }}?rel=0" title="{{ include.judul | escape }}" loading="lazy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
   {%- if include.judul and include.judul != "" %}<h3>{{ include.judul }}</h3>{% endif %}
 </div>
 {%- endif -%}

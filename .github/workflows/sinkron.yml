@@ -24,16 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Alat pembuat versi kecil foto (scripts/gambar-kecil.mjs). Dipasang di luar repo; bila gagal, sinkron tetap jalan.
-      - name: Pasang alat pengecil foto
-        continue-on-error: true
-        run: npm install --prefix "$RUNNER_TEMP/alat-gambar" --no-save --no-audit --no-fund sharp@0.34
-
       - name: Pantau & terbitkan isi dari panel admin
         env:
           GH_TOKEN: ${{ github.token }}
-          ALAT_GAMBAR: ${{ runner.temp }}/alat-gambar
-          GAGAL_GAMBAR: ${{ runner.temp }}/gambar-gagal.json
         run: bash scripts/pantau.sh
 
       # GitHub menonaktifkan jadwal otomatis jika repo sepi 60 hari; ini mencegahnya (sekali sehari).
