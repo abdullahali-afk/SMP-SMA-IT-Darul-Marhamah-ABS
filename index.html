@@ -4,9 +4,10 @@ title: Beranda
 description: "Darul Marhamah ABS: SMP & SMA Islam Terpadu Al-Qur'an Boarding School putri di Kota Makassar. Program Tahfizh & Takhassus, mencetak muslimah penghafal Al-Qur'an."
 ---
 {%- assign s = site.data.sekolah -%}{%- assign br = site.data.beranda -%}{%- assign d = site.data.ppdb -%}
+{%- comment -%}Hanya foto banner pertama yang langsung diunduh; foto berikutnya (data-bg) dimuat oleh assets/script.js setelah halaman selesai dimuat.{%- endcomment %}
 <section class="slider" aria-label="Banner utama">
   {% for h in br.hero %}
-  <div class="slide{% if forloop.first %} aktif{% endif %}{% if h.foto == "" or h.foto == nil %} pola{% endif %}"{% if h.foto and h.foto != "" %} style="background-image:linear-gradient(rgba(4,74,47,.72),rgba(4,74,47,.78)),url('{{ h.foto | relative_url }}')"{% endif %}>
+  <div class="slide{% if forloop.first %} aktif{% endif %}{% if h.foto == "" or h.foto == nil %} pola{% endif %}"{% if h.foto and h.foto != "" %} {% unless forloop.first %}data-bg{% else %}style{% endunless %}="background-image:linear-gradient(rgba(4,74,47,.72),rgba(4,74,47,.78)),url('{{ h.foto | relative_url }}')"{% endif %}>
     <div class="wadah">
       {% if h.judul_arab and h.judul_arab != "" %}<p class="arab">{{ h.judul_arab }}</p>{% endif %}
       {% if forloop.first %}<h1>{{ h.judul }}</h1>{% else %}<h2 class="judul-slide">{{ h.judul }}</h2>{% endif %}
@@ -23,7 +24,7 @@ description: "Darul Marhamah ABS: SMP & SMA Islam Terpadu Al-Qur'an Boarding Sch
 </div></section>
 
 <section id="visi-misi"><div class="wadah vm">
-  <div class="foto vm-foto">{% if br.foto_visi and br.foto_visi != "" %}<img src="{{ br.foto_visi | relative_url }}" alt="Darul Marhamah">{% else %}{%- assign vm_logo = site.data.identitas.logo | default: "" | strip -%}{%- if vm_logo == "" or vm_logo == "/assets/logo.png" -%}{%- assign vm_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ vm_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo">{% endif %}</div>
+  <div class="foto vm-foto">{% if br.foto_visi and br.foto_visi != "" %}{% include gambar.html u=br.foto_visi alt="Darul Marhamah" %}{% else %}{%- assign vm_logo = site.data.identitas.logo | default: "" | strip -%}{%- if vm_logo == "" or vm_logo == "/assets/logo.png" -%}{%- assign vm_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ vm_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo" loading="lazy" decoding="async">{% endif %}</div>
   <div>
     {% include judul.html k="Visi dan Misi" t="Visi & Misi Darul Marhamah" kiri=true %}
     <blockquote class="visi">{{ s.visi | remove: '"' }}</blockquote>
@@ -75,7 +76,7 @@ description: "Darul Marhamah ABS: SMP & SMA Islam Terpadu Al-Qur'an Boarding Sch
 
 <section class="bg-putih" id="alasan"><div class="wadah vm">
   {%- assign al_f = br.alasan.foto | default: "" | strip -%}{%- assign al_4 = al_f | slice: 0, 4 | downcase -%}{%- assign al_1 = al_f | slice: 0, 1 -%}
-  <div class="foto vm-foto">{% if al_4 == "http" or al_1 == "/" or al_4 == "asse" %}<img src="{{ al_f | relative_url }}" alt="Santriwati Darul Marhamah" loading="lazy">{% else %}{%- assign al_logo = site.data.identitas.logo | default: "" | strip -%}{%- if al_logo == "" or al_logo == "/assets/logo.png" -%}{%- assign al_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ al_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo" loading="lazy">{% endif %}</div>
+  <div class="foto vm-foto">{% if al_4 == "http" or al_1 == "/" or al_4 == "asse" %}{% include gambar.html u=al_f alt="Santriwati Darul Marhamah" %}{% else %}{%- assign al_logo = site.data.identitas.logo | default: "" | strip -%}{%- if al_logo == "" or al_logo == "/assets/logo.png" -%}{%- assign al_logo = "/assets/logo-512.png" -%}{%- endif -%}<img src="{{ al_logo | relative_url }}" alt="Logo Darul Marhamah" class="vm-logo" loading="lazy">{% endif %}</div>
   <div>
     {% include judul.html k="Alasan Memilih" t="Mengapa Darul Marhamah?" kiri=true %}
     <div class="alasan">{% for a in br.alasan.daftar %}<div><span class="no">{{ forloop.index }}</span><div><h3>{{ a.judul }}</h3><p>{{ a.isi }}</p></div></div>{% endfor %}</div>
@@ -99,7 +100,7 @@ description: "Darul Marhamah ABS: SMP & SMA Islam Terpadu Al-Qur'an Boarding Sch
 {% if br.mitra.size > 0 %}
 <section class="bg-putih"><div class="wadah">
   {% include judul.html k="Kerja Sama" t="Mitra Kami" %}
-  <div class="mitra">{% for m in br.mitra %}<div title="{{ m.nama | escape }}">{% if m.logo and m.logo != "" %}<img src="{{ m.logo | relative_url }}" alt="{{ m.nama | escape }}" loading="lazy">{% else %}{{ m.nama }}{% endif %}</div>{% endfor %}</div>
+  <div class="mitra">{% for m in br.mitra %}<div title="{{ m.nama | escape }}">{% if m.logo and m.logo != "" %}{% include gambar.html u=m.logo alt=m.nama %}{% else %}{{ m.nama }}{% endif %}</div>{% endfor %}</div>
 </div></section>
 {% endif %}
 

@@ -1,0 +1,30 @@
+{%- comment -%}
+Menampilkan foto dengan ukuran kecil bila tersedia (hemat kuota, halaman lebih cepat).
+  u      = alamat foto (https://…, /…, assets/…)
+  alt    = teks pengganti
+  kelas  = class untuk <img> (opsional)
+  segera = true bila foto langsung terlihat di atas halaman (tanpa loading="lazy")
+Foto dari Panel Admin (Supabase) dibuatkan versi kecil (lebar maks. 800 px, WebP) oleh scripts/gambar-kecil.mjs;
+daftar versi kecil ada di _data/gambar_kecil.json. Bila belum ada, foto asli yang dipakai.
+Isian yang bukan foto (mis. link video YouTube/Instagram yang tertempel di kotak foto) diabaikan: gb_ok = false.
+{%- endcomment -%}
+{%- assign gb_u = include.u | default: "" | strip -%}
+{%- assign gb_ok = false -%}{%- assign gb_kecil = nil -%}
+{%- assign gb_4 = gb_u | slice: 0, 4 | downcase -%}{%- assign gb_1 = gb_u | slice: 0, 1 -%}
+{%- if gb_4 == "http" and gb_u contains "://" -%}{%- assign gb_ok = true -%}{%- endif -%}
+{%- if gb_1 == "/" or gb_4 == "asse" -%}{%- assign gb_ok = true -%}{%- endif -%}
+{%- if gb_u contains " " or gb_u contains '"' or gb_u contains "<" -%}{%- assign gb_ok = false -%}{%- endif -%}
+{%- assign gb_kecilhuruf = gb_u | downcase -%}
+{%- if gb_kecilhuruf contains "youtube.com/" or gb_kecilhuruf contains "youtu.be/" or gb_kecilhuruf contains "instagram.com/" or gb_kecilhuruf contains "tiktok.com/" or gb_kecilhuruf contains "facebook.com/" or gb_kecilhuruf contains "fb.watch/" -%}{%- assign gb_ok = false -%}{%- endif -%}
+{%- if gb_ok -%}
+{%- if gb_u contains "/storage/v1/object/public/media/" -%}
+{%- assign gb_kunci = gb_u | split: "/storage/v1/object/public/media/" | last | split: "?" | first -%}
+{%- assign gb_kecil = site.data.gambar_kecil[gb_kunci] -%}
+{%- endif -%}
+{%- assign gb_asli = gb_u | relative_url -%}
+{%- if gb_kecil -%}
+<img src="{{ gb_kecil | relative_url }}" data-asli="{{ gb_asli | escape }}" alt="{{ include.alt | escape }}"{% if include.kelas %} class="{{ include.kelas }}"{% endif %}{% unless include.segera %} loading="lazy"{% endunless %} decoding="async">
+{%- else -%}
+<img src="{{ gb_asli | escape }}" alt="{{ include.alt | escape }}"{% if include.kelas %} class="{{ include.kelas }}"{% endif %}{% unless include.segera %} loading="lazy"{% endunless %} decoding="async">
+{%- endif -%}
+{%- endif -%}

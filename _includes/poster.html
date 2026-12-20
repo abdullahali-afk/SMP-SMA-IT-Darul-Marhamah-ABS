@@ -20,7 +20,8 @@ Jadwal (mulai/selesai) dan seberapa sering muncul diperiksa di browser (assets/s
   data-kunci="{{ ps_g | escape }}" data-mulai="{{ ps.mulai | escape }}" data-selesai="{{ ps.selesai | escape }}" data-frek="{{ ps.frekuensi | escape }}">
   <div class="poster-kotak">
     <button type="button" class="poster-tutup" aria-label="Tutup poster">✕</button>
-    <img src="{{ ps_g | escape }}" alt="{{ ps.keterangan | default: 'Poster pengumuman' | escape }}" decoding="async">
+    {%- comment -%}data-src: gambar baru diunduh bila poster memang akan tampil (hemat kuota pengunjung yang sudah melihatnya).{%- endcomment %}
+    <img data-src="{{ ps_g | escape }}" alt="{{ ps.keterangan | default: 'Poster pengumuman' | escape }}" decoding="async">
     {%- if ps_tombol != "" %}
     <a class="btn btn-emas poster-daftar" href="{{ ps_link | escape }}"{% if ps_8 == "https://" or ps_7 == "http://" %} target="_blank" rel="noopener"{% endif %}>{{ ps_tombol | escape }}</a>
     {%- endif %}

@@ -9,7 +9,7 @@ layout: default
 </div></section>
 <section class="bg-putih"><div class="wadah dengan-sisi">
   <article class="artikel">
-    {% if page.gambar and page.gambar != "" %}<img src="{{ page.gambar | relative_url }}" alt="{{ page.title | escape }}" class="sampul">{% endif %}
+    {% include gambar.html u=page.gambar alt=page.title kelas="sampul" segera=true %}
     {%- assign perbaiki = 'src="' | append: site.baseurl | append: '/assets/' -%}
     {{ content | replace: 'src="/assets/', perbaiki }}
     {% if page.penulis and page.penulis != "" %}<p class="penulis-artikel">✍️ Penulis: <b>{{ page.penulis }}</b></p>{% endif %}
@@ -20,7 +20,7 @@ layout: default
     {%- assign semua = site.artikel | sort: "date" | reverse -%}
     {%- assign n = 0 -%}
     <div class="widget"><h3>Artikel Lainnya</h3>
-      {% for p in semua %}{% if p.url != page.url and n < 5 %}{% assign n = n | plus: 1 %}<a class="mini" href="{{ p.url | relative_url }}"><span class="mini-gbr">{% if p.gambar and p.gambar != "" %}<img src="{{ p.gambar | relative_url }}" alt="">{% else %}✍️{% endif %}</span><span><b>{{ p.title }}</b><small>{% include tanggal.html d=p.date %}</small></span></a>{% endif %}{% endfor %}
+      {% for p in semua %}{% if p.url != page.url and n < 5 %}{% assign n = n | plus: 1 %}<a class="mini" href="{{ p.url | relative_url }}"><span class="mini-gbr">{% capture mini_img %}{% include gambar.html u=p.gambar alt="" %}{% endcapture %}{% if gb_ok %}{{ mini_img }}{% else %}✍️{% endif %}</span><span><b>{{ p.title }}</b><small>{% include tanggal.html d=p.date %}</small></span></a>{% endif %}{% endfor %}
       {% if n == 0 %}<p style="color:var(--abu);font-size:.9rem">Belum ada artikel lain.</p>{% endif %}
       <a class="lanjut" href="{{ '/artikel.html' | relative_url }}">Semua artikel ›</a></div>
     {%- include ppdb-tujuan.html l="/ppdb.html#daftar" %}
