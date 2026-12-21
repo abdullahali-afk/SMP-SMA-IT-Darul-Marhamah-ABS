@@ -1273,6 +1273,22 @@
   /* ================= Ujian Online (masuk otomatis dengan akun Portal Guru) ================= */
   const UJIAN_URL = 'https://ujian-online-pg.netlify.app/admin';
   let ujianJalan = false;
+  // Panaskan web ujian begitu jari/kursor menyentuh menu Ujian Online: file halaman diunduh lebih dulu
+  // dan fungsi server dibangunkan, sehingga setelah diklik halaman ujian langsung tampil.
+  let ujianPanas = false;
+  function panaskanUjian() {
+    if (ujianPanas || S.mode !== 'online' || tanpaInternet()) return;
+    ujianPanas = true;
+    const asal = new URL(UJIAN_URL).origin;
+    ['/admin', '/style.css', '/common.js', '/qtypes.js', '/importer.js', '/keyimport.js', '/rosterimport.js', '/admin.js'].forEach(f => {
+      document.head.append(h('link', { rel: 'prefetch', href: asal + f }));
+    });
+    try { fetch(asal + '/sso', { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {}); } catch (e) { /* abaikan */ }
+  }
+  ['pointerdown', 'touchstart', 'mouseover', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+    const a = e.target && e.target.closest && e.target.closest('a[href="#ujian"]');
+    if (a) panaskanUjian();
+  }, { passive: true, capture: true }));
   async function bukaUjian(tbl) {
     if (ujianJalan) return;
     if (S.mode !== 'online' || !S.sb) return toast('Ujian Online hanya bisa dibuka dengan akun sekolah.');
