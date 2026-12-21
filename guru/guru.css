@@ -108,7 +108,7 @@ h3.judul{font-size:19px;font-weight:800;margin:26px 0 12px}
 
 /* Warna ubin/kotak */
 .w-biru{background:#3b78d8}.w-oranye{background:#ec5a2f}.w-hijau{background:#18b37a}.w-kuning{background:#f0b13a}.w-ungu{background:#6d4fd8}
-.w-merah{background:#e5484d}.w-sian{background:#25a6cf}.w-pink{background:#e33d93}.w-abu{background:#94a3ab}.w-tosca{background:#0e9c8c}
+.w-merah{background:#e5484d}.w-sian{background:#25a6cf}.w-pink{background:#e33d93}.w-abu{background:#94a3ab}.w-tosca{background:#0e9c8c}.w-nila{background:#1e3a8a}
 .t-ungu{background:#ebe6ff;color:#6d4fd8}.t-tosca{background:#d9f6ec;color:#0e9c75}.t-sian{background:#daf2fb;color:#1e8fb8}.t-abu{background:#eceff1;color:#6b7a82}
 :root[data-theme=dark] .t-ungu,:root[data-theme=dark] .t-tosca,:root[data-theme=dark] .t-sian,:root[data-theme=dark] .t-abu{background:var(--sorot)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .t-ungu,:root:not([data-theme=light]) .t-tosca,:root:not([data-theme=light]) .t-sian,:root:not([data-theme=light]) .t-abu{background:var(--sorot)}}
