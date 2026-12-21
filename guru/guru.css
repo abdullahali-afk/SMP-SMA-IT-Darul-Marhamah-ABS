@@ -439,3 +439,10 @@ table.grid-hadir th.jam{color:var(--ungu);font-weight:800}
   table.tabel-santri td.ts-jk{grid-area:jk;color:var(--abu);font-size:13px}
   table.tabel-santri td.ts-b{grid-area:b}
 }
+
+/* Membuka Ujian Online (tanpa singgah di halaman perantara) */
+.membuka-ujian { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(2px); animation: membuka-muncul .15s ease-out; }
+.membuka-kotak { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: var(--kartu); box-shadow: 0 10px 30px rgba(0, 0, 0, .15); font-weight: 600; color: var(--teks); }
+.membuka-putar { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--hijau-muda); border-top-color: var(--hijau-2); animation: membuka-putar .8s linear infinite; }
+@keyframes membuka-putar { to { transform: rotate(360deg); } }
+@keyframes membuka-muncul { from { opacity: 0; } to { opacity: 1; } }
