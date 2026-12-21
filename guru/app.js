@@ -1301,12 +1301,29 @@
   }
   // Klik menu/ubin Ujian Online: tetap di halaman sekarang, tampilkan "Membuka…", lalu langsung pindah.
   // Halaman Ujian Online di Portal hanya muncul sebagai cadangan bila gagal.
-  let ujianCadangan = false;
+  let ujianCadangan = false, ujianJalan = false;
+  // Panaskan web ujian begitu jari/kursor menyentuh menu Ujian Online (dari PR #53, disesuaikan):
+  // halaman ujian diunduh lebih dulu dan fungsi masuk (SSO) dibangunkan, jadi setelah diklik lebih cepat.
+  // File JS/CSS web ujian berversi & tersimpan 1 tahun di browser, jadi cukup halaman utamanya.
+  let ujianPanas = false;
+  function panaskanUjian() {
+    if (ujianPanas || S.mode !== 'online' || tanpaInternet()) return;
+    ujianPanas = true;
+    const asal = new URL(UJIAN_URL).origin;
+    document.head.append(h('link', { rel: 'prefetch', href: UJIAN_URL, as: 'document' }));
+    // Tanpa isi → dijawab cepat (400) tanpa menghubungi Supabase; cukup untuk membangunkan fungsi
+    try { fetch(asal + '/sso', { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {}); } catch (e) { /* abaikan */ }
+  }
+  ['pointerdown', 'touchstart', 'mouseover', 'focusin'].forEach(ev => document.addEventListener(ev, (e) => {
+    if (e.target && e.target.closest && e.target.closest('a[href="#ujian"]')) panaskanUjian();
+  }, { passive: true, capture: true }));
   async function bukaUjianLangsung() {
+    if (ujianJalan) return; // cegah klik ganda
+    ujianJalan = true; setTimeout(() => { ujianJalan = false; }, 5000);
     tandaMembuka(true);
     let ok = false;
     try { ok = await bukaUjian(null); } catch (e) { ok = false; }
-    if (!ok) { tandaMembuka(false); ujianCadangan = true; location.hash = '#ujian'; }
+    if (!ok) { ujianJalan = false; tandaMembuka(false); ujianCadangan = true; location.hash = '#ujian'; }
   }
   function vUjian(langsung) {
     const isi = [kepalaHalaman('Ujian Online', 'Buat & kelola ujian berbasis komputer/HP', '#beranda')];
