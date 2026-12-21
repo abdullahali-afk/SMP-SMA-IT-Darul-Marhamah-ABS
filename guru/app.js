@@ -287,7 +287,7 @@
       // 3. Bobot kehadiran per program (diatur admin / Bidang Kurikulum). Abaikan bila tabel belum ada.
       const { data: atur, error: eAtur } = await S.sb.from('ag_pengaturan').select('program, data');
       if (!eAtur && atur) {
-        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (x.mulai_hari && typeof x.mulai_hari === 'object') o.mulai_hari = x.mulai_hari; if (x.jam_jenjang && typeof x.jam_jenjang === 'object') { const jj = {}; ['SMP', 'SMA'].forEach(j => { const t = x.jam_jenjang[j]; if (t && Array.isArray(t.jam) && t.jam.length) jj[j] = { jam: t.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })), lama_jp: Number(t.lama_jp) > 0 ? Number(t.lama_jp) : undefined, mulai_hari: t.mulai_hari && typeof t.mulai_hari === 'object' ? t.mulai_hari : undefined }; }); if (Object.keys(jj).length) o.jam_jenjang = jj; } if (Array.isArray(x.predikat) && x.predikat.length) o.predikat = x.predikat; if (x.format_nilai && typeof x.format_nilai === 'object') o.format_nilai = x.format_nilai; if (Array.isArray(x.keterampilan) && x.keterampilan.length) o.keterampilan = x.keterampilan; if (Object.keys(o).length) baru[r.program || ''] = o; });
+        const baru = {}; atur.forEach(r => { const x = r.data || {}, o = {}; if (x.bobot_hadir) o.bobot_hadir = x.bobot_hadir; const hm = {}; if (!x.bobot_seragam) Object.entries(x.bobot || {}).forEach(([k, v]) => { if (v && v.hadir) hm[k] = v.hadir; }); if (Object.keys(hm).length) o.hadir_mapel = hm; if (Array.isArray(x.urut_kelas)) o.urut_kelas = x.urut_kelas; if (Array.isArray(x.jam)) o.jam = x.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })); if (Number(x.lama_jp) > 0) o.lama_jp = Number(x.lama_jp); if (x.mulai_hari && typeof x.mulai_hari === 'object') o.mulai_hari = x.mulai_hari; if (x.jam_jenjang && typeof x.jam_jenjang === 'object') { const jj = {}; ['SMP', 'SMA'].forEach(j => { const t = x.jam_jenjang[j]; if (t && Array.isArray(t.jam) && t.jam.length) jj[j] = { jam: t.jam.filter(q => q && q.mulai && q.selesai).map(q => ({ mulai: q.mulai, selesai: q.selesai })), lama_jp: Number(t.lama_jp) > 0 ? Number(t.lama_jp) : undefined, mulai_hari: t.mulai_hari && typeof t.mulai_hari === 'object' ? t.mulai_hari : undefined }; }); if (Object.keys(jj).length) o.jam_jenjang = jj; } if (Array.isArray(x.predikat) && x.predikat.length) o.predikat = x.predikat; if (x.format_nilai && typeof x.format_nilai === 'object') o.format_nilai = x.format_nilai; if (Object.keys(o).length) baru[r.program || ''] = o; });
         if (JSON.stringify(baru) !== JSON.stringify(DB.atur || {})) { DB.atur = baru; berubah = true; }
       }
       S.galat = null; S.terakhir = new Date().toISOString();
@@ -446,24 +446,17 @@
   const kolomK = k => { const n = Math.round(Number(k && k.kolom)); return Math.max(1, Math.min(20, n >= 1 ? n : /tugas|harian/i.test((k && k.nama) || '') ? 6 : 1)); };
   // Format penilaian per kelas (ag_pengaturan.data.format_nilai {kelas_id: 'k13'}); bawaan Kurikulum Merdeka.
   const formatKelas = kid => { const k = DB.data.kelas[kid]; const f = ((DB.atur || {})[(k && k.program) || ''] || {}).format_nilai; return f && f[kid] === 'k13' ? 'k13' : 'merdeka'; };
-  const KETERAMPILAN_BAWAAN = () => [
-    { id: 't1', nama: 'Praktik', bobot: 50, kolom: 6, ket: 'Unjuk kerja / praktik (rata-rata)' },
-    { id: 't2', nama: 'Produk / Proyek', bobot: 25, ket: '' },
-    { id: 't3', nama: 'Portofolio', bobot: 25, ket: '' }];
-  // Komponen nilai keterampilan (KI-4) untuk kelas K13: diatur per program oleh Bidang Kurikulum (data.keterampilan).
-  const komponenKet = a => { const k = DB.data.kelas[a.kelas_id]; const v = ((DB.atur || {})[(k && k.program) || ''] || {}).keterampilan; return Array.isArray(v) && v.length ? v : KETERAMPILAN_BAWAAN(); };
   function hitungRanah(ks, d) {
     let t = 0, lengkap = ks.length > 0, ada = false;
     ks.forEach(k => { const v = d[k.id]; if (v == null || v === '') lengkap = false; else { ada = true; t += Number(v) * Number(k.bobot || 0) / 100; } });
     return { total: t, lengkap, ada };
   }
-  // K13: total = nilai pengetahuan (KI-3); p & k = pengetahuan & keterampilan. Merdeka: satu nilai akhir.
+  // Merdeka: satu nilai akhir dari komponen berbobot. K13: total = NR pengetahuan (lihat vNilaiK13).
   function nilaiTotal(a, n, sid) {
     const d = (n && n.data && n.data[sid]) || {};
+    if (formatKelas(a.kelas_id) === 'k13') { const x = nilaiK13(d, jmlKd(n)); return { total: x.p.total, lengkap: x.p.lengkap && x.k.lengkap, p: x.p, k: x.k, k13: true }; }
     const p = hitungRanah(a.komponen || [], d);
-    if (formatKelas(a.kelas_id) !== 'k13') return { total: p.total, lengkap: p.lengkap, p };
-    const k = hitungRanah(komponenKet(a), d);
-    return { total: p.total, lengkap: p.lengkap && k.lengkap, p, k, k13: true };
+    return { total: p.total, lengkap: p.lengkap, p };
   }
   // Ada nilai = ada angka (deskripsi "_desk" dan kolom rincian "k3_2" tidak dihitung sendiri).
   const adaNilai = (n, sid) => !!(n && n.data && n.data[sid] && Object.keys(n.data[sid]).some(x => x[0] !== '_'));
@@ -1159,13 +1152,22 @@
     const k13 = formatKelas(a.kelas_id) === 'k13';
     const tabelK = ks => h('table', { class: 'tabel-bobot' }, h('thead', null, h('tr', null, h('th', null, 'Komponen'), h('th', { class: 'c' }, 'Kolom'), h('th', { class: 'c' }, 'Bobot'))),
       h('tbody', null, ks.map(k => h('tr', null, h('td', null, h('b', null, k.nama), k.ket ? h('small', { style: 'display:block;color:var(--abu)' }, k.ket) : null), h('td', { class: 'c' }, kolomK(k) + ' kolom'), h('td', { class: 'c' }, angka(Number(k.bobot) || 0, 0) + '%')))));
+    if (k13) return [kepalaHalaman('Komponen Penilaian', (a.kode ? a.kode + ' - ' : '') + a.mapel + ' · Kelas ' + namaKelas(a.kelas_id), '#nilai'),
+      h('div', { class: 'pesan info' }, h('b', null, 'Kelas ini memakai format Kurikulum 2013. '), 'Format diatur Bidang Kurikulum.'),
+      h('div', { class: 'kartu' }, h('table', { class: 'tabel-bobot' }, h('tbody', null,
+        [['NH (nilai harian)', 'Per KD berpasangan: 3.1 (C3, pengetahuan) dan 4.1 (C4, keterampilan), dst. Bawaan 6 KD; jumlah KD bisa diubah di halaman nilai.'],
+          ['PTS & PAS', 'Penilaian Tengah dan Akhir Semester.'],
+          ['NR Pengetahuan', 'Rata-rata nilai 3.x + PTS + PAS yang terisi, dengan predikat dan deskripsi.'],
+          ['NR Keterampilan', 'Rata-rata nilai 4.x yang terisi, dengan predikat dan deskripsi.'],
+          ['Sikap', 'Diisi predikat sikap, mis. A atau B.'],
+          ['KKM', String(a.kkm != null ? a.kkm : 75)]].map(([k, v]) => h('tr', null, h('td', null, h('b', null, k)), h('td', null, v))))),
+        h('p', { class: 'contoh', style: 'margin:10px 0 0' }, teksPredikatK13(Number(a.kkm != null ? a.kkm : 75)))),
+      h('a', { class: 'btn penuh', href: '#nilai-' + id }, ik('nilai'), 'Input Nilai')];
     if (!bolehKelas()) {
       const ks = a.komponen && a.komponen.length ? a.komponen : KOMPONEN_BAWAAN();
       return [kepalaHalaman('Komponen Penilaian', (a.kode ? a.kode + ' - ' : '') + a.mapel + ' · Kelas ' + namaKelas(a.kelas_id), '#nilai'),
         h('div', { class: 'pesan info' }, h('b', null, DIATUR + '. '), 'Bobot persen tiap komponen dan KKM ditetapkan untuk semua guru ' + a.mapel + '. Bapak/Ibu cukup mengisi nilainya.'),
-        k13 ? h('div', { class: 'pesan info' }, h('b', null, 'Kelas ini memakai format Kurikulum 2013: '), 'nilai pengetahuan (KI-3) dan nilai keterampilan (KI-4) masing-masing punya predikat dan deskripsi.') : null,
-        h('div', { class: 'kartu' }, k13 ? h('div', { class: 'label-kecil' }, 'PENGETAHUAN (KI-3)') : null, tabelK(ks),
-          k13 ? [h('div', { class: 'label-kecil', style: 'margin-top:14px' }, 'KETERAMPILAN (KI-4)'), tabelK(komponenKet(a))] : null,
+        h('div', { class: 'kartu' }, tabelK(ks),
           h('table', { class: 'tabel-bobot', style: 'margin-top:8px' }, h('tfoot', null, h('tr', null, h('th', null, 'KKM (batas tuntas)'), h('th', { class: 'c' }, String(a.kkm != null ? a.kkm : 75))))),
           h('p', { class: 'contoh', style: 'margin:10px 0 0' }, teksPredikat(predikatAjar(a)))),
         h('a', { class: 'btn penuh', href: '#nilai-' + id }, ik('nilai'), 'Input Nilai')];
@@ -1222,12 +1224,11 @@
   const tabNilai = {};
   function vNilai(id) {
     let a = ambil('ajar', id); if (!a) return tidakDitemukan();
+    if (formatKelas(a.kelas_id) === 'k13') return vNilaiK13(a);
     if (!a.komponen || !a.komponen.length) { if (bolehKelas()) { simpan('ajar', Object.assign({}, a, { komponen: KOMPONEN_BAWAAN() })); return vNilai(id); } a = Object.assign({}, a, { komponen: KOMPONEN_BAWAAN() }); }
     const ss = siswaKelas(a.kelas_id); const ks = a.komponen;
-    const k13 = formatKelas(a.kelas_id) === 'k13';
-    // Ranah penilaian: Merdeka = satu nilai akhir; K13 = pengetahuan (KI-3) + keterampilan (KI-4)
-    const RANAH = k13 ? [{ kode: 'p', judul: 'PENGETAHUAN (KI-3)', ks, desk: '_desk', nilai: 'NILAI', huruf: 'PRED' }, { kode: 'k', judul: 'KETERAMPILAN (KI-4)', ks: komponenKet(a), desk: '_deskK', nilai: 'NILAI', huruf: 'PRED' }]
-      : [{ kode: 'p', judul: '', ks, desk: '_desk', nilai: 'TOTAL', huruf: 'HURUF' }];
+    // Satu ranah (nilai akhir); struktur ranah tetap umum agar mudah diperluas
+    const RANAH = [{ kode: 'p', judul: '', ks, desk: '_desk', nilai: 'TOTAL', huruf: 'HURUF' }];
     let n = nilaiAjar(id);
     const kerja = n ? JSON.parse(JSON.stringify(n)) : { ajar_id: id, kelas_id: a.kelas_id, data: {}, terbit: false };
     const terkunci = !!kerja.terbit;
@@ -1299,21 +1300,19 @@
       const tot = ss.map(s => nilaiTotal(a, kerja, s.id)); const lk = tot.filter(t => t.lengkap).map(t => t.total);
       const dist = {}; ps.forEach(p => { dist[p.huruf] = 0; }); lk.forEach(t => dist[huruf(t, ps)]++);
       const ada = ss.filter(s => adaNilai(kerja, s.id)).map(s => nilaiTotal(a, kerja, s.id).total);
-      const adaK = k13 ? ss.map(s => nilaiTotal(a, kerja, s.id).k).filter(t => t.ada).map(t => t.total) : [];
-      return { tot, lk, dist, rata: ada.length ? ada.reduce((x, y) => x + y, 0) / ada.length : 0, rataK: adaK.length ? adaK.reduce((x, y) => x + y, 0) / adaK.length : 0, maks: lk.length ? Math.max(...lk) : 0, min: lk.length ? Math.min(...lk) : 0, tuntas: lk.filter(t => t >= kkm).length };
+      return { tot, lk, dist, rata: ada.length ? ada.reduce((x, y) => x + y, 0) / ada.length : 0, maks: lk.length ? Math.max(...lk) : 0, min: lk.length ? Math.min(...lk) : 0, tuntas: lk.filter(t => t >= kkm).length };
     }
     function statistik() {
       const st = hitungStat();
-      stat.replaceChildren(...[h('span', { class: 's-H' }, 'Lengkap ' + st.lk.length + '/' + ss.length), h('span', { class: 's-S' }, (k13 ? 'Rata-rata pengetahuan ' : 'Rata-rata ') + angka(st.rata)), k13 ? h('span', { class: 's-S' }, 'Rata-rata keterampilan ' + angka(st.rataK)) : null, h('span', { class: 's-T' }, 'Tuntas ' + st.tuntas), h('span', { class: 's-A' }, 'Di bawah KKM ' + (st.lk.length - st.tuntas))].filter(Boolean));
+      stat.replaceChildren(...[h('span', { class: 's-H' }, 'Lengkap ' + st.lk.length + '/' + ss.length), h('span', { class: 's-S' }, 'Rata-rata ' + angka(st.rata)), h('span', { class: 's-T' }, 'Tuntas ' + st.tuntas), h('span', { class: 's-A' }, 'Di bawah KKM ' + (st.lk.length - st.tuntas))].filter(Boolean));
     }
     statistik();
-    // Kepala tabel: [ranah K13] → komponen (bobot) → kolom rincian 1..N + RT
-    const tinggi = (k13 ? 1 : 0) + 1 + (adaRincian ? 1 : 0);
+    // Kepala tabel: komponen (bobot) → kolom rincian 1..N + RT
+    const tinggi = 1 + (adaRincian ? 1 : 0);
     const bTop = h('tr', null, h('th', { class: 'n', rowspan: tinggi }, 'NO'), h('th', { class: 'kol-nis', rowspan: tinggi }, 'NIS'), h('th', { class: 'nm-kunci', rowspan: tinggi }, 'NAMA'));
-    const bRanah = k13 ? bTop : null, bKomp = k13 ? h('tr') : bTop, bSub = adaRincian ? h('tr') : null;
+    const bKomp = bTop, bSub = adaRincian ? h('tr') : null;
     RANAH.forEach(r => {
       const lebar = r.ks.reduce((t, k) => t + (kolomK(k) > 1 ? kolomK(k) + 1 : 1), 0) + 2;
-      if (bRanah) bRanah.append(h('th', { class: 'c ranah', colspan: lebar }, r.judul));
       const sisa = adaRincian ? 2 : 1;
       r.ks.forEach(k => {
         const N = kolomK(k);
@@ -1322,13 +1321,12 @@
       });
       bKomp.append(h('th', { class: 'n', rowspan: sisa }, r.nilai), h('th', { class: 'c', rowspan: sisa }, r.huruf));
     });
-    const tabel = h('table', { class: 'nilai' + (adaRincian ? ' ada-rincian' : '') }, h('thead', null, [bTop, k13 ? bKomp : null, bSub].filter(Boolean)), tbody);
+    const tabel = h('table', { class: 'nilai' + (adaRincian ? ' ada-rincian' : '') }, h('thead', null, [bTop, bSub].filter(Boolean)), tbody);
     function dataEkspor() {
       const head = ['No', 'NIS', 'Nama'];
       RANAH.forEach(r => {
-        const pre = k13 ? (r.kode === 'p' ? 'P ' : 'K ') : '';
-        r.ks.forEach(k => { const N = kolomK(k); if (N > 1) for (let j = 1; j <= N; j++) head.push(pre + k.nama + ' ' + j); head.push(pre + k.nama + ' (' + k.bobot + '%)'); });
-        head.push(k13 ? (r.kode === 'p' ? 'Nilai Pengetahuan' : 'Nilai Keterampilan') : 'Total', k13 ? (r.kode === 'p' ? 'Predikat Pengetahuan' : 'Predikat Keterampilan') : 'Huruf', k13 ? (r.kode === 'p' ? 'Deskripsi Pengetahuan' : 'Deskripsi Keterampilan') : 'Deskripsi');
+        r.ks.forEach(k => { const N = kolomK(k); if (N > 1) for (let j = 1; j <= N; j++) head.push(k.nama + ' ' + j); head.push(k.nama + ' (' + k.bobot + '%)'); });
+        head.push('Total', 'Huruf', 'Deskripsi');
       });
       const rows = ss.map((s, i) => {
         const d = kerja.data[s.id] || {}; const row = [i + 1, s.nis || '', s.nama];
@@ -1344,7 +1342,7 @@
       const st = hitungStat();
       const belum = ss.length - st.lk.length;
       const tutup = lembar('Berita Acara Nilai', [
-        h('dl', { class: 'info-tabel' }, [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Format', k13 ? 'Kurikulum 2013 (pengetahuan & keterampilan)' : 'Kurikulum Merdeka'], ['Jumlah santri', ss.length], ['Nilai lengkap', st.lk.length], [k13 ? 'Rata-rata pengetahuan' : 'Rata-rata', angka(st.rata)], k13 ? ['Rata-rata keterampilan', angka(st.rataK)] : null, ['Tertinggi / terendah', angka(st.maks) + ' / ' + angka(st.min)], ['Tuntas (≥ ' + kkm + ')', st.tuntas + ' santri'], ['Sebaran huruf', Object.entries(st.dist).map(([k, v]) => k + ': ' + v).join(' · ')]].filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, String(v))])),
+        h('dl', { class: 'info-tabel' }, [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Format', 'Kurikulum Merdeka'], ['Jumlah santri', ss.length], ['Nilai lengkap', st.lk.length], ['Rata-rata', angka(st.rata)], ['Tertinggi / terendah', angka(st.maks) + ' / ' + angka(st.min)], ['Tuntas (≥ ' + kkm + ')', st.tuntas + ' santri'], ['Sebaran huruf', Object.entries(st.dist).map(([k, v]) => k + ': ' + v).join(' · ')]].filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, String(v))])),
         belum && !kerja.terbit ? h('div', { class: 'pesan peringatan' }, belum + ' santri belum lengkap nilainya. Nilai kosong dihitung 0.') : null,
         h('p', { class: 'contoh' }, kerja.terbit ? 'Nilai sudah diterbitkan dan dikunci. Buka kunci bila perlu koreksi.' : 'Terbitkan untuk mengunci nilai agar tidak berubah tidak sengaja.')
       ], [
@@ -1364,13 +1362,12 @@
         const cetakV = h('span', { class: 'nilai-cetak' }, d0[r.desk] || '');
         const nil = h('td', { class: 'n' }), prd = h('td', { class: 'huruf' });
         const segarN = () => { const x = t(); nil.textContent = x.ada ? angka(x.total) : '-'; prd.textContent = x.ada ? huruf(x.total, ps) : '-'; };
-        const ta = h('textarea', { rows: 2, disabled: terkunci, 'aria-label': 'Deskripsi ' + (k13 ? (r.kode === 'p' ? 'pengetahuan ' : 'keterampilan ') : '') + s.nama, placeholder: 'Tulis deskripsi capaian, atau klik "Isi otomatis"', value: d0[r.desk] || '',
+        const ta = h('textarea', { rows: 2, disabled: terkunci, 'aria-label': 'Deskripsi ' + s.nama, placeholder: 'Tulis deskripsi capaian, atau klik "Isi otomatis"', value: d0[r.desk] || '',
           oninput: () => { const d = kerja.data[s.id] = kerja.data[s.id] || {}; const v = ta.value; if (v.trim()) d[r.desk] = v; else delete d[r.desk]; cetakV.textContent = v; simpanNilai(); } });
         isiDesk.push({ s, r, ta, cetakV, t, segarN });
         segarN();
         tbDesk.append(h('tr', null,
           ri === 0 ? [h('td', { class: 'n', rowspan: RANAH.length }, i + 1), h('td', { class: 'nm-kunci', rowspan: RANAH.length }, s.nama)] : null,
-          k13 ? h('td', { class: 'ranah-desk' }, r.kode === 'p' ? 'Pengetahuan' : 'Keterampilan') : null,
           nil, prd, h('td', { class: 'desk' }, ta, cetakV)));
       });
     });
@@ -1387,19 +1384,19 @@
     }
     const lembarDesk = h('div', { class: 'kartu lembar-cetak' }, kop('DESKRIPSI CAPAIAN KOMPETENSI'),
       h('h2', { class: 'judul-cetak', style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DESKRIPSI CAPAIAN KOMPETENSI'),
-      h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Format', k13 ? 'Kurikulum 2013' : 'Kurikulum Merdeka'], ['KKM', String(kkm)]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Format', 'Kurikulum Merdeka'], ['KKM', String(kkm)]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       terkunci ? null : h('div', { class: 'baris-alat no-print', style: 'margin:0 0 10px' },
         h('button', { class: 'btn garis', type: 'button', onclick: () => isiOtomatis(false) }, ik('cek'), 'Isi otomatis yang kosong'),
         h('button', { class: 'btn garis', type: 'button', onclick: async () => { if (await tanya('Tulis ulang SEMUA deskripsi dari nilai dan materi RPS? Deskripsi yang sudah diketik akan diganti.', 'Ya, tulis ulang', false)) isiOtomatis(true); } }, 'Tulis ulang semua'),
         h('span', { class: 'contoh', style: 'margin:0' }, 'Kalimat otomatis disusun dari predikat nilai dan materi RPS; silakan disunting.')),
       ss.length ? h('div', { class: 'scroll' }, h('table', { class: 'tabel-desk' },
-        h('thead', null, h('tr', null, h('th', { class: 'n' }, 'NO'), h('th', { class: 'nm-kunci' }, 'NAMA'), k13 ? h('th', null, 'ASPEK') : null, h('th', { class: 'n' }, 'NILAI'), h('th', { class: 'c' }, k13 ? 'PRED' : 'HURUF'), h('th', null, 'DESKRIPSI'))), tbDesk))
+        h('thead', null, h('tr', null, h('th', { class: 'n' }, 'NO'), h('th', { class: 'nm-kunci' }, 'NAMA'), h('th', { class: 'n' }, 'NILAI'), h('th', { class: 'c' }, 'HURUF'), h('th', null, 'DESKRIPSI'))), tbDesk))
         : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri')),
       ttd());
     const jadwalT = (a.jadwal || []).map(j => HARI_KE[j.hari].toUpperCase() + ' (' + (j.mulai || '') + (j.selesai ? '-' + j.selesai : '') + ')' + (j.ruang ? ' / ' + j.ruang : '')).join('; ') || '-';
     const lembarNilai = h('div', { class: 'kartu lembar-cetak cetak-lanskap' }, kop('DAFTAR NILAI'),
       h('h2', { class: 'judul-cetak', style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DAFTAR NILAI'),
-      h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Hari (jam) / ruang', jadwalT], ['KKM', String(kkm) + (k13 ? ' · Kurikulum 2013' : '')]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      h('dl', { class: 'info-tabel' }, [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Tahun ajaran', a.tahun_ajaran + ' ' + a.semester], ['Kelas', namaKelas(a.kelas_id)], ['Guru', namaGuru(a.guru_id)], ['Hari (jam) / ruang', jadwalT], ['KKM', String(kkm)]].map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       h('div', { class: 'no-print' }, stat),
       adaRincian ? h('p', { class: 'contoh no-print', style: 'margin:0 0 8px' }, 'Kolom 1, 2, 3, … = nilai tiap tugas / penilaian harian. RT = rata-rata kolom yang terisi, dipakai sebagai nilai komponen.') : null,
       ss.length ? h('div', { class: 'scroll' }, tabel) : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), bolehSantri(a.kelas_id) ? h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri') : h('div', null, 'Minta admin atau wali kelas mengisi daftar santri.')),
@@ -1414,11 +1411,210 @@
     };
     const tabs = h('div', { class: 'tab-ajar no-print', role: 'tablist', 'aria-label': 'Nilai atau deskripsi' },
       tombolTab.nilai = h('button', { type: 'button', role: 'tab', onclick: () => pilihTab('nilai') }, ik('nilai'), 'Nilai'),
-      tombolTab.deskripsi = h('button', { type: 'button', role: 'tab', onclick: () => pilihTab('deskripsi') }, ik('tugas'), k13 ? 'Deskripsi (pengetahuan & keterampilan)' : 'Deskripsi capaian'));
+      tombolTab.deskripsi = h('button', { type: 'button', role: 'tab', onclick: () => pilihTab('deskripsi') }, ik('tugas'), 'Deskripsi capaian'));
     pilihTab(tabNilai[id] || 'nilai');
-    return [kepalaHalaman('Daftar Nilai · ' + a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + (k13 ? ' · Kurikulum 2013' : ' · Kurikulum Merdeka'), '#nilai'),
+    return [kepalaHalaman('Daftar Nilai · ' + a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · Kurikulum Merdeka', '#nilai'),
       h('div', { class: 'baris-alat no-print' }, h('button', { class: 'btn garis', onclick: beritaAcara, style: 'border-color:var(--ungu);color:var(--ungu)' }, ik('cetak'), 'Berita Acara / Terbitkan'),
         h('a', { class: 'btn garis', href: '#komponen-' + id }, ik('tugas'), 'Komponen'),
+        terkunci ? h('span', { class: 'ringkas', style: 'margin:0' }, h('span', { class: 's-H' }, 'Terbit · terkunci')) : h('span', { class: 'contoh', style: 'margin:0' }, 'Tersimpan otomatis saat diketik. Enter = turun ke santri berikutnya.')),
+      tabs, lembarNilai, lembarDesk];
+  }
+
+  /* ===== Nilai format Kurikulum 2013 (model rekap nilai sekolah) =====
+   * NH per KD berpasangan: 3.1 (C3, pengetahuan) & 4.1 (C4, keterampilan) … 3.n & 4.n, lalu PTS, PAS, SIKAP.
+   * NR pengetahuan = rata-rata 3.x + PTS + PAS yang terisi; NR keterampilan = rata-rata 4.x yang terisi.
+   * Predikat dari KKM (interval (100-KKM)/3): A > KKM+2i-0,5 · B > KKM+i-1 · C ≥ KKM · D > 55 · E.
+   * Deskripsi = template per predikat (data._tpl {p:{A..D}, k:{A..D}}) kecuali guru menulis khusus santri (_desk/_deskK).
+   * ag_nilai.data: {sid: {c3_1..c3_n, c4_1..c4_n, c3_pts, c3_pas, sikap, _desk, _deskK}, _kd: n, _tpl: {...}}
+   * (awalan c3_/c4_ agar tidak bertabrakan dengan id komponen Kurikulum Merdeka k1, k2, … bila format kelas diganti) */
+  const K13_KD = 6;
+  const jmlKd = n => { const x = Math.round(Number(n && n.data && n.data._kd)); return x >= 1 && x <= 12 ? x : K13_KD; };
+  function nilaiK13(d, nKd) {
+    const r = keys => { const v = keys.map(k => d[k]).filter(x => x != null && x !== '').map(Number); return { total: v.length ? v.reduce((p, q) => p + q, 0) / v.length : 0, ada: v.length > 0, lengkap: v.length === keys.length }; };
+    const kd = Array.from({ length: nKd }, (_, i) => i + 1);
+    return { p: r(kd.map(i => 'c3_' + i).concat('c3_pts', 'c3_pas')), k: r(kd.map(i => 'c4_' + i)) };
+  }
+  const predikatK13 = (x, kkm) => { const i = (100 - kkm) / 3; return x <= 55 ? 'E' : x < kkm ? 'D' : x <= kkm + i - 1 ? 'C' : x <= kkm + 2 * i - 0.5 ? 'B' : 'A'; };
+  const teksPredikatK13 = kkm => { const i = (100 - kkm) / 3, f = x => angka(x, x % 1 ? 1 : 0); return 'Predikat K13 (KKM ' + kkm + '): A > ' + f(kkm + 2 * i - 0.5) + ' · B > ' + f(kkm + i - 1) + ' · C ≥ ' + kkm + ' · D > 55 · E ≤ 55'; };
+  const AWAL_TPL = { p: { A: 'Murid memahami dengan sangat baik dalam', B: 'Murid memahami dengan baik dalam', C: 'Murid cukup memahami dalam', D: 'Murid kurang memahami dalam' },
+    k: { A: 'Murid mampu dengan sangat baik dalam', B: 'Murid mampu dengan baik dalam', C: 'Murid cukup mampu dalam', D: 'Murid kurang mampu dalam' } };
+  const tabNilaiK13 = {};
+  // Judul NR menaungi 4 kolom di layar dan 6 saat dicetak (kolom deskripsi hanya tampil di kertas)
+  const lebarNr = cetakan => document.querySelectorAll('table.nilai-k13 th.nr').forEach(th => { th.colSpan = cetakan ? 6 : 4; });
+  window.addEventListener('beforeprint', () => lebarNr(true));
+  window.addEventListener('afterprint', () => lebarNr(false));
+  function vNilaiK13(a) {
+    const id = a.id, ss = siswaKelas(a.kelas_id);
+    let n = nilaiAjar(id);
+    const kerja = n ? JSON.parse(JSON.stringify(n)) : { ajar_id: id, kelas_id: a.kelas_id, data: {}, terbit: false };
+    const terkunci = !!kerja.terbit;
+    const kkm = Number(a.kkm != null ? a.kkm : 75);
+    const nKd = jmlKd(kerja);
+    const tpl = kerja.data._tpl = Object.assign({ p: {}, k: {} }, kerja.data._tpl || {});
+    let tAuto;
+    const ganda = kerja._ganda || []; delete kerja._ganda;
+    const tulisNilai = () => { clearTimeout(tAuto); tAuto = null; n = simpan('nilai', kerja); kerja.id = n.id; ganda.splice(0).forEach(gid => { if (gid !== kerja.id) hapus('nilai', gid); }); };
+    const simpanNilai = () => { clearTimeout(tAuto); tAuto = setTimeout(tulisNilai, 500); };
+    window.__tunda = () => { if (tAuto) tulisNilai(); };
+    const fmt = v => v == null || v === '' ? '' : String(v).replace('.', ',');
+    const ds = sid => kerja.data[sid] || {};
+    const hasil = sid => nilaiK13(ds(sid), nKd);
+    const huruf13 = r => r.ada ? predikatK13(r.total, kkm) : '';
+    // Deskripsi tampil = tulisan khusus santri, atau template predikatnya (E memakai template D)
+    const deskTpl = (ranah, pr) => pr ? (tpl[ranah][pr === 'E' ? 'D' : pr] || '') : '';
+    const deskSantri = (sid, ranah) => { const d = ds(sid), r = hasil(sid)[ranah]; return d[ranah === 'p' ? '_desk' : '_deskK'] || deskTpl(ranah, huruf13(r)); };
+    const segarSemua = [];
+    const segarTotal = () => { segarSemua.forEach(f => f()); statistik(); };
+    // ----- Tabel nilai -----
+    const tbody = h('tbody');
+    const kolomNilai = []; for (let i = 1; i <= nKd; i++) kolomNilai.push(['c3_' + i, '3.' + i], ['c4_' + i, '4.' + i]);
+    kolomNilai.push(['c3_pts', 'PTS'], ['c3_pas', 'PAS']);
+    ss.forEach((s, i) => {
+      const tr = h('tr', null, h('td', { class: 'n' }, i + 1), h('td', { class: 'kol-nis' }, s.nis || '-'), h('td', { class: 'nm-kunci' }, s.nama));
+      kolomNilai.forEach(([key, label], j) => {
+        const v = ds(s.id)[key];
+        const cetakV = h('span', { class: 'nilai-cetak' }, fmt(v));
+        const inp = h('input', { type: 'text', inputmode: 'decimal', class: /pts|pas/.test(key) ? null : 'sub', 'aria-label': label + ' ' + s.nama, value: fmt(v), disabled: terkunci, 'data-r': i, 'data-c': j,
+          oninput: () => {
+            const x = bacaAngka(inp.value);
+            if (x !== null && (isNaN(x) || x < 0 || x > 100)) { inp.style.borderColor = 'var(--merah)'; return; }
+            inp.style.borderColor = '';
+            const d = kerja.data[s.id] = kerja.data[s.id] || {};
+            if (x === null) delete d[key]; else d[key] = x;
+            cetakV.textContent = fmt(x); segar(); statistik(); simpanNilai();
+          },
+          onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const nx = tbody.querySelector('input[data-r="' + (i + (e.shiftKey ? -1 : 1)) + '"][data-c="' + j + '"]'); if (nx) { nx.focus(); nx.select(); } } } });
+        tr.append(h('td', { class: key.startsWith('c4_') ? 'c4' : null }, inp, cetakV));
+      });
+      const sel = {}; ['p', 'k'].forEach(r => { sel[r] = { n: h('td', { class: 'n total' }), h: h('td', { class: 'huruf' }), d: h('td', { class: 'desk-cetak hanya-cetak' }) }; tr.append(sel[r].n, sel[r].h, sel[r].d); });
+      const vSikap = ds(s.id).sikap || '';
+      const cetakS = h('span', { class: 'nilai-cetak' }, vSikap);
+      const iSikap = h('input', { type: 'text', class: 'sikap', maxlength: 20, placeholder: 'A/B', 'aria-label': 'Sikap ' + s.nama, value: vSikap, disabled: terkunci,
+        oninput: () => { const d = kerja.data[s.id] = kerja.data[s.id] || {}; const t = iSikap.value.trim(); if (t) d.sikap = t; else delete d.sikap; cetakS.textContent = t; simpanNilai(); } });
+      tr.append(h('td', null, iSikap, cetakS));
+      function segar() {
+        const x = hasil(s.id); let bawah = false;
+        ['p', 'k'].forEach(r => { const v = x[r]; sel[r].n.textContent = v.ada ? angka(v.total) : '-'; sel[r].h.textContent = v.ada ? huruf13(v) : '-'; sel[r].d.textContent = deskSantri(s.id, r); if (v.ada && v.total < kkm) bawah = true; });
+        tr.classList.toggle('bawah-kkm', bawah);
+      }
+      segarSemua.push(segar); segar();
+      tbody.append(tr);
+    });
+    const kepala1 = h('tr', null, h('th', { class: 'n', rowspan: 3 }, 'NO'), h('th', { class: 'kol-nis', rowspan: 3 }, 'NIS'), h('th', { class: 'nm-kunci', rowspan: 3 }, 'NAMA'),
+      h('th', { class: 'c', colspan: nKd * 2 }, 'NH'), h('th', { class: 'c', rowspan: 3 }, 'PTS'), h('th', { class: 'c', rowspan: 3 }, 'PAS'),
+      h('th', { class: 'c nr', colspan: 4 }, 'NR'), h('th', { class: 'c', rowspan: 3 }, 'SIKAP'));
+    const kepala2 = h('tr'), kepala3 = h('tr');
+    for (let i = 1; i <= nKd; i++) { kepala2.append(h('th', { class: 'c sub' }, '3.' + i), h('th', { class: 'c sub c4' }, '4.' + i)); kepala3.append(h('th', { class: 'c sub' }, 'C3'), h('th', { class: 'c sub c4' }, 'C4')); }
+    ['p', 'k'].forEach(r => {
+      kepala2.append(h('th', { class: 'c', colspan: 2 }, r === 'p' ? 'PENGETAHUAN (C3)' : 'KETERAMPILAN (C4)'), h('th', { class: 'c hanya-cetak', rowspan: 2 }, 'DESKRIPSI'));
+      kepala3.append(h('th', { class: 'c sub' }, 'ANGKA'), h('th', { class: 'c sub' }, 'PREDIKAT'));
+    });
+    const tabel = h('table', { class: 'nilai nilai-k13' }, h('thead', null, kepala1, kepala2, kepala3), tbody);
+    const stat = h('div', { class: 'ringkas', 'aria-live': 'polite' });
+    function hitungStat() {
+      const xs = ss.map(s => hasil(s.id));
+      const p = xs.filter(x => x.p.ada).map(x => x.p.total), k = xs.filter(x => x.k.ada).map(x => x.k.total);
+      const rata = v => v.length ? v.reduce((q, w) => q + w, 0) / v.length : 0;
+      const lengkap = xs.filter(x => x.p.lengkap && x.k.lengkap).length;
+      const tuntas = xs.filter(x => x.p.ada && x.k.ada && x.p.total >= kkm && x.k.total >= kkm).length;
+      const bawah = xs.filter(x => (x.p.ada && x.p.total < kkm) || (x.k.ada && x.k.total < kkm)).length;
+      const dist = { A: 0, B: 0, C: 0, D: 0, E: 0 }; p.forEach(t => dist[predikatK13(t, kkm)]++);
+      return { lengkap, tuntas, bawah, rataP: rata(p), rataK: rata(k), maks: p.length ? Math.max(...p) : 0, min: p.length ? Math.min(...p) : 0, dist };
+    }
+    function statistik() {
+      const st = hitungStat();
+      stat.replaceChildren(h('span', { class: 's-H' }, 'Lengkap ' + st.lengkap + '/' + ss.length), h('span', { class: 's-S' }, 'Rata-rata pengetahuan ' + angka(st.rataP)), h('span', { class: 's-S' }, 'Rata-rata keterampilan ' + angka(st.rataK)), h('span', { class: 's-T' }, 'Tuntas ' + st.tuntas), h('span', { class: 's-A' }, 'Di bawah KKM ' + st.bawah));
+    }
+    statistik();
+    function dataEkspor() {
+      const head = ['No', 'NIS', 'Nama', ...kolomNilai.map(x => x[1]), 'NR Pengetahuan', 'Predikat Pengetahuan', 'Deskripsi Pengetahuan', 'NR Keterampilan', 'Predikat Keterampilan', 'Deskripsi Keterampilan', 'Sikap'];
+      const rows = ss.map((s, i) => { const d = ds(s.id), x = hasil(s.id); return [i + 1, s.nis || '', s.nama, ...kolomNilai.map(([k]) => fmt(d[k])), x.p.ada ? angka(x.p.total) : '', huruf13(x.p), deskSantri(s.id, 'p'), x.k.ada ? angka(x.k.total) : '', huruf13(x.k), deskSantri(s.id, 'k'), d.sikap || '']; });
+      return [head, ...rows];
+    }
+    function beritaAcara() {
+      const st = hitungStat();
+      const belum = ss.length - st.lengkap;
+      const tutup = lembar('Berita Acara Nilai', [
+        h('dl', { class: 'info-tabel' }, [['Mata pelajaran', a.mapel], ['Kelas', namaKelas(a.kelas_id)], ['Format', 'Kurikulum 2013'], ['Jumlah santri', ss.length], ['Nilai lengkap', st.lengkap], ['Rata-rata pengetahuan', angka(st.rataP)], ['Rata-rata keterampilan', angka(st.rataK)], ['Tertinggi / terendah (pengetahuan)', angka(st.maks) + ' / ' + angka(st.min)], ['Tuntas (≥ ' + kkm + ')', st.tuntas + ' santri'], ['Sebaran predikat pengetahuan', Object.entries(st.dist).map(([k, v]) => k + ': ' + v).join(' · ')]].map(([k, v]) => [h('dt', null, k), h('dd', null, String(v))])),
+        belum && !kerja.terbit ? h('div', { class: 'pesan peringatan' }, belum + ' santri belum lengkap nilainya. NR dihitung dari kolom yang terisi.') : null,
+        h('p', { class: 'contoh' }, kerja.terbit ? 'Nilai sudah diterbitkan dan dikunci. Buka kunci bila perlu koreksi.' : 'Terbitkan untuk mengunci nilai agar tidak berubah tidak sengaja.')
+      ], [
+        h('button', { class: 'btn garis kiri', onclick: () => { tutup(); cetak(); } }, ik('cetak'), 'Cetak'),
+        h('button', { class: 'btn garis', onclick: () => salinTeks(keTSV(dataEkspor())) }, ik('salin'), 'Salin ke Excel'),
+        h('button', { class: 'btn garis', onclick: () => unduh(amanFile('nilai-' + a.mapel + '-' + namaKelas(a.kelas_id)) + '.csv', keCSV(dataEkspor()), 'text/csv;charset=utf-8') }, ik('unduh'), 'CSV'),
+        kerja.terbit ? h('button', { class: 'btn emas', onclick: () => { clearTimeout(tAuto); kerja.terbit = false; simpan('nilai', kerja); tutup(); toast('Kunci dibuka. Nilai bisa diubah.'); rute(true); } }, 'Buka kunci')
+          : h('button', { class: 'btn', onclick: () => { clearTimeout(tAuto); kerja.terbit = true; simpan('nilai', kerja); tutup(); toast('Nilai diterbitkan & dikunci'); rute(true); } }, ik('cek'), 'Terbitkan')]);
+    }
+    const ubahKd = async d => {
+      const baru = nKd + d; if (baru < 1 || baru > 12) return;
+      if (d < 0 && ss.some(s => { const x = ds(s.id); return ['c3_' + nKd, 'c4_' + nKd].some(k => x[k] != null && x[k] !== ''); })
+        && !(await tanya('KD 3.' + nKd + ' / 4.' + nKd + ' sudah berisi nilai. Kurangi KD? Nilainya tidak ikut dihitung (tetap tersimpan).', 'Ya, kurangi', false))) return;
+      kerja.data._kd = baru; tulisNilai(); rute(true);
+    };
+    const smt = /genap/i.test(a.semester || '') ? 2 : 1;
+    const info = [['Mata pelajaran', (a.kode ? a.kode + ' - ' : '') + a.mapel], ['Kelas / Smt', namaKelas(a.kelas_id) + ' / ' + smt], ['KKM', String(kkm)], ['Guru', namaGuru(a.guru_id)]];
+    const judulRekap = [h('h2', { class: 'judul-cetak', style: 'text-align:center;margin:0;font-size:20px' }, 'REKAPITULASI NILAI SEMESTER ' + String(a.semester || '').toUpperCase()),
+      h('p', { class: 'judul-cetak', style: 'text-align:center;margin:2px 0 12px;font-weight:700' }, 'TAHUN PELAJARAN ' + a.tahun_ajaran)];
+    const lembarNilai = h('div', { class: 'kartu lembar-cetak cetak-lanskap' }, kop('REKAPITULASI NILAI'), judulRekap,
+      h('dl', { class: 'info-tabel' }, info.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      h('div', { class: 'no-print' }, stat),
+      h('div', { class: 'baris-alat no-print', style: 'margin:0 0 8px' },
+        h('span', { class: 'contoh', style: 'margin:0' }, 'NH per KD: 3.x = pengetahuan (C3), 4.x = keterampilan (C4). NR pengetahuan = rata-rata 3.x + PTS + PAS; NR keterampilan = rata-rata 4.x (kolom kosong tidak dihitung).'),
+        terkunci ? null : h('span', { class: 'kd-atur' }, 'Jumlah KD ', h('button', { class: 'tbl-ikon', type: 'button', 'aria-label': 'Kurangi KD', disabled: nKd <= 1, onclick: () => ubahKd(-1) }, '−'), h('b', null, String(nKd)), h('button', { class: 'tbl-ikon', type: 'button', 'aria-label': 'Tambah KD', disabled: nKd >= 12, onclick: () => ubahKd(1) }, '+'))),
+      ss.length ? h('div', { class: 'scroll' }, tabel) : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri'), bolehSantri(a.kelas_id) ? h('a', { class: 'btn', href: '#kelas-' + a.kelas_id }, 'Tambah santri') : h('div', null, 'Minta admin atau wali kelas mengisi daftar santri.')),
+      h('p', { class: 'contoh', style: 'margin:8px 0 0' }, teksPredikatK13(kkm)),
+      ttd());
+    // ----- Tab deskripsi: template per predikat + tulisan khusus santri -----
+    const isiTpl = (ranah, pr) => {
+      const ta = h('textarea', { rows: 2, disabled: terkunci, 'aria-label': 'Template ' + (ranah === 'p' ? 'pengetahuan ' : 'keterampilan ') + pr, placeholder: AWAL_TPL[ranah][pr] + ' …', value: tpl[ranah][pr] || '',
+        oninput: () => { const t = ta.value; if (t.trim()) tpl[ranah][pr] = t; else delete tpl[ranah][pr]; simpanNilai(); segarTotal(); segarDesk(); } });
+      return ta;
+    };
+    const kotakTpl = {};
+    const panelTpl = h('div', { class: 'kartu no-print', style: 'margin-bottom:14px' },
+      h('div', { class: 'label-kecil' }, ik('tugas'), 'TEMPLATE DESKRIPSI PER PREDIKAT'),
+      h('p', { class: 'contoh', style: 'margin:6px 0 10px' }, 'Tulis satu kalimat untuk tiap predikat. Deskripsi santri otomatis mengikuti predikatnya (E memakai kalimat D). Bila perlu kalimat khusus untuk satu santri, ketik di kolom santri itu di bawah.'),
+      ['p', 'k'].map(r => h('div', { class: 'tpl-grup' }, h('b', null, r === 'p' ? 'Pengetahuan (C3)' : 'Keterampilan (C4)'),
+        ['A', 'B', 'C', 'D'].map(pr => h('label', { class: 'tpl-baris' }, h('span', { class: 'huruf' }, pr), kotakTpl[r + pr] = isiTpl(r, pr))))),
+      terkunci ? null : h('button', { class: 'btn garis', type: 'button', onclick: () => {
+        const m = ringkasMateri(a); let jml = 0;
+        ['p', 'k'].forEach(r => ['A', 'B', 'C', 'D'].forEach(pr => { if (!String(tpl[r][pr] || '').trim()) { tpl[r][pr] = AWAL_TPL[r][pr] + ' ' + m + '.'; kotakTpl[r + pr].value = tpl[r][pr]; jml++; } }));
+        if (!jml) return toast('Semua template sudah terisi.');
+        simpanNilai(); segarTotal(); segarDesk(); toast(jml + ' template diisi dari materi RPS. Sesuaikan kalimatnya bila perlu.');
+      } }, ik('cek'), 'Isi template kosong dari materi RPS'));
+    const tbDesk = h('tbody'); const segarD = [];
+    ss.forEach((s, i) => ['p', 'k'].forEach((r, ri) => {
+      const key = r === 'p' ? '_desk' : '_deskK';
+      const nil = h('td', { class: 'n' }), prd = h('td', { class: 'huruf' });
+      const cetakV = h('span', { class: 'nilai-cetak' });
+      const ta = h('textarea', { rows: 2, disabled: terkunci, 'aria-label': 'Deskripsi ' + (r === 'p' ? 'pengetahuan ' : 'keterampilan ') + s.nama, value: ds(s.id)[key] || '',
+        oninput: () => { const d = kerja.data[s.id] = kerja.data[s.id] || {}; if (ta.value.trim()) d[key] = ta.value; else delete d[key]; simpanNilai(); segar(); segarTotal(); } });
+      function segar() { const x = hasil(s.id)[r], pr = huruf13(x); nil.textContent = x.ada ? angka(x.total) : '-'; prd.textContent = pr || '-'; ta.placeholder = deskTpl(r, pr) || (x.ada ? 'Isi template predikat ' + pr + ' di atas, atau tulis di sini' : 'Belum ada nilai'); cetakV.textContent = deskSantri(s.id, r); }
+      segarD.push(segar); segar();
+      tbDesk.append(h('tr', null, ri === 0 ? [h('td', { class: 'n', rowspan: 2 }, i + 1), h('td', { class: 'nm-kunci', rowspan: 2 }, s.nama)] : null,
+        h('td', { class: 'ranah-desk' }, r === 'p' ? 'Pengetahuan' : 'Keterampilan'), nil, prd, h('td', { class: 'desk' }, ta, cetakV)));
+    }));
+    function segarDesk() { segarD.forEach(f => f()); }
+    const lembarDesk = h('div', null, panelTpl, h('div', { class: 'kartu lembar-cetak' }, kop('DESKRIPSI CAPAIAN KOMPETENSI'),
+      h('h2', { class: 'judul-cetak', style: 'text-align:center;margin:0 0 12px;font-size:20px' }, 'DESKRIPSI CAPAIAN KOMPETENSI'),
+      h('dl', { class: 'info-tabel' }, info.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      ss.length ? h('div', { class: 'scroll' }, h('table', { class: 'tabel-desk' },
+        h('thead', null, h('tr', null, h('th', { class: 'n' }, 'NO'), h('th', { class: 'nm-kunci' }, 'NAMA'), h('th', null, 'ASPEK'), h('th', { class: 'n' }, 'ANGKA'), h('th', { class: 'c' }, 'PREDIKAT'), h('th', null, 'DESKRIPSI (kosong = ikut template)'))), tbDesk))
+        : h('div', { class: 'kosong' }, h('b', null, 'Kelas ini belum punya santri')),
+      ttd()));
+    const tombolTab = {};
+    const pilihTab = t => {
+      tabNilaiK13[id] = t;
+      lembarNilai.style.display = t === 'nilai' ? '' : 'none'; lembarDesk.style.display = t === 'deskripsi' ? '' : 'none';
+      Object.entries(tombolTab).forEach(([k, b]) => b.setAttribute('aria-selected', String(k === t)));
+      if (t === 'deskripsi') segarDesk(); else segarTotal();
+    };
+    const tabs = h('div', { class: 'tab-ajar no-print', role: 'tablist', 'aria-label': 'Nilai atau deskripsi' },
+      tombolTab.nilai = h('button', { type: 'button', role: 'tab', onclick: () => pilihTab('nilai') }, ik('nilai'), 'Rekap nilai'),
+      tombolTab.deskripsi = h('button', { type: 'button', role: 'tab', onclick: () => pilihTab('deskripsi') }, ik('tugas'), 'Deskripsi'));
+    pilihTab(tabNilaiK13[id] || 'nilai');
+    return [kepalaHalaman('Daftar Nilai · ' + a.mapel, 'Kelas ' + namaKelas(a.kelas_id) + ' · Kurikulum 2013', '#nilai'),
+      h('div', { class: 'baris-alat no-print' }, h('button', { class: 'btn garis', onclick: beritaAcara, style: 'border-color:var(--ungu);color:var(--ungu)' }, ik('cetak'), 'Berita Acara / Terbitkan'),
         terkunci ? h('span', { class: 'ringkas', style: 'margin:0' }, h('span', { class: 's-H' }, 'Terbit · terkunci')) : h('span', { class: 'contoh', style: 'margin:0' }, 'Tersimpan otomatis saat diketik. Enter = turun ke santri berikutnya.')),
       tabs, lembarNilai, lembarDesk];
   }

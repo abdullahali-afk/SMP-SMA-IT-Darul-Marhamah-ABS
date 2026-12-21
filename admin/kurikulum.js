@@ -1928,12 +1928,8 @@ function tabBobot(c) {
 
 /* ---------- Format penilaian rapor: Kurikulum Merdeka atau K13 per kelas ---------- */
 // ag_pengaturan.data.format_nilai = { "<kelas_id>": "k13" } (kelas lain = Kurikulum Merdeka, satu nilai akhir).
-// Kelas K13 di Portal Guru punya nilai pengetahuan (KI-3, komponen mapel) dan keterampilan (KI-4,
-// komponen data.keterampilan), masing-masing dengan predikat dan deskripsi.
-const KETERAMPILAN_AWAL = () => [
-  { id: 't1', nama: 'Praktik', bobot: 50, kolom: 6, ket: 'Unjuk kerja / praktik (rata-rata)' },
-  { id: 't2', nama: 'Produk / Proyek', bobot: 25, kolom: 1, ket: '' },
-  { id: 't3', nama: 'Portofolio', bobot: 25, kolom: 1, ket: '' }];
+// Kelas K13 di Portal Guru memakai format rekap nilai sekolah: NH per KD (3.x pengetahuan / 4.x keterampilan),
+// PTS, PAS, NR pengetahuan & keterampilan (angka, predikat dari KKM, deskripsi dari template per predikat), sikap.
 function panelFormatRapor(c) {
   const d = D();
   const simpanan = ST.data.atur[c.prog] || {};
@@ -1944,20 +1940,13 @@ function panelFormatRapor(c) {
       h('option', { value: 'merdeka', selected: fmt[k.id] !== 'k13' }, 'Merdeka'),
       h('option', { value: 'k13', selected: fmt[k.id] === 'k13' }, 'K13'))));
   const semua = (v) => Object.values(pilih).forEach(s => { s.value = v; });
-  let ks = JSON.parse(JSON.stringify(Array.isArray(simpanan.keterampilan) && simpanan.keterampilan.length ? simpanan.keterampilan : KETERAMPILAN_AWAL()));
-  const wadah = h('div'), jumlah = h('div', { class: 'kur-total' });
-  const hitung = () => { const t = ks.reduce((n, x) => n + (Number(x.bobot) || 0), 0); const ok = Math.abs(t - 100) < 0.001; jumlah.className = 'kur-total ' + (ok ? 'ok' : 'salah'); jumlah.textContent = 'Total ' + t + '%' + (ok ? ' ✓' : ' (harus 100%)'); return ok; };
-  function gambarK() { wadah.replaceChildren(h('div', { class: 'kur-komponen kepala' }, h('span', null, 'Komponen keterampilan'), h('span', null, 'Bobot'), h('span', null, 'Kolom nilai'), h('span')), ...ks.map((x, i) => barisKomponen(x, i, ks, gambarK, hitung))); }
-  gambarK(); hitung();
   const nK13 = c.kelas.filter(k => fmt[k.id] === 'k13').length;
   const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
-    if (!ks.length) return toast('Tambahkan minimal satu komponen keterampilan.', true);
-    if (ks.some(x => !String(x.nama || '').trim())) return toast('Setiap komponen keterampilan harus diberi nama.', true);
-    if (!hitung()) return toast('Total bobot komponen keterampilan harus 100%.', true);
     const f = {}; Object.entries(Object.assign({}, simpanan.format_nilai || {})).forEach(([id, v]) => { if (v === 'k13' && !pilih[id]) f[id] = v; });
     Object.entries(pilih).forEach(([id, s]) => { if (s.value === 'k13') f[id] = 'k13'; });
     d.sibuk(btn, true, 'Menyimpan…');
-    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { format_nilai: f, keterampilan: rapiKomponen(ks).map(x => Object.assign(x, { id: /^t/.test(x.id) ? x.id : 't' + x.id })) });
+    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { format_nilai: f });
+    delete data.keterampilan;
     const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
     d.sibuk(btn, false, 'Simpan format rapor');
     if (error) return toast('Gagal: ' + galat(error), true);
@@ -1967,15 +1956,13 @@ function panelFormatRapor(c) {
   } }, 'Simpan format rapor');
   return h('div', { class: 'panel kur-bobot', style: 'margin-bottom:18px' },
     h('div', { class: 'kur-baris' }, h('h2', null, 'Format rapor (Kurikulum Merdeka / K13)'), h('span', { class: 'ket' }, c.kelas.length ? nK13 + ' kelas K13 · ' + (c.kelas.length - nK13) + ' kelas Merdeka' : 'Belum ada kelas')),
-    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Kurikulum Merdeka: satu nilai akhir + predikat + deskripsi capaian. Kurikulum 2013: nilai pengetahuan (KI-3, memakai komponen nilai mapel di atas) dan nilai keterampilan (KI-4, memakai komponen keterampilan di bawah), masing-masing dengan predikat dan deskripsi. Pilih per kelas.'),
+    h('p', { class: 'ket', style: 'margin:0 0 6px' }, 'Kurikulum Merdeka: komponen nilai berbobot di bawah, satu nilai akhir, huruf, dan deskripsi capaian.'),
+    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'K13 (format rekap nilai sekolah): NH per KD berpasangan 3.1/4.1 … 3.6/4.6 (jumlah KD bisa diubah guru), PTS, PAS; NR pengetahuan = rata-rata 3.x + PTS + PAS, NR keterampilan = rata-rata 4.x; predikat dihitung dari KKM (mis. KKM 79: A > 92,5 · B > 85 · C ≥ 79 · D > 55 · E); deskripsi dari kalimat template A–D yang ditulis guru; kolom sikap. Komponen berbobot tidak dipakai untuk kelas K13.'),
     c.kelas.length ? h('div', { class: 'kur-format-daftar' }, barisKelas) : h('p', { class: 'ket' }, 'Belum ada kelas di program ini.'),
-    c.kelas.length ? h('div', { class: 'kur-baris', style: 'margin:8px 0 14px' },
-      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('merdeka') }, 'Semua Kurikulum Merdeka'),
-      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('k13') }, 'Semua K13')) : null,
-    h('b', null, 'Komponen nilai keterampilan (khusus kelas K13)'), wadah,
-    h('div', { class: 'kur-baris', style: 'margin-top:8px' },
-      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 't' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, kolom: 1, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
-      jumlah, h('span', { style: 'flex:1' }), btn));
+    h('div', { class: 'kur-baris', style: 'margin-top:10px' },
+      c.kelas.length ? h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('merdeka') }, 'Semua Kurikulum Merdeka') : null,
+      c.kelas.length ? h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('k13') }, 'Semua K13') : null,
+      h('span', { style: 'flex:1' }), btn));
 }
 
 /* ---------- Predikat nilai (huruf) ---------- */
