@@ -328,7 +328,7 @@
   }
   const MENU = [
     ['PEMBELAJARAN', [['jadwal', 'kalender', 'Jadwal Mengajar'], ['hadir', 'hadir', 'Daftar Hadir & Jurnal'], ['rencana', 'buku', 'RPS / Rencana Pembelajaran'], ['dokumen', 'dokumen', 'Dokumen Elektronik']]],
-    ['PENILAIAN', [['nilai', 'nilai', 'Input Nilai'], ['tugas', 'tugas', 'Tugas & Ujian'], ['soal', 'soal', 'Bank Soal']]],
+    ['PENILAIAN', [['nilai', 'nilai', 'Input Nilai'], ['tugas', 'tugas', 'Tugas & Ujian'], ['ujian', 'web', 'Ujian Online'], ['soal', 'soal', 'Bank Soal']]],
     ['DATA', [['ajar', 'lapis', 'Kelas Ajar Saya'], ['kelas', 'santri', 'Kelas & Santri'], ['wali', 'grafik', 'Rekap Wali Kelas'], ['bimbingan', 'orang', 'Bimbingan Guru Wali']]],
     ['AKUN', [['akun', 'akun', 'Akun']]]
   ];
@@ -624,7 +624,7 @@
       ubin('#nilai', 'w-hijau', 'nilai', 'Input Nilai'), ubin('#tugas', 'w-ungu', 'tugas', 'Tugas & Ujian'),
       ubin('#soal', 'w-merah', 'soal', 'Bank Soal'), ubin('#rencana', 'w-sian', 'buku', 'RPS / Rencana'),
       ubin('#dokumen', 'w-pink', 'dokumen', 'Dokumen Elektronik'), ubin('#ajar', 'w-oranye', 'lapis', 'Kelas Ajar Saya'),
-      ubin('#kelas', 'w-tosca', 'santri', 'Kelas & Santri'), ubin('#akun', 'w-abu', 'akun', 'Akun')));
+      ubin('#kelas', 'w-tosca', 'santri', 'Kelas & Santri'), ubin('#ujian', 'w-nila', 'web', 'Ujian Online'), ubin('#akun', 'w-abu', 'akun', 'Akun')));
     return isi;
   }
   function bannerGalat() {
@@ -1270,6 +1270,33 @@
         ttd())];
   }
 
+  /* ================= Ujian Online (masuk otomatis dengan akun Portal Guru) ================= */
+  const UJIAN_URL = 'https://ujian-online-pg.netlify.app/admin';
+  async function bukaUjian(tbl) {
+    if (S.mode !== 'online' || !S.sb) return toast('Ujian Online hanya bisa dibuka dengan akun sekolah.');
+    if (tanpaInternet()) return toast('Tidak ada koneksi internet. Ujian Online perlu internet.');
+    if (tbl) tbl.disabled = true;
+    try {
+      let ses = null;
+      try { const { data } = await batasWaktu(S.sb.auth.getSession(), 10000); ses = data && data.session; } catch (e) { /* abaikan */ }
+      // Token hampir habis → perbarui dulu agar web ujian menerima sesi yang masih berlaku
+      if (ses && ses.expires_at && ses.expires_at * 1000 - Date.now() < 120000) {
+        try { const { data } = await batasWaktu(S.sb.auth.refreshSession(), 10000); ses = (data && data.session) || ses; } catch (e) { /* abaikan */ }
+      }
+      if (!ses || !ses.access_token) return toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.');
+      location.assign(UJIAN_URL + '#sso=' + encodeURIComponent(ses.access_token));
+    } finally { if (tbl) tbl.disabled = false; }
+  }
+  function vUjian() {
+    const isi = [kepalaHalaman('Ujian Online', 'Buat & kelola ujian berbasis komputer/HP', '#beranda')];
+    const tbl = h('button', { class: 'btn', type: 'button', onclick: () => bukaUjian(tbl) }, ik('web'), 'Buka Ujian Online');
+    isi.push(h('div', { class: 'kartu' },
+      h('p', { style: 'margin-top:0' }, 'Ujian Online dibuka langsung dengan akun Portal Guru ini, ', h('b', null, 'tanpa login lagi'), '. Ujian dan hasil yang sudah ada tetap tersimpan, dicocokkan lewat email akun.'),
+      h('p', { class: 'contoh' }, 'Akun: ' + (S.email || '-')),
+      tbl));
+    return isi;
+  }
+
   /* ================= Tugas & Ujian ================= */
   const JENIS_TUGAS = ['Tugas', 'Ulangan Harian', 'Praktik', 'Proyek', 'PTS', 'PAS / PAT', 'Remedial'];
   function vTugas() {
@@ -1740,7 +1767,7 @@
 
   /* ================= Rute ================= */
   const tidakDitemukan = () => [kepalaHalaman('Tidak ditemukan', null, '#beranda'), kosong('Data tidak ditemukan', 'Mungkin sudah dihapus.', h('a', { class: 'btn', href: '#beranda' }, 'Ke beranda'))];
-  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rekap: 'hadir', realisasi: 'hadir', pantau: 'pantau', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', bimbingan: 'bimbingan', akun: 'akun' };
+  const AKTIF = { beranda: 'beranda', jadwal: 'jadwal', hadir: 'hadir', pertemuan: 'hadir', rekap: 'hadir', realisasi: 'hadir', pantau: 'pantau', rencana: 'rencana', nilai: 'nilai', komponen: 'nilai', tugas: 'tugas', ujian: 'ujian', soal: 'soal', naskah: 'soal', dokumen: 'dokumen', ajar: 'ajar', kelas: 'kelas', wali: 'wali', bimbingan: 'bimbingan', akun: 'akun' };
   let hashLalu = '';
   function rute(tetap) {
     if (!elMain) return;
@@ -1766,6 +1793,7 @@
       case 'nilai': isi = id ? vNilai(id) : vNilaiDaftar(); break;
       case 'komponen': isi = id ? vKomponen(id) : vNilaiDaftar(); break;
       case 'tugas': isi = vTugas(); break;
+      case 'ujian': isi = vUjian(); break;
       case 'soal': isi = vSoal(); break;
       case 'naskah': isi = vNaskah(); break;
       case 'dokumen': isi = vDokumen(); break;
