@@ -1284,12 +1284,16 @@
         try { const { data } = await batasWaktu(S.sb.auth.refreshSession(), 10000); ses = (data && data.session) || ses; } catch (e) { /* abaikan */ }
       }
       if (!ses || !ses.access_token) return toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.');
+      // Tombol "kembali" di browser kembali ke Beranda, bukan ke halaman ini (agar tidak terbuka ulang otomatis)
+      if (location.hash === '#ujian') { history.replaceState(null, '', '#beranda'); hashLalu = '#beranda'; }
       location.assign(UJIAN_URL + '#sso=' + encodeURIComponent(ses.access_token));
     } finally { if (tbl) tbl.disabled = false; }
   }
-  function vUjian() {
+  function vUjian(langsung) {
     const isi = [kepalaHalaman('Ujian Online', 'Buat & kelola ujian berbasis komputer/HP', '#beranda')];
     const tbl = h('button', { class: 'btn', type: 'button', onclick: () => bukaUjian(tbl) }, ik('web'), 'Buka Ujian Online');
+    // Dibuka dari menu → langsung masuk ke Ujian Online; halaman ini hanya cadangan bila gagal
+    if (langsung) setTimeout(() => bukaUjian(tbl), 0);
     isi.push(h('div', { class: 'kartu' },
       h('p', { style: 'margin-top:0' }, 'Ujian Online dibuka langsung dengan akun Portal Guru ini, ', h('b', null, 'tanpa login lagi'), '. Ujian dan hasil yang sudah ada tetap tersimpan, dicocokkan lewat email akun.'),
       h('p', { class: 'contoh' }, 'Akun: ' + (S.email || '-')),
@@ -1793,7 +1797,7 @@
       case 'nilai': isi = id ? vNilai(id) : vNilaiDaftar(); break;
       case 'komponen': isi = id ? vKomponen(id) : vNilaiDaftar(); break;
       case 'tugas': isi = vTugas(); break;
-      case 'ujian': isi = vUjian(); break;
+      case 'ujian': isi = vUjian(!tetap); break;
       case 'soal': isi = vSoal(); break;
       case 'naskah': isi = vNaskah(); break;
       case 'dokumen': isi = vDokumen(); break;
@@ -1882,6 +1886,8 @@
   function mulaiAplikasi() {
     kerangka(); rute();
     window.addEventListener('hashchange', () => rute());
+    // Kembali dari Ujian Online (halaman dipulihkan dari cache browser) → tampilkan ulang sesuai alamat
+    window.addEventListener('pageshow', (e) => { if (e.persisted) rute(true); });
     const tundaSimpan = () => { if (window.__tunda) window.__tunda(); };
     window.addEventListener('pagehide', tundaSimpan);
     window.addEventListener('beforeprint', tundaSimpan);
