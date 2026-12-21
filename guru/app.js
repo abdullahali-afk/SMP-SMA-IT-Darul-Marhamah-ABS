@@ -1272,10 +1272,13 @@
 
   /* ================= Ujian Online (masuk otomatis dengan akun Portal Guru) ================= */
   const UJIAN_URL = 'https://ujian-online-pg.netlify.app/admin';
+  let ujianJalan = false;
   async function bukaUjian(tbl) {
+    if (ujianJalan) return;
     if (S.mode !== 'online' || !S.sb) return toast('Ujian Online hanya bisa dibuka dengan akun sekolah.');
     if (tanpaInternet()) return toast('Tidak ada koneksi internet. Ujian Online perlu internet.');
     if (tbl) tbl.disabled = true;
+    ujianJalan = true;
     try {
       let ses = null;
       try { const { data } = await batasWaktu(S.sb.auth.getSession(), 10000); ses = data && data.session; } catch (e) { /* abaikan */ }
@@ -1283,17 +1286,19 @@
       if (ses && ses.expires_at && ses.expires_at * 1000 - Date.now() < 120000) {
         try { const { data } = await batasWaktu(S.sb.auth.refreshSession(), 10000); ses = (data && data.session) || ses; } catch (e) { /* abaikan */ }
       }
-      if (!ses || !ses.access_token) return toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.');
+      if (!ses || !ses.access_token) { ujianJalan = false; return toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.'); }
+      // Tombol Kembali dari web ujian kembali ke Beranda, bukan memicu pembukaan ulang
+      if (location.hash === '#ujian') history.replaceState(null, '', '#beranda');
       location.assign(UJIAN_URL + '#sso=' + encodeURIComponent(ses.access_token));
-    } finally { if (tbl) tbl.disabled = false; }
+      setTimeout(() => { ujianJalan = false; }, 5000);
+    } catch (e) { ujianJalan = false; throw e; } finally { if (tbl) tbl.disabled = false; }
   }
+  // Menu Ujian Online langsung membuka web ujian; halaman ini hanya tampil sekejap (atau bila gagal)
   function vUjian() {
-    const isi = [kepalaHalaman('Ujian Online', 'Buat & kelola ujian berbasis komputer/HP', '#beranda')];
+    const isi = [kepalaHalaman('Ujian Online', null, '#beranda')];
     const tbl = h('button', { class: 'btn', type: 'button', onclick: () => bukaUjian(tbl) }, ik('web'), 'Buka Ujian Online');
-    isi.push(h('div', { class: 'kartu' },
-      h('p', { style: 'margin-top:0' }, 'Ujian Online dibuka langsung dengan akun Portal Guru ini, ', h('b', null, 'tanpa login lagi'), '. Ujian dan hasil yang sudah ada tetap tersimpan, dicocokkan lewat email akun.'),
-      h('p', { class: 'contoh' }, 'Akun: ' + (S.email || '-')),
-      tbl));
+    isi.push(h('div', { class: 'kartu' }, h('p', { style: 'margin-top:0' }, 'Membuka Ujian Online…'), tbl));
+    setTimeout(() => bukaUjian(tbl), 0);
     return isi;
   }
 
