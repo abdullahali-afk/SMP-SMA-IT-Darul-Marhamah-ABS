@@ -198,6 +198,15 @@ table.nilai tr.bawah-kkm td.total{color:var(--merah)}
 table.nilai th .bobot{display:block;font-weight:700;color:var(--abu)}
 td.nm-kunci,th.nm-kunci{position:sticky;left:0;background:var(--kartu);z-index:1;min-width:150px}
 th.nm-kunci{background:var(--sorot)}
+table.nilai input.sub{width:54px;padding:6px 5px}
+table.nilai th.sub{font-size:12px;padding:4px 6px;color:var(--abu)}
+table.nilai td.rt{font-weight:700;color:var(--ungu);text-align:center;font-variant-numeric:tabular-nums;background:var(--sorot)}
+table.nilai th.ranah{letter-spacing:.04em;color:var(--hijau)}
+table.nilai th[colspan]{border-left:1px solid var(--garis);border-right:1px solid var(--garis)}
+table.tabel-desk td.desk{min-width:320px;width:100%}
+table.tabel-desk textarea{width:100%;min-height:58px;resize:vertical;font:inherit;font-size:14px;line-height:1.35}
+table.tabel-desk td.ranah-desk{font-weight:700;color:var(--abu);white-space:nowrap}
+table.tabel-desk .huruf{font-weight:800;text-align:center}
 .info-tabel{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin-bottom:14px}
 .info-tabel dt{color:var(--abu);font-weight:700}.info-tabel dd{margin:0;font-weight:600}
 @media (max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--garis)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--abu);font-weight:700;font-size:13px}.stack td:empty{display:none}}
@@ -278,6 +287,10 @@ th.nm-kunci{background:var(--sorot)}
   table.nilai td{text-align:center}
   table.nilai td.nm-kunci{text-align:left}
   table.nilai tr.bawah-kkm td.total{color:#000}
+  table.tabel-desk textarea{display:none!important}
+  table.tabel-desk .nilai-cetak{display:inline!important;white-space:pre-wrap}
+  table.tabel-desk td.desk{min-width:0}
+  table.nilai td.rt{background:none;color:#000}
   .ttd{break-inside:avoid;page-break-inside:avoid;margin-top:10px;font-size:10pt;line-height:1.3}
   .ttd .ruang{height:52px}
   .lembar-cetak .kop{padding-bottom:6px;margin-bottom:10px}
