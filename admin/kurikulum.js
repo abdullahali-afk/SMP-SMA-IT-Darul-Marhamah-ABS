@@ -17,9 +17,21 @@ const MAPEL_AWAL = {
 const KOMPONEN_AWAL = () => [
   { id: 'k1', nama: 'Keaktifan & Sikap', bobot: 15, ket: 'Partisipasi, adab, dan kedisiplinan di kelas' },
   { id: 'k2', nama: 'Praktik / Proyek', bobot: 15, ket: 'Hasil praktik, proyek, atau portofolio' },
-  { id: 'k3', nama: 'Tugas', bobot: 20, ket: 'Rata-rata tugas harian' },
+  { id: 'k3', nama: 'Tugas', bobot: 20, kolom: 6, ket: 'Rata-rata tugas / penilaian harian (6 kolom)' },
   { id: 'k4', nama: 'Penilaian Tengah Semester', bobot: 20, ket: 'PTS' },
   { id: 'k5', nama: 'Penilaian Akhir Semester', bobot: 30, ket: 'PAS / PAT' }];
+// Jumlah kolom isian satu komponen di Portal Guru (mis. Tugas/PH 6 kolom, dirata-rata). Sama dengan kolomK di guru/app.js.
+const kolomK = (k) => { const n = Math.round(Number(k && k.kolom)); return Math.max(1, Math.min(20, n >= 1 ? n : /tugas|harian/i.test((k && k.nama) || '') ? 6 : 1)); };
+const rapiKomponen = (ks) => ks.map(x => ({ id: x.id, nama: String(x.nama || '').trim(), bobot: Number(x.bobot), kolom: kolomK(x), ket: x.ket || '' }));
+const sidikKomponen = (ks) => JSON.stringify((ks || []).map(x => [x.nama, Number(x.bobot), kolomK(x)]));
+// Satu baris komponen: nama, bobot %, jumlah kolom nilai, hapus
+function barisKomponen(x, i, ks, gambarK, hitung) {
+  return h('div', { class: 'kur-komponen' },
+    h('input', { type: 'text', value: x.nama, placeholder: 'Nama komponen', 'aria-label': 'Nama komponen', oninput: (e) => { x.nama = e.target.value; } }),
+    h('div', { class: 'kur-persen' }, h('input', { type: 'number', min: 0, max: 100, value: x.bobot, 'aria-label': 'Bobot ' + x.nama, oninput: (e) => { x.bobot = Number(e.target.value) || 0; hitung(); } }), '%'),
+    h('div', { class: 'kur-persen', title: 'Jumlah kolom nilai di Portal Guru; nilai komponen = rata-rata kolom yang terisi' }, h('input', { type: 'number', min: 1, max: 20, value: kolomK(x), 'aria-label': 'Jumlah kolom ' + x.nama, oninput: (e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20) x.kolom = v; } }), 'kolom'),
+    h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus komponen', onclick: () => { ks.splice(i, 1); gambarK(); hitung(); } }, '×'));
+}
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
 const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['mapel', '📚', 'Mata Pelajaran'], ['guruwali', '🧭', 'Guru Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
@@ -1862,14 +1874,11 @@ function tabBobot(c) {
     const contoh = ajarM.find(a => a.komponen && a.komponen.length);
     let ks = JSON.parse(JSON.stringify(tersimpan && tersimpan.komponen && tersimpan.komponen.length ? tersimpan.komponen : contoh ? contoh.komponen : KOMPONEN_AWAL()));
     const kkm = h('input', { type: 'number', min: 0, max: 100, value: tersimpan ? tersimpan.kkm : contoh ? contoh.kkm : 75, style: 'max-width:110px' });
-    const beda = ajarM.filter(a => JSON.stringify((a.komponen || []).map(x => [x.id, x.nama, Number(x.bobot)])) !== JSON.stringify(ks.map(x => [x.id, x.nama, Number(x.bobot)])) || Number(a.kkm) !== Number(kkm.value)).length;
+    const beda = ajarM.filter(a => sidikKomponen(a.komponen) !== sidikKomponen(ks) || Number(a.kkm) !== Number(kkm.value)).length;
     const wadah = h('div'), jumlah = h('div', { class: 'kur-total' });
     const hitung = () => { const t = ks.reduce((n, x) => n + (Number(x.bobot) || 0), 0); const ok = Math.abs(t - 100) < 0.001; jumlah.className = 'kur-total ' + (ok ? 'ok' : 'salah'); jumlah.textContent = 'Total ' + t + '%' + (ok ? ' ✓' : ' (harus 100%)'); return ok; };
     function gambarK() {
-      wadah.replaceChildren(...ks.map((x, i) => h('div', { class: 'kur-komponen' },
-        h('input', { type: 'text', value: x.nama, placeholder: 'Nama komponen', oninput: (e) => { x.nama = e.target.value; } }),
-        h('div', { class: 'kur-persen' }, h('input', { type: 'number', min: 0, max: 100, value: x.bobot, 'aria-label': 'Bobot ' + x.nama, oninput: (e) => { x.bobot = Number(e.target.value) || 0; hitung(); } }), '%'),
-        h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus komponen', onclick: () => { ks.splice(i, 1); gambarK(); hitung(); } }, '×'))));
+      wadah.replaceChildren(h('div', { class: 'kur-komponen kepala' }, h('span', null, 'Komponen'), h('span', null, 'Bobot'), h('span', null, 'Kolom nilai'), h('span')), ...ks.map((x, i) => barisKomponen(x, i, ks, gambarK, hitung)));
     }
     gambarK(); hitung();
     // Bobot kehadiran khusus mapel ini (kosong = ikut pengaturan semua mapel)
@@ -1890,7 +1899,7 @@ function tabBobot(c) {
       if (!(kkm.value !== '' && nilaiKkm >= 0 && nilaiKkm <= 100)) return toast('KKM ' + nama + ' harus 0 sampai 100.', true);
       let hadir = null;
       if (!ikut.checked) { hadir = bacaIsianHadir(isiH); if (!hadir) return; }
-      const komponen = ks.map(x => ({ id: x.id, nama: x.nama.trim(), bobot: Number(x.bobot), ket: x.ket || '' }));
+      const komponen = rapiKomponen(ks);
       d.sibuk(btn, true, 'Menyimpan…');
       const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { bobot_seragam: false });
       const isiM = { mapel: nama, kkm: nilaiKkm, komponen }; if (hadir) isiM.hadir = hadir;
@@ -1905,15 +1914,68 @@ function tabBobot(c) {
     return h('div', { class: 'panel kur-bobot' },
       h('div', { class: 'kur-baris' }, h('h2', null, nama), h('span', { class: 'ket' }, ajarM.length + ' kelas ajar' + (beda ? ' · ' + beda + ' belum sesuai' : '') + (hadirSendiri ? ' · bobot hadir khusus' : ''))),
       wadah, panelH, h('div', { class: 'kur-baris', style: 'margin-top:8px' },
-        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
+        h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, kolom: 1, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
         jumlah, h('label', { class: 'kur-kkm' }, 'KKM ', kkm), btn));
   });
   const info = (t) => h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Hanya Admin dan Bidang Kurikulum ' + d.namaProgram(c.prog) + ' yang bisa mengubah pengaturan ini. ' + t);
-  if (modeSeragam(c)) return [info('Guru hanya mengisi nilai dan kehadiran; bobot, KKM, dan predikat tampil terkunci di Portal Guru.'), pilihModeBobot(c), panelSeragam(c, daftarM), panelPredikat(c)];
+  if (modeSeragam(c)) return [info('Guru hanya mengisi nilai dan kehadiran; bobot, KKM, dan predikat tampil terkunci di Portal Guru.'), pilihModeBobot(c), panelSeragam(c, daftarM), panelPredikat(c), panelFormatRapor(c)];
   return [pilihModeBobot(c), h('div', { class: 'pesan info', style: 'margin-bottom:14px' }, 'Hanya Admin dan Bidang Kurikulum ' + d.namaProgram(c.prog) + ' yang bisa mengubah pengaturan ini. Atur sekaligus untuk semua mapel di panel pertama, lalu sesuaikan per mata pelajaran di kartu di bawahnya (komponen nilai, KKM, bobot kehadiran). Guru hanya mengisi nilai dan kehadiran; bobot dan KKM tampil terkunci di Portal Guru. Pembagian baru otomatis memakai pengaturan yang tersimpan.'),
     panelSemuaMapel(c, daftarM),
     panelPredikat(c),
+    panelFormatRapor(c),
     kartu.length ? kartu : h('div', { class: 'pesan peringatan' }, 'Belum ada mata pelajaran. Bagikan mata pelajaran ke guru terlebih dahulu.')];
+}
+
+/* ---------- Format penilaian rapor: Kurikulum Merdeka atau K13 per kelas ---------- */
+// ag_pengaturan.data.format_nilai = { "<kelas_id>": "k13" } (kelas lain = Kurikulum Merdeka, satu nilai akhir).
+// Kelas K13 di Portal Guru punya nilai pengetahuan (KI-3, komponen mapel) dan keterampilan (KI-4,
+// komponen data.keterampilan), masing-masing dengan predikat dan deskripsi.
+const KETERAMPILAN_AWAL = () => [
+  { id: 't1', nama: 'Praktik', bobot: 50, kolom: 6, ket: 'Unjuk kerja / praktik (rata-rata)' },
+  { id: 't2', nama: 'Produk / Proyek', bobot: 25, kolom: 1, ket: '' },
+  { id: 't3', nama: 'Portofolio', bobot: 25, kolom: 1, ket: '' }];
+function panelFormatRapor(c) {
+  const d = D();
+  const simpanan = ST.data.atur[c.prog] || {};
+  const fmt = Object.assign({}, simpanan.format_nilai || {});
+  const pilih = {};
+  const barisKelas = c.kelas.map(k => h('label', { class: 'kur-format' }, h('span', null, k.nama),
+    pilih[k.id] = h('select', { 'aria-label': 'Format nilai ' + k.nama },
+      h('option', { value: 'merdeka', selected: fmt[k.id] !== 'k13' }, 'Merdeka'),
+      h('option', { value: 'k13', selected: fmt[k.id] === 'k13' }, 'K13'))));
+  const semua = (v) => Object.values(pilih).forEach(s => { s.value = v; });
+  let ks = JSON.parse(JSON.stringify(Array.isArray(simpanan.keterampilan) && simpanan.keterampilan.length ? simpanan.keterampilan : KETERAMPILAN_AWAL()));
+  const wadah = h('div'), jumlah = h('div', { class: 'kur-total' });
+  const hitung = () => { const t = ks.reduce((n, x) => n + (Number(x.bobot) || 0), 0); const ok = Math.abs(t - 100) < 0.001; jumlah.className = 'kur-total ' + (ok ? 'ok' : 'salah'); jumlah.textContent = 'Total ' + t + '%' + (ok ? ' ✓' : ' (harus 100%)'); return ok; };
+  function gambarK() { wadah.replaceChildren(h('div', { class: 'kur-komponen kepala' }, h('span', null, 'Komponen keterampilan'), h('span', null, 'Bobot'), h('span', null, 'Kolom nilai'), h('span')), ...ks.map((x, i) => barisKomponen(x, i, ks, gambarK, hitung))); }
+  gambarK(); hitung();
+  const nK13 = c.kelas.filter(k => fmt[k.id] === 'k13').length;
+  const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
+    if (!ks.length) return toast('Tambahkan minimal satu komponen keterampilan.', true);
+    if (ks.some(x => !String(x.nama || '').trim())) return toast('Setiap komponen keterampilan harus diberi nama.', true);
+    if (!hitung()) return toast('Total bobot komponen keterampilan harus 100%.', true);
+    const f = {}; Object.entries(Object.assign({}, simpanan.format_nilai || {})).forEach(([id, v]) => { if (v === 'k13' && !pilih[id]) f[id] = v; });
+    Object.entries(pilih).forEach(([id, s]) => { if (s.value === 'k13') f[id] = 'k13'; });
+    d.sibuk(btn, true, 'Menyimpan…');
+    const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { format_nilai: f, keterampilan: rapiKomponen(ks).map(x => Object.assign(x, { id: /^t/.test(x.id) ? x.id : 't' + x.id })) });
+    const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
+    d.sibuk(btn, false, 'Simpan format rapor');
+    if (error) return toast('Gagal: ' + galat(error), true);
+    ST.data.atur[c.prog] = data;
+    const n = c.kelas.filter(k => f[k.id] === 'k13').length;
+    toast('Format rapor disimpan: ' + n + ' kelas K13, ' + (c.kelas.length - n) + ' kelas Kurikulum Merdeka.'); muatUlang();
+  } }, 'Simpan format rapor');
+  return h('div', { class: 'panel kur-bobot', style: 'margin-bottom:18px' },
+    h('div', { class: 'kur-baris' }, h('h2', null, 'Format rapor (Kurikulum Merdeka / K13)'), h('span', { class: 'ket' }, c.kelas.length ? nK13 + ' kelas K13 · ' + (c.kelas.length - nK13) + ' kelas Merdeka' : 'Belum ada kelas')),
+    h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Kurikulum Merdeka: satu nilai akhir + predikat + deskripsi capaian. Kurikulum 2013: nilai pengetahuan (KI-3, memakai komponen nilai mapel di atas) dan nilai keterampilan (KI-4, memakai komponen keterampilan di bawah), masing-masing dengan predikat dan deskripsi. Pilih per kelas.'),
+    c.kelas.length ? h('div', { class: 'kur-format-daftar' }, barisKelas) : h('p', { class: 'ket' }, 'Belum ada kelas di program ini.'),
+    c.kelas.length ? h('div', { class: 'kur-baris', style: 'margin:8px 0 14px' },
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('merdeka') }, 'Semua Kurikulum Merdeka'),
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => semua('k13') }, 'Semua K13')) : null,
+    h('b', null, 'Komponen nilai keterampilan (khusus kelas K13)'), wadah,
+    h('div', { class: 'kur-baris', style: 'margin-top:8px' },
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 't' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, kolom: 1, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
+      jumlah, h('span', { style: 'flex:1' }), btn));
 }
 
 /* ---------- Predikat nilai (huruf) ---------- */
@@ -2145,22 +2207,19 @@ function panelSeragam(c, daftarM) {
   const d = D();
   const umumT = c.atur.bobot_umum || {};
   // Isian awal: pengaturan tersimpan, atau komponen/KKM yang paling banyak dipakai mapel program ini
-  const hitung1 = {}; daftarM.forEach(([k]) => { const j = JSON.stringify(komponenContoh(c, k).map(x => ({ id: x.id, nama: x.nama, bobot: Number(x.bobot), ket: x.ket || '' }))); hitung1[j] = (hitung1[j] || 0) + 1; });
+  const hitung1 = {}; daftarM.forEach(([k]) => { const j = JSON.stringify(rapiKomponen(komponenContoh(c, k))); hitung1[j] = (hitung1[j] || 0) + 1; });
   const kompUmum = Object.entries(hitung1).sort((x, y) => y[1] - x[1]).map(x => JSON.parse(x[0]))[0];
   let ks = JSON.parse(JSON.stringify(umumT.komponen && umumT.komponen.length ? umumT.komponen : kompUmum || KOMPONEN_AWAL()));
   const kkm = h('input', { type: 'number', min: 0, max: 100, value: umumT.kkm != null ? umumT.kkm : kkmTerbanyak(c, daftarM), style: 'max-width:110px', 'aria-label': 'KKM semua mapel' });
   const wadah = h('div'), jumlah = h('div', { class: 'kur-total' });
   const hitung = () => { const t = ks.reduce((n, x) => n + (Number(x.bobot) || 0), 0); const ok = Math.abs(t - 100) < 0.001; jumlah.className = 'kur-total ' + (ok ? 'ok' : 'salah'); jumlah.textContent = 'Total ' + t + '%' + (ok ? ' ✓' : ' (harus 100%)'); return ok; };
   function gambarK() {
-    wadah.replaceChildren(...ks.map((x, i) => h('div', { class: 'kur-komponen' },
-      h('input', { type: 'text', value: x.nama, placeholder: 'Nama komponen', oninput: (e) => { x.nama = e.target.value; } }),
-      h('div', { class: 'kur-persen' }, h('input', { type: 'number', min: 0, max: 100, value: x.bobot, 'aria-label': 'Bobot ' + x.nama, oninput: (e) => { x.bobot = Number(e.target.value) || 0; hitung(); } }), '%'),
-      h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Hapus komponen', onclick: () => { ks.splice(i, 1); gambarK(); hitung(); } }, '×'))));
+    wadah.replaceChildren(h('div', { class: 'kur-komponen kepala' }, h('span', null, 'Komponen'), h('span', null, 'Bobot'), h('span', null, 'Kolom nilai'), h('span')), ...ks.map((x, i) => barisKomponen(x, i, ks, gambarK, hitung)));
   }
   gambarK(); hitung();
   const hb = bobotHadirProgram(c), isiH = {};
   const barisH = h('div', { class: 'kur-hadir' }, LBL_HADIR.map(([x, n]) => h('label', null, n + ' ', isiH[x] = h('input', { type: 'number', min: 0, max: 100, step: 5, value: hb[x], 'aria-label': 'Bobot ' + n }), '%')));
-  const ajarBeda = c.ajar.filter(a => JSON.stringify((a.komponen || []).map(x => [x.nama, Number(x.bobot)])) !== JSON.stringify(ks.map(x => [x.nama, Number(x.bobot)])) || Number(a.kkm) !== Number(kkm.value)).length;
+  const ajarBeda = c.ajar.filter(a => sidikKomponen(a.komponen) !== sidikKomponen(ks) || Number(a.kkm) !== Number(kkm.value)).length;
   const btn = h('button', { class: 'btn btn-kecil', type: 'button', onclick: async () => {
     if (!ks.length) return toast('Tambahkan minimal satu komponen nilai.', true);
     if (ks.some(x => !String(x.nama || '').trim())) return toast('Setiap komponen harus diberi nama.', true);
@@ -2169,7 +2228,7 @@ function panelSeragam(c, daftarM) {
     if (!(kkm.value !== '' && nilaiKkm >= 0 && nilaiKkm <= 100)) return toast('KKM harus 0 sampai 100.', true);
     const hadir = bacaIsianHadir(isiH); if (!hadir) return;
     if (!confirm('Terapkan satu pengaturan ini ke SEMUA mata pelajaran ' + d.namaProgram(c.prog) + ' (' + daftarM.length + ' mapel, ' + c.ajar.length + ' kelas ajar)?\n\nKomponen nilai, KKM ' + nilaiKkm + ', dan bobot kehadiran ' + teksHadir(hadir) + ' menggantikan pengaturan per mapel. Nilai yang sudah diisi guru tetap tersimpan.')) return;
-    const komponen = ks.map(x => ({ id: x.id, nama: x.nama.trim(), bobot: Number(x.bobot), ket: x.ket || '' }));
+    const komponen = rapiKomponen(ks);
     d.sibuk(btn, true, 'Menyimpan…');
     const data = Object.assign({}, ST.data.atur[c.prog] || ATUR_AWAL(), { bobot_seragam: true, bobot_umum: { kkm: nilaiKkm, komponen }, bobot_hadir: hadir });
     const bobot = {}; Object.entries(data.bobot || {}).forEach(([k, v]) => { bobot[k] = { mapel: v.mapel || k, kkm: nilaiKkm, komponen }; });
@@ -2188,7 +2247,7 @@ function panelSeragam(c, daftarM) {
     h('p', { class: 'ket', style: 'margin:0 0 10px' }, 'Berlaku untuk semua pelajaran: ' + (daftarM.map(x => x[1]).join(', ') || 'belum ada mapel') + '. Mapel atau pembagian baru otomatis ikut pengaturan ini.'),
     h('b', null, 'Komponen nilai'), wadah,
     h('div', { class: 'kur-baris', style: 'margin-top:8px' },
-      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
+      h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => { ks.push({ id: 'k' + Math.random().toString(36).slice(2, 8), nama: '', bobot: 0, kolom: 1, ket: '' }); gambarK(); hitung(); } }, '+ Komponen'),
       jumlah, h('label', { class: 'kur-kkm' }, 'KKM ', kkm)),
     h('div', { class: 'kur-hadir-mapel' }, h('b', null, 'Bobot kehadiran'), h('span', { class: 'ket' }, 'Nilai tiap status absen dibanding 1 jam hadir penuh (dipakai untuk JML dan % rekap kehadiran Portal Guru).'), barisH),
     h('div', { class: 'kur-baris', style: 'margin-top:12px;justify-content:flex-end' }, btn));
