@@ -1272,9 +1272,17 @@
 
   /* ================= Ujian Online (masuk otomatis dengan akun Portal Guru) ================= */
   const UJIAN_URL = 'https://ujian-online-pg.netlify.app/admin';
+  // Lapisan "Membuka Ujian Online…" di atas halaman yang sedang tampil (tanpa singgah di halaman lain)
+  let elMembuka = null;
+  function tandaMembuka(on) {
+    if (!on) { if (elMembuka) elMembuka.remove(); elMembuka = null; return; }
+    if (elMembuka) return;
+    elMembuka = h('div', { class: 'membuka-ujian', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'membuka-kotak' }, h('span', { class: 'membuka-putar' }), 'Membuka Ujian Online…'));
+    document.body.append(elMembuka);
+  }
   async function bukaUjian(tbl) {
-    if (S.mode !== 'online' || !S.sb) return toast('Ujian Online hanya bisa dibuka dengan akun sekolah.');
-    if (tanpaInternet()) return toast('Tidak ada koneksi internet. Ujian Online perlu internet.');
+    if (S.mode !== 'online' || !S.sb) { toast('Ujian Online hanya bisa dibuka dengan akun sekolah.'); return false; }
+    if (tanpaInternet()) { toast('Tidak ada koneksi internet. Ujian Online perlu internet.'); return false; }
     if (tbl) tbl.disabled = true;
     try {
       let ses = null;
@@ -1283,17 +1291,28 @@
       if (ses && ses.expires_at && ses.expires_at * 1000 - Date.now() < 120000) {
         try { const { data } = await batasWaktu(S.sb.auth.refreshSession(), 10000); ses = (data && data.session) || ses; } catch (e) { /* abaikan */ }
       }
-      if (!ses || !ses.access_token) return toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.');
+      if (!ses || !ses.access_token) { toast('Sesi login berakhir. Keluar lalu masuk lagi, kemudian buka Ujian Online.'); return false; }
       // Tombol "kembali" di browser kembali ke Beranda, bukan ke halaman ini (agar tidak terbuka ulang otomatis)
       if (location.hash === '#ujian') { history.replaceState(null, '', '#beranda'); hashLalu = '#beranda'; }
+      tandaMembuka(true);
       location.assign(UJIAN_URL + '#sso=' + encodeURIComponent(ses.access_token));
+      return true;
     } finally { if (tbl) tbl.disabled = false; }
+  }
+  // Klik menu/ubin Ujian Online: tetap di halaman sekarang, tampilkan "Membuka…", lalu langsung pindah.
+  // Halaman Ujian Online di Portal hanya muncul sebagai cadangan bila gagal.
+  let ujianCadangan = false;
+  async function bukaUjianLangsung() {
+    tandaMembuka(true);
+    let ok = false;
+    try { ok = await bukaUjian(null); } catch (e) { ok = false; }
+    if (!ok) { tandaMembuka(false); ujianCadangan = true; location.hash = '#ujian'; }
   }
   function vUjian(langsung) {
     const isi = [kepalaHalaman('Ujian Online', 'Buat & kelola ujian berbasis komputer/HP', '#beranda')];
     const tbl = h('button', { class: 'btn', type: 'button', onclick: () => bukaUjian(tbl) }, ik('web'), 'Buka Ujian Online');
-    // Dibuka dari menu → langsung masuk ke Ujian Online; halaman ini hanya cadangan bila gagal
-    if (langsung) setTimeout(() => bukaUjian(tbl), 0);
+    // Alamat #ujian dibuka langsung (mis. dari tautan/muat ulang) → langsung masuk; halaman ini hanya cadangan
+    if (langsung) { tandaMembuka(true); setTimeout(async () => { if (!(await bukaUjian(tbl))) tandaMembuka(false); }, 0); }
     isi.push(h('div', { class: 'kartu' },
       h('p', { style: 'margin-top:0' }, 'Ujian Online dibuka langsung dengan akun Portal Guru ini, ', h('b', null, 'tanpa login lagi'), '. Ujian dan hasil yang sudah ada tetap tersimpan, dicocokkan lewat email akun.'),
       h('p', { class: 'contoh' }, 'Akun: ' + (S.email || '-')),
@@ -1785,6 +1804,13 @@
     else if (window.__kotor && window.__kotor()) return; // jangan timpa isian yang belum disimpan saat data tersinkron
     const m = (location.hash.slice(1) || 'beranda').match(/^([a-z]+)(?:-([0-9a-z]{8}-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{12}))?(?:-(\d+))?$/);
     const r = m ? m[1] : 'beranda', id = m && m[2], ke = m && m[3];
+    // Menu Ujian Online: jangan tampilkan halaman perantara — tetap di halaman sebelumnya lalu langsung pindah
+    if (r === 'ujian' && !tetap && !ujianCadangan && hashLalu && hashLalu !== '#ujian' && S.mode === 'online') {
+      history.replaceState(null, '', hashLalu);
+      bukaUjianLangsung();
+      return;
+    }
+    const cadangan = ujianCadangan; ujianCadangan = false;
     let isi;
     switch (r) {
       case 'jadwal': isi = vJadwal(); break;
@@ -1797,7 +1823,7 @@
       case 'nilai': isi = id ? vNilai(id) : vNilaiDaftar(); break;
       case 'komponen': isi = id ? vKomponen(id) : vNilaiDaftar(); break;
       case 'tugas': isi = vTugas(); break;
-      case 'ujian': isi = vUjian(!tetap); break;
+      case 'ujian': isi = vUjian(!tetap && !cadangan); break;
       case 'soal': isi = vSoal(); break;
       case 'naskah': isi = vNaskah(); break;
       case 'dokumen': isi = vDokumen(); break;
@@ -1886,8 +1912,14 @@
   function mulaiAplikasi() {
     kerangka(); rute();
     window.addEventListener('hashchange', () => rute());
+    // Klik menu/ubin Ujian Online → langsung buka (tanpa menambah riwayat / halaman perantara)
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href="#ujian"]');
+      if (!a || S.mode !== 'online' || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault(); bukaUjianLangsung();
+    });
     // Kembali dari Ujian Online (halaman dipulihkan dari cache browser) → tampilkan ulang sesuai alamat
-    window.addEventListener('pageshow', (e) => { if (e.persisted) rute(true); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { tandaMembuka(false); rute(true); } });
     const tundaSimpan = () => { if (window.__tunda) window.__tunda(); };
     window.addEventListener('pagehide', tundaSimpan);
     window.addEventListener('beforeprint', tundaSimpan);
