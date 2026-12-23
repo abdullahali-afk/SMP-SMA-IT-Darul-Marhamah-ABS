@@ -84,6 +84,6 @@
     isi('amalan', ['Tahajud', 'Duha', 'Tilawah 1 juz', 'Zikir pagi', 'Zikir petang', 'Puasa sunah'].map(nama => ({ nama })));
     isi('mutabaah', [].concat(...Array.from({ length: 8 }, (_, n) => km.map(k => ({ tgl: g(-n - 1), kamar: k.id, isi: Object.fromEntries(sn.filter(s => s.kamar === k.id).map(s => [s.id, T.amalan.filter((a, i) => acak() < (i === 5 ? .25 : .55 + rajin[s.id] * .4)).map(a => a.id)])) })))));
     isi('nilai', [].concat(...kls.map(k => T.mapel.map(m => ({ kelas: k.id, mapel: m.id, isi: Object.fromEntries(sn.filter(s => s.kelas === k.id).map(s => { const d = 66 + rajin[s.id] * 20; const v = () => Math.min(100, Math.round(d + bil(-6, 10))); return [s.id, { t: v(), p: v(), a: v() }]; })) })))));
-    return { tabel: T, akses: JSON.parse(JSON.stringify(DM.AKSES_AWAL)), catatan: [], dibuat: kini };
+    return { tabel: T, catatan: [], dibuat: kini };
   };
 })(window.DM);

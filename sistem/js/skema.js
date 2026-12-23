@@ -79,18 +79,9 @@
     { id: 'ppdb', nama: 'PPDB', ikon: 'formulir', isi: [['papan-ppdb', 'Papan seleksi'], ['pendaftar', 'Data pendaftar', 1]] },
     { id: 'kegiatan', nama: 'Kegiatan', ikon: 'kalender', isi: [['kalender', 'Kalender'], ['agenda', 'Daftar kegiatan', 1], ['proker', 'Program kerja', 1]] },
     { id: 'alumni', nama: 'Alumni', ikon: 'bendera', isi: [['alumni', 'Data alumni', 1], ['ijazah', 'Pengambilan ijazah', 1], ['pengabdian', 'Pengabdian', 1]] },
-    { id: 'atur', nama: 'Pengaturan', ikon: 'gir', isi: [['akses', 'Hak akses'], ['riwayat', 'Riwayat perubahan'], ['cadangan', 'Cadangan data']] }
+    { id: 'atur', nama: 'Pengaturan', ikon: 'gir', isi: [['akun', 'Akun pengguna'], ['level', 'Level admin'], ['riwayat', 'Riwayat perubahan'], ['cadangan', 'Cadangan data']] }
   ];
-  DM.PERAN = { admin: 'Admin', kepala: 'Kepala Sekolah', musyrifah: 'Musyrifah Tahfidz', asrama: 'Musyrifah Asrama', guru: 'Guru', bendahara: 'Bendahara', uks: 'Petugas UKS', konselor: 'Konselor', wali: 'Wali Santri' };
-  // 0 tidak terlihat, 1 lihat saja, 2 lihat dan ubah
-  DM.AKSES_AWAL = {
-    kepala: { santri: 1, tahfidz: 1, akademik: 1, bahasa: 1, asrama: 1, kesehatan: 1, keuangan: 1, pegawai: 1, sarpras: 1, ppdb: 1, kegiatan: 2, alumni: 1 },
-    musyrifah: { santri: 1, tahfidz: 2, bahasa: 2, kegiatan: 1 }, asrama: { santri: 1, asrama: 2, kesehatan: 1, kegiatan: 1 },
-    guru: { santri: 1, akademik: 2, kegiatan: 1 }, bendahara: { santri: 1, keuangan: 2, sarpras: 2, kegiatan: 1 },
-    uks: { santri: 1, kesehatan: 2, kegiatan: 1 }, konselor: { santri: 1, bk: 2, asrama: 1, kegiatan: 1 }, wali: {}
-  };
   DM.grupDari = a => { const g = DM.MENU.find(m => m.isi.some(i => i[0] === a)); return g && g.id; };
-  DM.hak = g => DM.S.peran === 'admin' ? 2 : +(((DM.data().akses || DM.AKSES_AWAL)[DM.S.peran] || {})[g] || 0);
   DM.namaBaris = (t, r) => {
     if (!r) return '-'; if (r.nama) return r.nama;
     const k = ((T[t] || {}).kolom || []).find(k => k.j === 'ref'); const o = k && DM.ambil(k.p, r[k.k]);

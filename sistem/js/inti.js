@@ -65,7 +65,7 @@ window.DM = {};
   };
   let D = { tabel: {}, akses: null, catatan: [] };
   let tunda, peta = {};
-  const S = DM.S = { peran: 'admin', prog: '', jenjang: '', anak: '', tema: '' };
+  const S = DM.S = { akun: '', prog: '', jenjang: '', anak: '', tema: '' };
   const tulisSekarang = () => { clearTimeout(tunda); tunda = 0; if (!DM.simpanan.tulis(D)) toast('Penyimpanan browser penuh. Unduh cadangan lalu hapus data lama.'); };
   const simpanNanti = () => { clearTimeout(tunda); tunda = setTimeout(tulisSekarang, 250); };
   addEventListener('pagehide', () => { if (tunda) tulisSekarang(); });
@@ -77,7 +77,7 @@ window.DM = {};
     return peta[t].get(i) || null;
   }
   function catat(aksi, t, teks) {
-    D.catatan.unshift({ w: new Date().toISOString(), p: S.peran, aksi, t, teks: String(teks || '').slice(0, 80) });
+    D.catatan.unshift({ w: new Date().toISOString(), a: DM.akun().id, p: DM.akun().nama, aksi, t, teks: String(teks || '').slice(0, 80) });
     D.catatan.length = Math.min(D.catatan.length, 400);
   }
   function simpan(t, r, diam) {
@@ -90,7 +90,7 @@ window.DM = {};
     const [r] = a.splice(n, 1); peta[t] = null; catat('menghapus', t, DM.namaBaris(t, r)); simpanNanti();
     return () => { a.splice(n, 0, r); peta[t] = null; catat('mengembalikan', t, DM.namaBaris(t, r)); simpanNanti(); };
   }
-  DM.gantiSemua = d => { D = d; peta = {}; tulisSekarang(); };
+  DM.gantiSemua = d => { D = DM.siapkan(d); peta = {}; tulisSekarang(); };
   DM.data = () => D;
 
   /* ---------- Pesan, unduhan, preferensi ---------- */
