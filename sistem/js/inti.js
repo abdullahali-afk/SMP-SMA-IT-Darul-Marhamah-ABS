@@ -1,0 +1,118 @@
+/* Sistem Darul Marhamah: alat dasar dan penyimpanan.
+ * Tahap ini BELUM online: semua data hanya ada di browser (localStorage).
+ * Saat disambungkan ke Supabase, cukup ganti isi baca/tulis pada objek DM.simpanan;
+ * halaman-halaman lain tidak menyentuh penyimpanan secara langsung.
+ */
+window.DM = {};
+(function (DM) {
+  'use strict';
+  const IKON = {
+    menu: 'M4 6h16M4 12h16M4 18h16', x: 'M18 6 6 18M6 6l12 12', beranda: 'M3 11l9-8 9 8M5 10v10h14V10',
+    kalender: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    buku: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
+    santri: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+    topi: 'M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5', perisai: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+    hati: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z',
+    uang: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9v.01M18 15v.01', tas: 'M3 8h18v12H3zM8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M3 13h18',
+    kotak: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', formulir: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6',
+    bendera: 'M4 22V4M4 4c5-3 9 3 16 0v11c-7 3-11-3-16 0', gir: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
+    cari: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', plus: 'M12 5v14M5 12h14', unduh: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+    unggah: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 8l5-5 5 5M12 3v12', cetak: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+    sampah: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6', panah: 'M9 6l6 6-6 6', kembali: 'M19 12H5M12 19l-7-7 7-7', cek: 'M5 12l5 5L20 7',
+    bulan: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z', awas: 'M12 9v4M12 17v.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+    pesan: 'M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.7A8.500 8.500 0 1 1 21 11.5z', tautan: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', bahasa: 'M4 5h9M8 3v2c0 5-2 8-5 10M5 9c1 3 4 5 7 6M13 21l4.5-10L22 21M14.5 18h6'
+  };
+  function ik(n) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'ik', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IKON[n] || IKON.formulir); s.append(p); return s;
+  }
+  function tambah(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(x => tambah(el, x)); return; }
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  // Pembuat elemen: isi selalu teks biasa, sehingga data tidak pernah dibaca sebagai HTML
+  function h(tag, at, ...isi) {
+    const el = document.createElement(tag); let nilai;
+    for (const k of Object.keys(at || {})) {
+      const v = at[k]; if (v == null || v === false) continue;
+      if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v; else if (k === 'value') nilai = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    tambah(el, isi); if (nilai !== undefined) el.value = nilai; return el;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  const tgl = (d = new Date()) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const keTgl = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d || 1); };
+  const geser = (s, n) => { const d = keTgl(s); d.setDate(d.getDate() + n); return tgl(d); };
+  const selisih = (a, b) => Math.round((keTgl(b) - keTgl(a)) / 864e5);
+  const HARI = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const fTgl = s => { if (!s) return '-'; const d = keTgl(s); return d.getDate() + ' ' + BULAN[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear(); };
+  const fTglP = s => { if (!s) return '-'; const d = keTgl(s); return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+  const fBulan = s => { const d = keTgl(s + '-01'); return BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+  const angka = (x, n = 0) => Number(x || 0).toLocaleString('id-ID', { maximumFractionDigits: n });
+  const rp = x => 'Rp' + angka(x);
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  /* ---------- Penyimpanan ---------- */
+  const KUNCI = 'dm-sistem-v1';
+  DM.simpanan = {
+    baca() { try { return JSON.parse(localStorage.getItem(KUNCI)); } catch (e) { return null; } },
+    tulis(d) { try { localStorage.setItem(KUNCI, JSON.stringify(d)); return true; } catch (e) { return false; } }
+  };
+  let D = { tabel: {}, akses: null, catatan: [] };
+  let tunda, peta = {};
+  const S = DM.S = { peran: 'admin', prog: '', jenjang: '', anak: '', tema: '' };
+  const tulisSekarang = () => { clearTimeout(tunda); tunda = 0; if (!DM.simpanan.tulis(D)) toast('Penyimpanan browser penuh. Unduh cadangan lalu hapus data lama.'); };
+  const simpanNanti = () => { clearTimeout(tunda); tunda = setTimeout(tulisSekarang, 250); };
+  addEventListener('pagehide', () => { if (tunda) tulisSekarang(); });
+  addEventListener('visibilitychange', () => { if (document.hidden && tunda) tulisSekarang(); });
+  const semua = t => D.tabel[t] || (D.tabel[t] = []);
+  function ambil(t, i) {
+    if (!i) return null;
+    if (!peta[t]) peta[t] = new Map(semua(t).map(r => [r.id, r]));
+    return peta[t].get(i) || null;
+  }
+  function catat(aksi, t, teks) {
+    D.catatan.unshift({ w: new Date().toISOString(), p: S.peran, aksi, t, teks: String(teks || '').slice(0, 80) });
+    D.catatan.length = Math.min(D.catatan.length, 400);
+  }
+  function simpan(t, r, diam) {
+    const ada = r.id && ambil(t, r.id);
+    if (ada) Object.assign(ada, r); else { r.id = r.id || id(); semua(t).unshift(r); }
+    peta[t] = null; if (!diam) catat(ada ? 'mengubah' : 'menambah', t, DM.namaBaris(t, r)); simpanNanti(); return ada || r;
+  }
+  function hapus(t, i) {
+    const a = semua(t), n = a.findIndex(r => r.id === i); if (n < 0) return null;
+    const [r] = a.splice(n, 1); peta[t] = null; catat('menghapus', t, DM.namaBaris(t, r)); simpanNanti();
+    return () => { a.splice(n, 0, r); peta[t] = null; catat('mengembalikan', t, DM.namaBaris(t, r)); simpanNanti(); };
+  }
+  DM.gantiSemua = d => { D = d; peta = {}; tulisSekarang(); };
+  DM.data = () => D;
+
+  /* ---------- Pesan, unduhan, preferensi ---------- */
+  function toast(teks, tombol, aksi) {
+    const el = document.getElementById('toast'); el.replaceChildren(teks);
+    if (tombol) el.append(h('button', { type: 'button', onclick: () => { el.className = ''; aksi(); } }, tombol));
+    el.className = 'tampil'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, tombol ? 7000 : 2800);
+  }
+  function unduh(nama, isi, tipe) {
+    const u = URL.createObjectURL(new Blob([isi], { type: tipe || 'text/csv;charset=utf-8' }));
+    const a = h('a', { href: u, download: nama }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  // Pemisah titik koma agar rapi di Excel Indonesia; awalan ' mencegah isi dibaca sebagai rumus
+  const keCSV = rows => '\ufeff' + rows.map(r => r.map(c => {
+    let s = String(c == null ? '' : c); if (/^[=+@\t]/.test(s) || /^-\D/.test(s)) s = "'" + s;
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(';')).join('\r\n');
+  const pref = {
+    baca(k, b) { try { return JSON.parse(localStorage.getItem('dm-pref-' + k)) ?? b; } catch (e) { return b; } },
+    tulis(k, v) { try { localStorage.setItem('dm-pref-' + k, JSON.stringify(v)); } catch (e) { /* mode privat */ } }
+  };
+  const wa = (no, teks) => 'https://wa.me/' + String(no || '').replace(/\D/g, '').replace(/^0/, '62') + '?text=' + encodeURIComponent(teks);
+  const pukul = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, semua, ambil, simpan, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
+})(window.DM);
