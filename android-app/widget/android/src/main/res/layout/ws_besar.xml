@@ -27,6 +27,14 @@
 
             <ImageView
                 android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginBottom="6dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ws_masjid" />
+
+            <ImageView
+                android:layout_width="match_parent"
                 android:layout_height="18dp"
                 android:layout_gravity="bottom"
                 android:scaleType="fitXY"

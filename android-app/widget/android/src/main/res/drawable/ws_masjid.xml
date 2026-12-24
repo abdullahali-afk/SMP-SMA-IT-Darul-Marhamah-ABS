@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masjid lebar: kubah utamanya berada tepat di belakang logo sekolah, sehingga keduanya sama-sama terbaca. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="67dp"
+    android:viewportWidth="300"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#8C063560"
+        android:pathData="M66,30 C67,37 71,40 71,46 C71,51 69.2,53 69,57 L70.4,100 H61.6 L63,57 C62.8,53 61,51 61,46 C61,40 65,37 66,30 Z M234,30 C235,37 239,40 239,46 C239,51 237.2,53 237,57 L238.4,100 H229.6 L231,57 C230.8,53 229,51 229,46 C229,40 233,37 234,30 Z M150,18 C158.6,29.0 201.6,35.5 193,64 H107 C98.4,35.5 141.4,29.0 150,18 Z M91,56 C93.6,60.8 106.6,63.6 104,76 H78 C75.4,63.6 88.4,60.8 91,56 Z M209,56 C211.6,60.8 224.6,63.6 222,76 H196 C193.4,63.6 206.4,60.8 209,56 Z M78,77 H222 V100 H213 V90 C213,87 210,86 209,83 C208,86 205,87 205,90 V100 H194 V90 C194,87 191,86 190,83 C189,86 186,87 186,90 V100 H114 V90 C114,87 111,86 110,83 C109,86 106,87 106,90 V100 H95 V90 C95,87 92,86 91,83 C90,86 87,87 87,90 V100 H78 Z M107,65 H193 V77 H107 Z" />
+    <path
+        android:fillColor="#8C063560"
+        android:pathData="M91.6,48.7 A2.8,2.8 0 1,0 93.7,53.0 A2.24,2.24 0 1,1 91.6,48.7 Z M209.6,48.7 A2.8,2.8 0 1,0 211.7,53.0 A2.24,2.24 0 1,1 209.6,48.7 Z" />
+</vector>
