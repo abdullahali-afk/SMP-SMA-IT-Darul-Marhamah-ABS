@@ -2144,6 +2144,10 @@
     const aksi = [];
     if (S.pasang) aksi.push(h('button', { class: 'btn emas', onclick: async () => { S.pasang.prompt(); await S.pasang.userChoice; S.pasang = null; rute(true); } }, ik('unduh'), 'Pasang di layar utama HP'));
     if (S.mode === 'online') aksi.push(h('button', { class: 'btn bahaya', onclick: keluar }, ik('keluar'), 'Keluar'));
+    const versi = h('div');
+    if (window.DMVersi) DMVersi.pasang((v, periksa) => h('div', { class: 'kartu', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px' }, 'Aplikasi Android'),
+      h('p', { style: 'margin:0 0 10px' }, 'Versi terpasang: ' + v), h('button', { class: 'btn garis', onclick: periksa }, ik('sinkron'), 'Periksa pembaruan')), versi);
+    isi.push(versi);
     if (aksi.length) isi.push(h('div', { class: 'kartu' }, h('div', { class: 'aksi', style: 'margin:0' }, aksi)));
     return isi;
   }

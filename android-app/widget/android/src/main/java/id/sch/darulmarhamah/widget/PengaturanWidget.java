@@ -36,7 +36,7 @@ public class PengaturanWidget extends Activity {
         for (int i = 1; i <= 6; i++) tambahBaris(waktu, i);
 
         Spinner kota = findViewById(R.id.ws_pilih_kota);
-        kota.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Kota.DAFTAR));
+        kota.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, namaKota()));
         for (int i = 0; i < Kota.DAFTAR.length; i++) if (Kota.DAFTAR[i] == setelan.kota) kota.setSelection(i);
         kota.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -77,10 +77,19 @@ public class PengaturanWidget extends Activity {
         return new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
     }
 
+    private String[] namaKota() {
+        String[] nama = new String[Kota.DAFTAR.length];
+        for (int i = 0; i < nama.length; i++) {
+            Kota k = Kota.DAFTAR[i];
+            nama[i] = setelan.bahasa.arab ? k.namaArab : k.toString();
+        }
+        return nama;
+    }
+
     /** Baris 0 = tanggal Hijriah, baris 1–6 = waktu shalat. */
     private void tambahBaris(ViewGroup induk, int n) {
         View baris = LayoutInflater.from(this).inflate(R.layout.ws_baris, induk, false);
-        String nama = n == 0 ? getString(R.string.ws_hijriah) : WaktuShalat.NAMA[n - 1];
+        String nama = n == 0 ? getString(R.string.ws_hijriah) : setelan.bahasa.shalat[n - 1];
         ((TextView) baris.findViewById(R.id.ws_label)).setText(nama);
         hasil[n] = baris.findViewById(R.id.ws_hasil);
         nilai[n] = baris.findViewById(R.id.ws_nilai);
@@ -108,11 +117,11 @@ public class PengaturanWidget extends Activity {
     private void tampilkan() {
         long hari = Math.floorDiv(System.currentTimeMillis() + setelan.kota.zona * 3600000L, 86400000L);
         int[] waktu = Keadaan.hitung(hari, setelan);
-        hasil[0].setText(Hijriah.dari(hari + setelan.geserHari, setelan.aturan).toString());
-        nilai[0].setText(getString(R.string.ws_n_hari, Setelan.tanda(setelan.geserHari)));
+        hasil[0].setText(setelan.bahasa.tanggal(Hijriah.dari(hari + setelan.geserHari, setelan.aturan)));
+        nilai[0].setText(getString(R.string.ws_n_hari, setelan.bahasa.geser(setelan.geserHari)));
         for (int i = 0; i < 6; i++) {
-            hasil[i + 1].setText(WaktuShalat.jam(waktu[i]));
-            nilai[i + 1].setText(getString(R.string.ws_n_menit, Setelan.tanda(setelan.geserMenit[i])));
+            hasil[i + 1].setText(setelan.bahasa.jam(waktu[i]));
+            nilai[i + 1].setText(getString(R.string.ws_n_menit, setelan.bahasa.geser(setelan.geserMenit[i])));
         }
     }
 }

@@ -34,7 +34,7 @@ final class Tampilan {
         int[] besar = m.getAppWidgetIds(new ComponentName(c, WidgetBesar.class));
         int[] kecil = m.getAppWidgetIds(new ComponentName(c, WidgetKecil.class));
         for (int id : besar) m.updateAppWidget(id, besar(c, k, tinggi(m, id)));
-        for (int id : kecil) m.updateAppWidget(id, kecil(c, k));
+        for (int id : kecil) m.updateAppWidget(id, kecil(c, k, tinggi(m, id)));
         boolean aktif = besar.length + kecil.length > 0;
         jadwalkan(c, k.pembaruan, aktif);
         if (aktif) PembaruJadwal.jadwalkanBilaPerlu(c);
@@ -48,20 +48,25 @@ final class Tampilan {
 
     static RemoteViews besar(Context c, Keadaan k, int tinggi) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ws_besar);
-        isiUmum(c, v, k);
+        isiUmum(c, v, k, true);
         v.setTextViewText(R.id.ws_masehi, k.masehi);
-        v.setTextViewText(R.id.ws_pesan, k.pesan);
+        // Tulisan Arab tidak dimiringkan, jadi memakai kotak teks tersendiri.
+        int pesan = k.bahasa.arab ? R.id.ws_pesan_arab : R.id.ws_pesan;
+        v.setTextViewText(pesan, k.pesan);
         v.setTextViewText(R.id.ws_sumber, k.sumber);
         // Pada ukuran pendek, ayat lalu nama shalat disembunyikan agar waktu shalat tetap terbaca utuh.
         boolean ayat = tinggi == 0 || tinggi >= 184;
-        v.setViewVisibility(R.id.ws_pesan, ayat ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.ws_pesan, View.GONE);
+        v.setViewVisibility(R.id.ws_pesan_arab, View.GONE);
+        v.setViewVisibility(pesan, ayat ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.ws_sumber, ayat && !k.sumber.isEmpty() ? View.VISIBLE : View.GONE);
         boolean pendek = tinggi > 0 && tinggi < 150;
         v.setViewVisibility(R.id.ws_berikut, pendek ? View.GONE : View.VISIBLE);
         v.setTextViewTextSize(R.id.ws_mundur, TypedValue.COMPLEX_UNIT_DIP, pendek ? 22 : 31);
         for (int i = 0; i < 6; i++) {
             boolean berikut = i == k.berikut, kini = i == k.sekarang;
-            v.setTextViewText(JAM[i], WaktuShalat.jam(k.waktu[i]));
+            v.setTextViewText(NAMA[i], k.bahasa.shalat[i]);
+            v.setTextViewText(JAM[i], k.bahasa.jam(k.waktu[i]));
             v.setInt(KOLOM[i], "setBackgroundResource",
                 berikut ? R.drawable.ws_kolom_berikut : kini ? R.drawable.ws_kolom_kini : 0);
             int warna = c.getColor(berikut ? R.color.ws_gelap : R.color.ws_putih);
@@ -71,18 +76,20 @@ final class Tampilan {
         return v;
     }
 
-    static RemoteViews kecil(Context c, Keadaan k) {
+    static RemoteViews kecil(Context c, Keadaan k, int tinggi) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ws_kecil);
-        isiUmum(c, v, k);
+        boolean kaligrafi = tinggi == 0 || tinggi >= 160;
+        isiUmum(c, v, k, kaligrafi);
+        v.setViewVisibility(R.id.ws_kaligrafi, kaligrafi ? View.VISIBLE : View.GONE);
         return v;
     }
 
-    private static void isiUmum(Context c, RemoteViews v, Keadaan k) {
-        v.setTextViewText(R.id.ws_hijriah, k.hijriah.toString());
-        v.setTextViewText(R.id.ws_kota, k.kota.nama);
+    private static void isiUmum(Context c, RemoteViews v, Keadaan k, boolean kaligrafi) {
+        v.setInt(R.id.ws_akar, "setLayoutDirection", k.bahasa.arah());
+        v.setTextViewText(R.id.ws_hijriah, k.bahasa.tanggal(k.hijriah));
+        v.setTextViewText(R.id.ws_kota, k.bahasa.kota(k.kota));
         v.setImageViewResource(R.id.ws_kaligrafi, KALIGRAFI[k.berikut]);
-        v.setTextViewText(R.id.ws_berikut, WaktuShalat.NAMA[k.berikut] + "  " + WaktuShalat.jam(k.waktu[k.berikut])
-            + " " + k.kota.namaZona());
+        v.setTextViewText(R.id.ws_berikut, k.bahasa.berikut(k, kaligrafi));
         // Chronometer berdetak sendiri di layar utama, tanpa membangunkan aplikasi.
         long dasar = SystemClock.elapsedRealtime() + k.target - k.kini;
         v.setChronometerCountDown(R.id.ws_mundur, true);

@@ -209,6 +209,7 @@ function kerangka(judul, sub, ...isi) {
   samping.append(h('h4', null, 'Akun'), tautan('#/akun', '⚙️', 'Pengaturan Akun'),
     h('a', { href: SITUS, target: '_blank' }, h('span', null, '🌐'), 'Lihat Website'),
     h('a', { href: '#', onclick: (e) => { e.preventDefault(); sb.auth.signOut(); } }, h('span', null, '🚪'), 'Keluar'));
+  if (window.DMVersi) DMVersi.pasang((versi, periksa) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); periksa(); } }, h('span', null, '🔄'), 'Periksa pembaruan (' + versi + ')'), samping);
   const burger = h('button', { class: 'burger', 'aria-label': 'Menu', onclick: () => samping.classList.toggle('buka') }, '☰');
   samping.addEventListener('click', (e) => { if (e.target.closest('a')) samping.classList.remove('buka'); });
   // HP: ketuk di luar menu samping untuk menutupnya

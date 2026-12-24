@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ws_nama_besar">مواقيت الصلاة</string>
+    <string name="ws_nama_kecil">الصلاة القادمة</string>
+    <string name="ws_ket_besar">مواقيت اليوم والعد التنازلي والتاريخ الهجري</string>
+    <string name="ws_ket_kecil">العد التنازلي للصلاة القادمة</string>
+    <string name="ws_pengaturan">إعدادات الأداة</string>
+    <string name="ws_pengaturan_ket">المواقيت والتاريخ الهجري وفق الهيئة الشرعية لجمعية الوحدة الإسلامية (salat.dewansyariah.com)، وتُحدَّث تلقائيًا عند الاتصال بالإنترنت. اضغط + أو − للتعديل بنفسك.</string>
+    <string name="ws_kota">المدينة</string>
+    <string name="ws_hijriah">التاريخ الهجري</string>
+    <string name="ws_waktu">مواقيت الصلاة اليوم</string>
+    <string name="ws_n_hari">%1$s يوم</string>
+    <string name="ws_n_menit">%1$s د</string>
+    <string name="ws_kurangi">إنقاص %1$s</string>
+    <string name="ws_tambahi">زيادة %1$s</string>
+    <string name="ws_semula">إعادة الكل إلى الصفر</string>
+    <string name="ws_batal">إلغاء</string>
+    <string name="ws_simpan">حفظ</string>
+</resources>

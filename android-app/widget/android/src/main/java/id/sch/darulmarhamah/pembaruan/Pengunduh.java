@@ -95,7 +95,7 @@ final class Pengunduh {
                 sesi.fsync(keluar);
             }
             StringBuilder heks = new StringBuilder();
-            for (byte x : sidik.digest()) heks.append(String.format("%02x", x));
+            for (byte x : sidik.digest()) heks.append(String.format(java.util.Locale.ROOT, "%02x", x));
             if (total != v.ukuran || !heks.toString().equals(v.sha256)) throw new IOException("Isi APK tidak cocok");
             return true;
         } catch (NoSuchAlgorithmException e) {

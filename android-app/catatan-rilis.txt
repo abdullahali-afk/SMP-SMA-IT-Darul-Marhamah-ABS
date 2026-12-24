@@ -1,1 +1,1 @@
-Jadwal shalat dan tanggal Hijriah di widget kini mengikuti Dewan Syariah Wahdah Islamiyah dan diperbarui otomatis. Tombol + dan − tetap ada. Bila dulu pernah menggeser waktu, silakan atur ulang.
+Tampilan widget waktu shalat dirapikan, termasuk untuk HP berbahasa Arab. Nomor versi dan tombol "Periksa pembaruan" kini ada di aplikasi.

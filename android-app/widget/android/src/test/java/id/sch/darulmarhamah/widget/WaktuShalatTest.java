@@ -160,7 +160,7 @@ public class WaktuShalatTest {
         for (long h = hari("2026-06-16"); h < hari("2031-01-01"); h++) {
             Hijriah t = Hijriah.dari(h, Aturan.BAWAAN);
             boolean terlarang = (t.bulan == 10 && t.tanggal == 1) || (t.bulan == 12 && t.tanggal >= 10 && t.tanggal <= 13);
-            if (terlarang) for (int n = 0; n < 7; n++) assertNull(Keadaan.puasaSunnah(t, n));
+            if (terlarang) for (int n = 0; n < 7; n++) assertEquals(-1, Keadaan.puasaSunnah(t, n));
         }
     }
 }

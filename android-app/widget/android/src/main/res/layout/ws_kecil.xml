@@ -24,9 +24,12 @@
                 android:src="@drawable/ws_cahaya" />
 
             <ImageView
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:paddingTop="66dp"
+                android:layout_gravity="end"
+                android:adjustViewBounds="true"
+                android:maxWidth="120dp"
+                android:paddingTop="78dp"
                 android:paddingEnd="6dp"
                 android:paddingBottom="7dp"
                 android:scaleType="fitEnd"
@@ -45,20 +48,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="2dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="3dp"
+                android:gravity="center_vertical"
                 android:paddingBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="38dp"
+                    android:layout_height="40dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingTop="7dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_marginEnd="7dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="6dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ws_logo" />
 
@@ -66,6 +71,7 @@
                         android:id="@+id/ws_kota"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:fallbackLineSpacing="false"
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="Makassar"
@@ -76,19 +82,21 @@
 
                     <ImageView
                         android:id="@+id/ws_atur"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:contentDescription="@string/ws_pengaturan"
                         android:padding="10dp"
                         android:src="@drawable/ws_atur" />
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="80dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="0dp"
+                    android:adjustViewBounds="true"
+                    android:maxWidth="84dp"
                     android:id="@+id/ws_kaligrafi"
                     android:layout_weight="1"
-                    android:scaleType="fitStart"
+                    android:scaleType="fitCenter"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ws_kaligrafi_subuh" />
 
@@ -96,6 +104,7 @@
                     android:id="@+id/ws_berikut"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fallbackLineSpacing="false"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/ws_putih"
@@ -107,6 +116,7 @@
                     android:id="@+id/ws_mundur"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fallbackLineSpacing="false"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/ws_putih"
@@ -119,6 +129,7 @@
             android:id="@+id/ws_hijriah"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fallbackLineSpacing="false"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/ws_emas"
