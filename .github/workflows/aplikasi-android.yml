@@ -53,6 +53,13 @@ jobs:
           grep -n "versionCode\|versionName" android/app/build.gradle
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
 
+      # Memeriksa hitungan waktu shalat, tanggal Hijriah, dan tampilan widget (android-app/widget).
+      - name: Uji widget
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :darul-marhamah-widget:testReleaseUnitTest --no-daemon
+
       - name: Bangun APK
         working-directory: android-app/android
         run: |
@@ -62,8 +69,10 @@ jobs:
       # Kunci tanda tangan TIDAK disimpan di repo (repo ini publik).
       # Opsional: simpan kunci tetap di Settings → Secrets → Actions sebagai ANDROID_KEYSTORE_BASE64
       # dan ANDROID_KEYSTORE_PASSWORD agar versi APK berikutnya bisa dipasang menimpa versi lama.
-      # Tanpa secret itu, setiap build memakai kunci baru (APK baru perlu: hapus aplikasi lama, lalu pasang).
+      # Tanpa secret itu, setiap build memakai kunci baru (APK baru perlu: hapus aplikasi lama, lalu pasang),
+      # maka APK-nya hanya untuk dicoba dan TIDAK diterbitkan di Releases.
       - name: Tanda tangani APK
+        id: kunci
         env:
           KUNCI_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KUNCI_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -71,8 +80,9 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           if [ -n "$KUNCI_BASE64" ] && [ -n "$KUNCI_PASSWORD" ]; then
             echo "$KUNCI_BASE64" | base64 -d > "$RUNNER_TEMP/kunci.jks"
+            echo "tetap=ya" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 belum diisi, memakai kunci sementara."
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 belum diisi, memakai kunci sementara. APK ini tidak diterbitkan di Releases."
             KUNCI_PASSWORD="$(openssl rand -hex 16)"
             keytool -genkeypair -keystore "$RUNNER_TEMP/kunci.jks" -alias darulmarhamah -keyalg RSA -keysize 2048 \
               -validity 10000 -storepass "$KUNCI_PASSWORD" -keypass "$KUNCI_PASSWORD" \
@@ -93,7 +103,7 @@ jobs:
           path: android-app/DarulMarhamah.apk
 
       - name: Terbitkan di Releases
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.kunci.outputs.tetap == 'ya'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

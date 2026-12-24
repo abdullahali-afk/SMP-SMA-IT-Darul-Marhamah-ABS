@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ws_putih">#FFFFFF</color>
+    <color name="ws_lembut">#E3F4FF</color>
+    <color name="ws_gelap">#06233F</color>
+    <color name="ws_laut">#0B5CAD</color>
+    <color name="ws_panel">#0A4480</color>
+    <color name="ws_oranye">#FF9A4D</color>
+</resources>

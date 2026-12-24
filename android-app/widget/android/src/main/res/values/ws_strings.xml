@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ws_nama_besar">Waktu Shalat</string>
+    <string name="ws_nama_kecil">Shalat Berikutnya</string>
+    <string name="ws_ket_besar">Enam waktu, hitung mundur, dan tanggal Hijriah</string>
+    <string name="ws_ket_kecil">Hitung mundur ke shalat berikutnya</string>
+    <string name="ws_pengaturan">Pengaturan widget</string>
+    <string name="ws_pengaturan_ket">Tekan + atau − bila perlu disesuaikan dengan jadwal masjid atau pengumuman resmi.</string>
+    <string name="ws_kota">Kota</string>
+    <string name="ws_hijriah">Tanggal Hijriah</string>
+    <string name="ws_waktu">Waktu shalat hari ini</string>
+    <string name="ws_n_hari">%1$s hari</string>
+    <string name="ws_n_menit">%1$s mnt</string>
+    <string name="ws_kurangi">Kurangi %1$s</string>
+    <string name="ws_tambahi">Tambah %1$s</string>
+    <string name="ws_semula">Kembalikan ke 0</string>
+    <string name="ws_batal">Batal</string>
+    <string name="ws_simpan">Simpan</string>
+</resources>

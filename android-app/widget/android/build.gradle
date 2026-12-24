@@ -1,0 +1,34 @@
+// Modul widget layar utama. Dipasang otomatis ke aplikasi oleh `npx cap add android` / `npx cap sync`.
+apply plugin: 'com.android.library'
+
+android {
+    namespace = "id.sch.darulmarhamah.widget"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+    }
+    lintOptions {
+        abortOnError = false
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            systemProperty 'gambar.widget', System.getenv('GAMBAR_WIDGET') ?: ''
+        }
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation "junit:junit:$rootProject.ext.junitVersion"
+    testImplementation 'org.robolectric:robolectric:4.16'
+}
