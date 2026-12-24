@@ -1,1 +1,1 @@
-Baru: widget waktu shalat untuk layar utama, dan pembaruan langsung dari dalam aplikasi.
+Baru: logo sekolah tampil di widget waktu shalat.
