@@ -3,6 +3,7 @@ package id.sch.darulmarhamah.widget;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,9 +13,10 @@ import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-/** Layar pengaturan: kota, geser tanggal Hijriah (± hari), dan geser tiap waktu shalat (± menit). */
+/** Layar pengaturan: azan otomatis, kota, geser tanggal Hijriah (± hari), dan geser tiap waktu shalat (± menit). */
 public class PengaturanWidget extends Activity {
     private Setelan setelan;
+    private BagianAzan azan;
     private final TextView[] nilai = new TextView[7];
     private final TextView[] hasil = new TextView[7];
 
@@ -30,10 +32,14 @@ public class PengaturanWidget extends Activity {
             System.arraycopy(b.getIntArray("menit"), 0, setelan.geserMenit, 0, 6);
         }
         setContentView(R.layout.ws_pengaturan);
+        // Tombol volume di layar ini mengatur volume alarm, yaitu volume azan.
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
+        azan = new BagianAzan(this, b);
 
         ViewGroup hari = findViewById(R.id.ws_baris_hijriah), waktu = findViewById(R.id.ws_baris_waktu);
         tambahBaris(hari, 0);
         for (int i = 1; i <= 6; i++) tambahBaris(waktu, i);
+        azan.pasang();
 
         Spinner kota = findViewById(R.id.ws_pilih_kota);
         kota.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, namaKota()));
@@ -57,6 +63,7 @@ public class PengaturanWidget extends Activity {
         findViewById(R.id.ws_batal).setOnClickListener(v -> finish());
         findViewById(R.id.ws_simpan).setOnClickListener(v -> {
             setelan.simpan(this);
+            azan.simpan();
             Tampilan.perbaruiSemua(this);
             setResult(RESULT_OK, hasilWidget());
             finish();
@@ -70,6 +77,25 @@ public class PengaturanWidget extends Activity {
         b.putString("kota", setelan.kota.nama);
         b.putInt("hari", setelan.geserHari);
         b.putIntArray("menit", setelan.geserMenit);
+        azan.catat(b);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        azan.lanjut();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        azan.berhenti();
+    }
+
+    @Override
+    protected void onActivityResult(int minta, int hasil, Intent data) {
+        super.onActivityResult(minta, hasil, data);
+        azan.hasilBerkas(minta, hasil, data);
     }
 
     private Intent hasilWidget() {
@@ -98,6 +124,7 @@ public class PengaturanWidget extends Activity {
         tambah.setContentDescription(getString(R.string.ws_tambahi, nama));
         kurang.setOnClickListener(v -> geser(n, -1));
         tambah.setOnClickListener(v -> geser(n, 1));
+        if (n > 0) azan.pasangLonceng(baris.findViewById(R.id.ws_lonceng), n - 1);
         induk.addView(baris);
     }
 

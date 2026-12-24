@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="az_judul">Azan otomatis</string>
+    <string name="az_ket">Azan berbunyi saat waktu shalat masuk, sesuai jadwal di bawah. Lonceng di samping tiap waktu menyalakan atau mematikan azannya. Kerasnya mengikuti volume alarm. Hentikan dengan tombol volume atau dari pemberitahuan. Bila HP senyap atau bergetar, azan tidak berbunyi.</string>
+    <string name="az_suara_umum">Azan Dzuhur, Ashar, Maghrib, Isya</string>
+    <string name="az_suara_subuh">Azan Subuh</string>
+    <string name="az_makkah">Makkah</string>
+    <string name="az_madinah">Madinah</string>
+    <string name="az_berkas">Rekaman dari HP saya</string>
+    <string name="az_dengarkan">Dengarkan</string>
+    <string name="az_berhenti">Berhenti</string>
+    <string name="az_subuh_senyap">Azan Subuh tetap berbunyi walau HP senyap</string>
+    <string name="az_izin_pemberitahuan">Izinkan pemberitahuan, supaya ada tombol untuk menghentikan azan</string>
+    <string name="az_izin_latar">Izinkan berjalan di latar, supaya azan tidak terlambat</string>
+    <string name="az_mulai_otomatis">HP ini bisa mematikan aplikasi di latar. Buka setelan aplikasi, lalu izinkan “Mulai otomatis” dan pemakaian baterai di latar</string>
+    <string name="az_uji">Uji: bunyikan azan 1 menit lagi</string>
+    <string name="az_uji_ket">Azan akan berbunyi 1 menit lagi. Kunci layar HP dan tunggu.</string>
+    <string name="az_uji_judul">Uji azan</string>
+    <string name="az_masuk">Waktu %1$s telah masuk</string>
+    <string name="az_hentikan">Hentikan azan</string>
+    <string name="az_gagal_putar">Rekaman ini tidak bisa diputar. Pilih rekaman lain.</string>
+    <string name="az_lonceng_nyala">Azan %1$s menyala</string>
+    <string name="az_lonceng_mati">Azan %1$s mati</string>
+    <string name="az_saluran_azan">Azan</string>
+    <string name="az_saluran_teks">Waktu shalat saat HP senyap</string>
+    <string name="az_tawaran_judul">Azan otomatis</string>
+    <string name="az_tawaran_isi">Aplikasi ini sekarang bisa mengumandangkan azan sendiri saat waktu shalat masuk, dengan pilihan azan Makkah atau Madinah. Ingin menyalakannya?</string>
+    <string name="az_tawaran_ya">Atur azan</string>
+    <string name="az_tawaran_tidak">Tidak</string>
+    <string name="az_sumber">SUMBER</string>
+</resources>

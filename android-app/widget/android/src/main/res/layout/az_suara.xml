@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <RadioButton
+        android:id="@+id/az_pilih"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:textColor="@color/ws_gelap"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/az_dengar"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:maxLines="1"
+        android:minWidth="88dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/az_dengarkan"
+        android:textColor="@color/ws_laut"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</LinearLayout>

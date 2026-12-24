@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="az_judul">الأذان التلقائي</string>
+    <string name="az_ket">يُرفع الأذان عند دخول وقت الصلاة وفق المواقيت أدناه. الجرس بجانب كل وقت يشغّل أذانه أو يوقفه. مستوى الصوت هو مستوى صوت المنبّه. لإيقاف الأذان اضغط زر الصوت أو استخدم الإشعار. لا يُسمع الأذان إذا كان الهاتف صامتًا أو على الاهتزاز.</string>
+    <string name="az_suara_umum">أذان الظهر والعصر والمغرب والعشاء</string>
+    <string name="az_suara_subuh">أذان الفجر</string>
+    <string name="az_makkah">مكة المكرمة</string>
+    <string name="az_madinah">المدينة المنورة</string>
+    <string name="az_berkas">تسجيل من هاتفي</string>
+    <string name="az_dengarkan">استماع</string>
+    <string name="az_berhenti">إيقاف</string>
+    <string name="az_subuh_senyap">تشغيل أذان الفجر حتى لو كان الهاتف صامتًا</string>
+    <string name="az_izin_pemberitahuan">اسمح بالإشعارات ليظهر زر إيقاف الأذان</string>
+    <string name="az_izin_latar">اسمح بالعمل في الخلفية حتى لا يتأخر الأذان</string>
+    <string name="az_mulai_otomatis">قد يوقف هذا الهاتف التطبيقات في الخلفية. افتح إعدادات التطبيق واسمح بالتشغيل التلقائي وباستخدام البطارية في الخلفية</string>
+    <string name="az_uji">تجربة: تشغيل الأذان بعد دقيقة</string>
+    <string name="az_uji_ket">سيُرفع الأذان بعد دقيقة. أقفل الشاشة وانتظر.</string>
+    <string name="az_uji_judul">تجربة الأذان</string>
+    <string name="az_masuk">حان وقت صلاة %1$s</string>
+    <string name="az_hentikan">إيقاف الأذان</string>
+    <string name="az_gagal_putar">تعذّر تشغيل هذا التسجيل. اختر تسجيلًا آخر.</string>
+    <string name="az_lonceng_nyala">أذان %1$s مفعّل</string>
+    <string name="az_lonceng_mati">أذان %1$s متوقف</string>
+    <string name="az_saluran_azan">الأذان</string>
+    <string name="az_saluran_teks">وقت الصلاة عند صمت الهاتف</string>
+    <string name="az_tawaran_judul">الأذان التلقائي</string>
+    <string name="az_tawaran_isi">يمكن للتطبيق الآن رفع الأذان تلقائيًا عند دخول وقت الصلاة، مع اختيار أذان مكة أو المدينة. هل تريد تشغيله؟</string>
+    <string name="az_tawaran_ya">إعداد الأذان</string>
+    <string name="az_tawaran_tidak">لا</string>
+    <string name="az_sumber">SUMBER</string>
+</resources>

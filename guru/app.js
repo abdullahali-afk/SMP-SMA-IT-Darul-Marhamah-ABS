@@ -26,6 +26,7 @@
     unduh: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3', kembali: 'M19 12H5M12 19l-7-7 7-7',
     tautan: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
     keluar: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    lonceng: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
     sinkron: 'M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M3 21v-5h5',
     topi: 'M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',
     web: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
@@ -2147,6 +2148,8 @@
     const versi = h('div');
     if (window.DMVersi) DMVersi.pasang((v, periksa) => h('div', { class: 'kartu', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px' }, 'Aplikasi Android'),
       h('p', { style: 'margin:0 0 10px' }, 'Versi terpasang: ' + v), h('button', { class: 'btn garis', onclick: periksa }, ik('sinkron'), 'Periksa pembaruan')), versi);
+    if (window.DMVersi && DMVersi.azan) DMVersi.azan((buka) => h('div', { class: 'kartu', style: 'margin-top:14px' }, h('h3', { style: 'margin:0 0 6px' }, 'Jadwal shalat dan azan'),
+      h('p', { style: 'margin:0 0 10px' }, 'Azan otomatis saat waktu shalat masuk, pilihan suara azan, dan koreksi jadwal.'), h('button', { class: 'btn garis', onclick: buka }, ik('lonceng'), 'Atur')), versi);
     isi.push(versi);
     if (aksi.length) isi.push(h('div', { class: 'kartu' }, h('div', { class: 'aksi', style: 'margin:0' }, aksi)));
     return isi;

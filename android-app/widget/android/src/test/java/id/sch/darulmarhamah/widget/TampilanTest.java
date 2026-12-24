@@ -96,6 +96,20 @@ public class TampilanTest {
         View atur = ((ViewGroup) Robolectric.buildActivity(PengaturanWidget.class).setup().get()
             .findViewById(android.R.id.content)).getChildAt(0);
         gambar(atur, 360, 760, "arab-pengaturan");
+        gambar(pengaturanAzan(), 360, 1420, "arab-pengaturan-azan");
+    }
+
+    /** Layar pengaturan dengan azan menyala, digambar utuh tanpa digulir. */
+    private View pengaturanAzan() {
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MANUFACTURER", "vivo");
+        android.app.Activity a = Robolectric.buildActivity(PengaturanWidget.class,
+            new android.content.Intent().putExtra("nyalakan_azan", true)).setup().get();
+        return ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
+    }
+
+    @Test
+    public void pengaturanAzanTampil() throws Exception {
+        gambar(pengaturanAzan(), 360, 1420, "pengaturan-azan");
     }
 
     @Test

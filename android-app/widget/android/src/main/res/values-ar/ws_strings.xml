@@ -4,7 +4,7 @@
     <string name="ws_nama_kecil">الصلاة القادمة</string>
     <string name="ws_ket_besar">مواقيت اليوم والعد التنازلي والتاريخ الهجري</string>
     <string name="ws_ket_kecil">العد التنازلي للصلاة القادمة</string>
-    <string name="ws_pengaturan">إعدادات الأداة</string>
+    <string name="ws_pengaturan">مواقيت الصلاة والأذان</string>
     <string name="ws_pengaturan_ket">المواقيت والتاريخ الهجري وفق الهيئة الشرعية لجمعية الوحدة الإسلامية (salat.dewansyariah.com)، وتُحدَّث تلقائيًا عند الاتصال بالإنترنت. اضغط + أو − للتعديل بنفسك.</string>
     <string name="ws_kota">المدينة</string>
     <string name="ws_hijriah">التاريخ الهجري</string>

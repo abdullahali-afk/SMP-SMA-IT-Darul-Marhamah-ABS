@@ -13,7 +13,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
-/** Menggambar kedua widget dan menjadwalkan pembaruan berikutnya. */
+/** Menggambar kedua widget serta menjadwalkan pembaruan dan azan berikutnya. */
 final class Tampilan {
     private static final int[] KOLOM = {R.id.ws_k0, R.id.ws_k1, R.id.ws_k2, R.id.ws_k3, R.id.ws_k4, R.id.ws_k5};
     private static final int[] NAMA = {R.id.ws_n0, R.id.ws_n1, R.id.ws_n2, R.id.ws_n3, R.id.ws_n4, R.id.ws_n5};
@@ -28,16 +28,20 @@ final class Tampilan {
     private Tampilan() {}
 
     static void perbaruiSemua(Context c) {
+        Setelan s = Setelan.baca(c);
+        Azan.jadwalkan(c, s);
+        boolean azan = Azan.baca(c).aktif;
+        if (azan) PembaruJadwal.jadwalkanBilaPerlu(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         if (m == null) return;
-        Keadaan k = new Keadaan(System.currentTimeMillis(), Setelan.baca(c));
+        Keadaan k = new Keadaan(System.currentTimeMillis(), s);
         int[] besar = m.getAppWidgetIds(new ComponentName(c, WidgetBesar.class));
         int[] kecil = m.getAppWidgetIds(new ComponentName(c, WidgetKecil.class));
         for (int id : besar) m.updateAppWidget(id, besar(c, k, tinggi(m, id)));
         for (int id : kecil) m.updateAppWidget(id, kecil(c, k, tinggi(m, id)));
         boolean aktif = besar.length + kecil.length > 0;
         jadwalkan(c, k.pembaruan, aktif);
-        if (aktif) PembaruJadwal.jadwalkanBilaPerlu(c);
+        if (aktif && !azan) PembaruJadwal.jadwalkanBilaPerlu(c);
     }
 
     /** Tinggi widget dalam dp saat HP tegak, atau 0 bila belum diketahui. */
