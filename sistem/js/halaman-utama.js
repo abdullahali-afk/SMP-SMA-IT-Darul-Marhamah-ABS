@@ -42,7 +42,7 @@
     const mengajar = DM.boleh('hadir') && DM.akun().pegawai ? DM.jadwalHari(DM.hariKe(kini), a => a.guru === DM.akun().pegawai) : [];
     const total = sn.reduce((a, s) => a + DM.rinciHafalan(s).juz, 0);
     return h('div', null,
-      h('section', { class: 'sampul' }, h('div', null, h('p', null, fTglP(kini)), h('h1', null, "Selamat " + salam + ", " + DM.akun().nama.replace(/,.*$/, '')),
+      h('section', { class: 'sampul' }, h('div', null, h('p', null, fTglP(kini), DM.fHijriah(kini) && h('span', { class: 'blok' }, DM.fHijriah(kini))), h('h1', null, "Selamat " + salam + ", " + DM.akun().nama.replace(/,.*$/, '')),
         DM.boleh('capaian') && h('p', { class: 'besar' }, h('b', null, angka(pas)), ' dari ' + cap.length + ' santri sesuai target hafalan'), DM.boleh('setoran-ziyadah', 'u') && h('a', { class: 'tbl emas', href: '#/setoran-ziyadah' }, ik('buku'), h('span', null, 'Isi setoran hari ini'))),
         DM.boleh('capaian') && h('figure', null, h('figcaption', null, 'Halaman ziyadah yang disetor per hari'), grafik(hari, 'Halaman ziyadah per hari'))),
       h('nav', { class: 'angka', 'aria-label': 'Ringkasan' }, DM.boleh('santri') && kartu('Santri aktif', angka(sn.length), sn.filter(s => s.jenjang === 'SMP').length + ' SMP, ' + sn.filter(s => s.jenjang === 'SMA').length + ' SMA', 'santri'),
