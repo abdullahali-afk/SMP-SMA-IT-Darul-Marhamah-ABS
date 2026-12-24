@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ly_judul">مواقيت الصلاة والقبلة</string>
+    <string name="ly_jam">الساعة</string>
+    <string name="ly_jadwal">المواقيت</string>
+    <string name="ly_pengingat">تنبيهات</string>
+    <string name="ly_kota">مدن أخرى</string>
+    <string name="ly_kiblat">القبلة</string>
+    <string name="ly_buka_aplikasi">فتح تطبيق المدرسة</string>
+    <string name="ly_sejak">مضى على %1$s %2$s</string>
+    <string name="ly_terbit">الشروق</string>
+    <string name="ly_hari_sebelumnya">اليوم السابق</string>
+    <string name="ly_hari_berikutnya">اليوم التالي</string>
+    <string name="ly_kembali_hari_ini">العودة إلى اليوم</string>
+    <string name="ly_tambah">إضافة</string>
+    <string name="ly_tambah_kota">إضافة مدينة</string>
+    <string name="ly_kota_ket">مكة والمدينة وفق حساب تقويم أم القرى. مواقيت القدس تقريبية وقد تختلف دقائق عن التوقيت المحلي.</string>
+    <string name="ly_waktu_sama">التوقيت نفسه</string>
+    <string name="ly_lebih_lambat">متأخرة %1$s</string>
+    <string name="ly_lebih_cepat">متقدمة %1$s</string>
+    <string name="ly_kosong">لا توجد تنبيهات بعد.\n\nأضف تنبيهًا قبل الصلاة أو بعدها، مثل الاستعداد للصلاة أو الإقامة أو القيام للتهجد.</string>
+    <string name="ly_izin">الإشعارات غير مسموح بها لهذا التطبيق، فلن تظهر التنبيهات. اضغط للسماح بها.</string>
+    <string name="ly_pengingat_baru">تنبيه جديد</string>
+    <string name="ly_sebelum">قبل</string>
+    <string name="ly_sesudah">بعد</string>
+    <string name="ly_sebelum_n">قبل %2$s بـ %1$s</string>
+    <string name="ly_sesudah_n">بعد %2$s بـ %1$s</string>
+    <string name="ly_lama_waktu">عدد الدقائق</string>
+    <string name="ly_shalat">الصلاة</string>
+    <string name="ly_catatan">ملاحظة، مثل: التهجد (اختياري)</string>
+    <string name="ly_hapus">حذف التنبيه %1$s</string>
+    <string name="ly_kiblat_dari">القبلة من %1$s: %2$s</string>
+    <string name="ly_membaca">جارٍ قراءة البوصلة…</string>
+    <string name="ly_tanpa_kompas">لا يحتوي هذا الهاتف على بوصلة. استخدم بوصلة أخرى واتجه إلى الدرجة أدناه من الشمال.</string>
+    <string name="ly_menghadap">أنت متجه إلى القبلة</string>
+    <string name="ly_kira_kira">اتجاه تقريبي للقبلة. عاير البوصلة ليكون أدق.</string>
+    <string name="ly_ke_kanan">استدر يمينًا %1$s</string>
+    <string name="ly_ke_kiri">استدر يسارًا %1$s</string>
+    <string name="ly_akurasi_baik">دقة البوصلة جيدة</string>
+    <string name="ly_akurasi_sedang">دقة البوصلة متوسطة</string>
+    <string name="ly_akurasi_rendah">دقة البوصلة ضعيفة</string>
+    <string name="ly_ada_logam">يوجد معدن أو مغناطيس قرب الهاتف</string>
+    <string name="ly_kalibrasi">معايرة</string>
+    <string name="ly_kalibrasi_isi">أبعد الهاتف عن المعادن والمغناطيس، ومنها الأغطية المغناطيسية. ثم حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات حتى تصبح الدقة جيدة.</string>
+    <string name="ly_mengerti">حسنًا</string>
+    <string name="ly_saran">أمسك الهاتف أفقيًا بعيدًا عن المعادن والمغناطيس.</string>
+    <string-array name="ly_mata_angin">
+        <item>شمال</item>
+        <item></item>
+        <item>شرق</item>
+        <item></item>
+        <item>جنوب</item>
+        <item></item>
+        <item>غرب</item>
+        <item></item>
+    </string-array>
+    <plurals name="ly_menit">
+        <item quantity="zero">%1$s دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%1$s دقائق</item>
+        <item quantity="many">%1$s دقيقة</item>
+        <item quantity="other">%1$s دقيقة</item>
+    </plurals>
+    <plurals name="ly_jam_n">
+        <item quantity="zero">%1$s ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%1$s ساعات</item>
+        <item quantity="many">%1$s ساعة</item>
+        <item quantity="other">%1$s ساعة</item>
+    </plurals>
+</resources>

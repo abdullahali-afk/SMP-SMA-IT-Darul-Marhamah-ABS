@@ -12,17 +12,21 @@ final class WaktuShalat {
 
     /** Enam waktu dalam menit sejak tengah malam waktu setempat. {@code hari} = jumlah hari sejak 1-1-1970. */
     static int[] hitung(long hari, Kota k, Aturan a) {
+        return hitung(hari, k, a.sudutSubuh, a.sudutIsya, a.duhaSetelahTerbit, a.ihtiyat);
+    }
+
+    static int[] hitung(long hari, Kota k, double sudutSubuh, double sudutIsya, int duhaSetelahTerbit, int[] ihtiyat) {
         Matahari m = new Matahari(hari, k);
         double bayangan = 1 + Math.tan(Math.abs(m.lintang - m.deklinasi));
         int[] w = {
-            bulat(m.siang - m.jarak(-a.sudutSubuh)),
-            bulat(m.siang - m.jarak(TERBIT)) + a.duhaSetelahTerbit,
+            bulat(m.siang - m.jarak(-sudutSubuh)),
+            bulat(m.siang - m.jarak(TERBIT)) + duhaSetelahTerbit,
             bulat(m.siang),
             bulat(m.siang + m.jarak(Math.toDegrees(Math.atan(1 / bayangan)))),
             bulat(m.siang + m.jarak(TERBIT)),
-            bulat(m.siang + m.jarak(-a.sudutIsya)),
+            bulat(m.siang + m.jarak(-sudutIsya)),
         };
-        for (int i = 0; i < 6; i++) w[i] += a.ihtiyat[i];
+        for (int i = 0; i < 6; i++) w[i] += ihtiyat[i];
         return w;
     }
 

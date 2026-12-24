@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ly_judul">Waktu shalat dan kiblat</string>
+    <string name="ly_jam">Jam</string>
+    <string name="ly_jadwal">Jadwal</string>
+    <string name="ly_pengingat">Pengingat</string>
+    <string name="ly_kota">Kota lain</string>
+    <string name="ly_kiblat">Kiblat</string>
+    <string name="ly_buka_aplikasi">Buka aplikasi sekolah</string>
+    <string name="ly_sejak">%1$s sudah masuk %2$s</string>
+    <string name="ly_terbit">Terbit</string>
+    <string name="ly_hari_sebelumnya">Hari sebelumnya</string>
+    <string name="ly_hari_berikutnya">Hari berikutnya</string>
+    <string name="ly_kembali_hari_ini">Kembali ke hari ini</string>
+    <string name="ly_tambah">Tambah</string>
+    <string name="ly_tambah_kota">Tambah kota</string>
+    <string name="ly_kota_ket">Makkah dan Madinah mengikuti cara hitung Ummul Qura. Al-Quds adalah perkiraan, bisa berbeda beberapa menit dari jadwal setempat.</string>
+    <string name="ly_waktu_sama">Jamnya sama</string>
+    <string name="ly_lebih_lambat">%1$s lebih lambat</string>
+    <string name="ly_lebih_cepat">%1$s lebih cepat</string>
+    <string name="ly_kosong">Belum ada pengingat.\n\nTambahkan pengingat sebelum atau sesudah waktu shalat, misalnya bersiap ke masjid, iqamah, atau bangun tahajud.</string>
+    <string name="ly_izin">Pemberitahuan untuk aplikasi ini belum diizinkan, jadi pengingat tidak akan muncul. Ketuk untuk mengizinkan.</string>
+    <string name="ly_pengingat_baru">Pengingat baru</string>
+    <string name="ly_sebelum">Sebelum</string>
+    <string name="ly_sesudah">Sesudah</string>
+    <string name="ly_sebelum_n">%1$s sebelum %2$s</string>
+    <string name="ly_sesudah_n">%1$s sesudah %2$s</string>
+    <string name="ly_lama_waktu">Berapa menit</string>
+    <string name="ly_shalat">Waktu shalat</string>
+    <string name="ly_catatan">Catatan, misalnya Tahajud (boleh kosong)</string>
+    <string name="ly_hapus">Hapus pengingat %1$s</string>
+    <string name="ly_kiblat_dari">Kiblat dari %1$s: %2$s</string>
+    <string name="ly_membaca">Membaca kompas…</string>
+    <string name="ly_tanpa_kompas">HP ini tidak punya sensor kompas. Gunakan kompas lain, lalu cari derajat di bawah ini dari utara.</string>
+    <string name="ly_menghadap">Anda menghadap kiblat</string>
+    <string name="ly_kira_kira">Kira-kira menghadap kiblat. Kalibrasi dulu supaya tepat.</string>
+    <string name="ly_ke_kanan">Putar ke kanan %1$s</string>
+    <string name="ly_ke_kiri">Putar ke kiri %1$s</string>
+    <string name="ly_akurasi_baik">Akurasi kompas baik</string>
+    <string name="ly_akurasi_sedang">Akurasi kompas sedang</string>
+    <string name="ly_akurasi_rendah">Akurasi kompas rendah</string>
+    <string name="ly_ada_logam">Ada logam atau magnet di dekat HP</string>
+    <string name="ly_kalibrasi">Kalibrasi</string>
+    <string name="ly_kalibrasi_isi">Jauhkan HP dari logam dan magnet, termasuk casing bermagnet. Lalu gerakkan HP membentuk angka 8 di udara beberapa kali, sampai akurasinya menjadi baik.</string>
+    <string name="ly_mengerti">Mengerti</string>
+    <string name="ly_saran">Pegang HP mendatar, jauh dari logam dan magnet.</string>
+    <string-array name="ly_mata_angin">
+        <item>U</item>
+        <item>TL</item>
+        <item>T</item>
+        <item>TG</item>
+        <item>S</item>
+        <item>BD</item>
+        <item>B</item>
+        <item>BL</item>
+    </string-array>
+    <plurals name="ly_menit">
+        <item quantity="other">%1$s menit</item>
+    </plurals>
+    <plurals name="ly_jam_n">
+        <item quantity="other">%1$s jam</item>
+    </plurals>
+</resources>

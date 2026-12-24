@@ -37,7 +37,7 @@ final class Kota {
     /** Selisih jam dari UTC: 7 = WIB, 8 = WITA, 9 = WIT. */
     final int zona;
 
-    private Kota(String nama, String namaArab, double lintang, double bujur, int zona) {
+    Kota(String nama, String namaArab, double lintang, double bujur, int zona) {
         this.nama = nama;
         this.namaArab = namaArab;
         this.lintang = lintang;
