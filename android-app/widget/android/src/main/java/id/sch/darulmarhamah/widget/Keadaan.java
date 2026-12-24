@@ -12,7 +12,7 @@ final class Keadaan {
     /** Penggalan terjemahan Kemenag untuk shalat berikutnya, menurut urutan kolom. */
     private static final String[][] AYAT = {
         {"“Sungguh, salat Subuh itu disaksikan (oleh malaikat).”", "QS. Al-Isra: 78"},
-        null, // terbit bukan shalat
+        null, // Dhuha tidak dihitung mundur
         {"“Tegakkanlah salat untuk mengingat-Ku.”", "QS. Thaha: 14"},
         {"“Peliharalah semua salat (fardu) dan salat Wusta.”", "QS. Al-Baqarah: 238"},
         {"“Hanya dengan mengingat Allah hati akan selalu tenteram.”", "QS. Ar-Ra‘d: 28"},
@@ -26,7 +26,7 @@ final class Keadaan {
     final String masehi;
     /** Waktu yang ditampilkan di tiap kolom (menit). Sesudah Isya, kolom Subuh berisi Subuh besok. */
     final int[] waktu;
-    /** Shalat yang waktunya sedang berjalan, atau -1 (antara terbit dan Dzuhur). */
+    /** Shalat yang waktunya sedang berjalan, atau -1 (antara matahari terbit dan Dzuhur). */
     final int sekarang;
     final int berikut;
     /** Saat shalat berikutnya masuk (epoch ms). */
@@ -48,13 +48,19 @@ final class Keadaan {
         int kiniKolom = WaktuShalat.ISYA, nextKolom = -1;
         long ganti = awalHari + HARI_MS;
         for (int i = 0; i < 6; i++) {
+            if (i == WaktuShalat.DHUHA) continue;
             long saat = awalHari + waktu[i] * MENIT_MS;
             if (saat <= kini) {
-                kiniKolom = i == WaktuShalat.TERBIT ? -1 : i;
+                kiniKolom = i;
             } else {
                 ganti = Math.min(ganti, saat);
-                if (nextKolom < 0 && i != WaktuShalat.TERBIT) nextKolom = i;
+                if (nextKolom < 0) nextKolom = i;
             }
+        }
+        if (kiniKolom == WaktuShalat.SUBUH) {
+            long terbit = awalHari + WaktuShalat.terbit(hari, kota) * MENIT_MS;
+            if (terbit <= kini) kiniKolom = -1;
+            else ganti = Math.min(ganti, terbit);
         }
         long saatNext;
         if (nextKolom < 0) {
@@ -69,16 +75,16 @@ final class Keadaan {
         target = saatNext;
         pembaruan = ganti;
 
-        hijriah = Hijriah.dari(hari + s.geserHari);
+        hijriah = Hijriah.dari(hari + s.geserHari, s.aturan);
         masehi = masehi(hari);
         boolean lewatMaghrib = kini >= awalHari + waktu[WaktuShalat.MAGHRIB] * MENIT_MS;
-        String[] p = pesan(hari, s.geserHari, lewatMaghrib);
+        String[] p = pesan(hijriah, Hijriah.dari(hari + s.geserHari + 1, s.aturan), hari, lewatMaghrib);
         pesan = p[0];
         sumber = p[1];
     }
 
     static int[] hitung(long hari, Setelan s) {
-        int[] w = WaktuShalat.hitung(hari, s.kota);
+        int[] w = WaktuShalat.hitung(hari, s.kota, s.aturan);
         for (int i = 0; i < 6; i++) w[i] += s.geserMenit[i];
         return w;
     }
@@ -98,8 +104,7 @@ final class Keadaan {
      * Kalimat di bagian bawah widget dan sumbernya. Biasanya ayat tentang shalat; malam sebelum puasa sunnah
      * sampai Subuh berisi pengingat puasa, dan pada hari raya berisi ucapan selamat.
      */
-    private String[] pesan(long hari, int geser, boolean lewatMaghrib) {
-        Hijriah kini = Hijriah.dari(hari + geser), besok = Hijriah.dari(hari + geser + 1);
+    private String[] pesan(Hijriah kini, Hijriah besok, long hari, boolean lewatMaghrib) {
         if (kini.bulan == Hijriah.SYAWAL && kini.tanggal == 1) return new String[] {"Selamat Hari Raya Idulfitri", ""};
         if (kini.bulan == Hijriah.ZULHIJAH && kini.tanggal == 10) return new String[] {"Selamat Hari Raya Iduladha", ""};
         if (lewatMaghrib) {

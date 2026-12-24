@@ -5,7 +5,7 @@
     <string name="ws_ket_besar">Enam waktu, hitung mundur, dan tanggal Hijriah</string>
     <string name="ws_ket_kecil">Hitung mundur ke shalat berikutnya</string>
     <string name="ws_pengaturan">Pengaturan widget</string>
-    <string name="ws_pengaturan_ket">Tekan + atau − bila perlu disesuaikan dengan jadwal masjid atau pengumuman resmi.</string>
+    <string name="ws_pengaturan_ket">Jadwal dan tanggal Hijriah mengikuti Dewan Syariah Wahdah Islamiyah (salat.dewansyariah.com) dan diperbarui otomatis saat ada internet. Tekan + atau − bila ingin mengatur sendiri.</string>
     <string name="ws_kota">Kota</string>
     <string name="ws_hijriah">Tanggal Hijriah</string>
     <string name="ws_waktu">Waktu shalat hari ini</string>

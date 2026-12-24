@@ -1,0 +1,8 @@
+const CFG={
+  sudutSubuh:17.5, sudutIsya:18,
+  ihtiyat:{subuh:0,duha:0,zuhur:4,asar:0,magrib:2,isya:0}, // menit
+  duhaSetelahTerbit:15, // menit setelah matahari terbit
+  // Awal bulan Hijriah menurut SK Dewan Syariah WI. Format 'tahun-bulan':'YYYY-MM-DD'. Tambahkan tiap ada SK baru.
+  awalBulan:{'1448-6':'2026-11-11'},
+  kriteria:'Subuh 17,5° · Isya 18°'
+};

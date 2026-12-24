@@ -1,1 +1,1 @@
-Baru: logo sekolah tampil di widget waktu shalat.
+Jadwal shalat dan tanggal Hijriah di widget kini mengikuti Dewan Syariah Wahdah Islamiyah dan diperbarui otomatis. Tombol + dan − tetap ada. Bila dulu pernah menggeser waktu, silakan atur ulang.

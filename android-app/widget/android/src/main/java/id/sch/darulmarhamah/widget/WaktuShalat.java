@@ -1,77 +1,71 @@
 package id.sch.darulmarhamah.widget;
 
 /**
- * Hitungan waktu shalat dengan kriteria Kementerian Agama RI: Subuh 20°, Isya 18°, Ashar bayangan 1x,
- * ditambah ihtiyat 2 menit (untuk terbit dikurangi). Dihitung di HP, jadi tidak butuh internet.
+ * Hitungan waktu shalat yang sama dengan salat.dewansyariah.com, termasuk pembulatannya (selalu ke menit berikutnya).
+ * Dihitung di HP, jadi tidak butuh internet; sudut dan ihtiyatnya dari {@link Aturan}.
  */
 final class WaktuShalat {
-    static final int SUBUH = 0, TERBIT = 1, DZUHUR = 2, ASHAR = 3, MAGHRIB = 4, ISYA = 5;
-    static final String[] NAMA = {"Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"};
-    private static final double IHTIYAT = 2;
+    static final int SUBUH = 0, DHUHA = 1, DZUHUR = 2, ASHAR = 3, MAGHRIB = 4, ISYA = 5;
+    static final String[] NAMA = {"Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+    private static final double TERBIT = -0.833;
 
     private WaktuShalat() {}
 
     /** Enam waktu dalam menit sejak tengah malam waktu setempat. {@code hari} = jumlah hari sejak 1-1-1970. */
-    static int[] hitung(long hari, Kota k) {
-        double siang = siang(hari, k);
-        double terbit = sudut(hari, k, siang, -0.8333, true);
-        double maghrib = sudut(hari, k, siang, -0.8333, false);
-        return new int[] {
-            bulat(sudut(hari, k, siang, -20, true) + IHTIYAT),
-            bulat(terbit - IHTIYAT),
-            bulat(siang + IHTIYAT),
-            bulat(ashar(hari, k, siang) + IHTIYAT),
-            bulat(maghrib + IHTIYAT),
-            bulat(sudut(hari, k, siang, -18, false) + IHTIYAT),
+    static int[] hitung(long hari, Kota k, Aturan a) {
+        Matahari m = new Matahari(hari, k);
+        double bayangan = 1 + Math.tan(Math.abs(m.lintang - m.deklinasi));
+        int[] w = {
+            bulat(m.siang - m.jarak(-a.sudutSubuh)),
+            bulat(m.siang - m.jarak(TERBIT)) + a.duhaSetelahTerbit,
+            bulat(m.siang),
+            bulat(m.siang + m.jarak(Math.toDegrees(Math.atan(1 / bayangan)))),
+            bulat(m.siang + m.jarak(TERBIT)),
+            bulat(m.siang + m.jarak(-a.sudutIsya)),
         };
+        for (int i = 0; i < 6; i++) w[i] += a.ihtiyat[i];
+        return w;
     }
 
-    private static int bulat(double menit) {
-        return (int) Math.round(menit);
+    /** Matahari terbit, yaitu akhir waktu Subuh (menit sejak tengah malam). */
+    static int terbit(long hari, Kota k) {
+        Matahari m = new Matahari(hari, k);
+        return (int) Math.floor((m.siang - m.jarak(TERBIT)) * 60);
     }
 
-    private static double siang(long hari, Kota k) {
-        double t = 720;
-        for (int i = 0; i < 2; i++) t = 720 - 4 * (k.bujur - 15 * k.zona) - matahari(hari, t, k)[1];
-        return t;
+    /** Dari jam desimal ke menit: dibulatkan ke detik terdekat, lalu ke atas ke menit berikutnya. */
+    private static int bulat(double jam) {
+        return (int) Math.ceil(Math.round(jam * 3600) / 60.0);
     }
 
-    /** Saat matahari berada pada ketinggian tertentu, sebelum (pagi) atau sesudah tengah hari. */
-    private static double sudut(long hari, Kota k, double siang, double tinggi, boolean pagi) {
-        double t = siang;
-        for (int i = 0; i < 3; i++) {
-            double[] m = matahari(hari, t, k);
-            double tengah = 720 - 4 * (k.bujur - 15 * k.zona) - m[1];
-            double jarak = 4 * sudutJam(tinggi, m[0], k.lintang);
-            t = pagi ? tengah - jarak : tengah + jarak;
+    /** Kedudukan matahari pada satu tanggal (algoritma NOAA). Sudut dalam radian, waktu dalam jam setempat. */
+    private static final class Matahari {
+        final double lintang;
+        final double deklinasi;
+        final double siang;
+
+        Matahari(long hari, Kota k) {
+            double e = (hari + 2440588 - 2451545) / 36525.0;
+            double m = Math.toRadians(357.52911 + e * (35999.05029 - 0.0001537 * e));
+            double l = Math.toRadians(280.46646 + e * (36000.76983 + 0.0003032 * e));
+            double c = Math.toRadians((1.914602 - e * (0.004817 + 0.000014 * e)) * Math.sin(m)
+                + (0.019993 - 0.000101 * e) * Math.sin(2 * m) + 0.000289 * Math.sin(3 * m));
+            double miring = Math.toRadians(23.4392911 - 0.0130042 * e - 16e-8 * e * e + 504e-9 * e * e * e);
+            double y = Math.pow(Math.tan(miring / 2), 2);
+            double x = 0.016708634 - e * (0.000042037 + 0.0000001267 * e);
+            double perataWaktu = 4 * Math.toDegrees(y * Math.sin(2 * l) - 2 * x * Math.sin(m)
+                + 4 * x * y * Math.sin(m) * Math.cos(2 * l) - 0.5 * y * y * Math.sin(4 * l)
+                - 1.25 * x * x * Math.sin(2 * m));
+            lintang = Math.toRadians(k.lintang);
+            deklinasi = Math.asin(Math.sin(miring) * Math.sin(l + c));
+            siang = 12 - k.bujur / 15 - perataWaktu / 60 + k.zona;
         }
-        return t;
-    }
 
-    private static double ashar(long hari, Kota k, double siang) {
-        double deklinasi = matahari(hari, siang + 200, k)[0];
-        double bayangan = 1 + Math.tan(Math.toRadians(Math.abs(k.lintang - deklinasi)));
-        return sudut(hari, k, siang, Math.toDegrees(Math.atan(1 / bayangan)), false);
-    }
-
-    private static double sudutJam(double tinggi, double deklinasi, double lintang) {
-        double l = Math.toRadians(lintang), d = Math.toRadians(deklinasi);
-        double c = (Math.sin(Math.toRadians(tinggi)) - Math.sin(l) * Math.sin(d)) / (Math.cos(l) * Math.cos(d));
-        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, c))));
-    }
-
-    /** {deklinasi (derajat), perata waktu (menit)} pada menit ke-t waktu setempat. */
-    private static double[] matahari(long hari, double menit, Kota k) {
-        double d = hari - 10957.5 + (menit / 60 - k.zona) / 24; // hari sejak J2000 (1-1-2000 12.00 UTC)
-        double g = Math.toRadians(357.529 + 0.98560028 * d);
-        double q = 280.459 + 0.98564736 * d;
-        double l = Math.toRadians(q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g));
-        double e = Math.toRadians(23.439 - 0.00000036 * d);
-        double ra = Math.toDegrees(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)));
-        double selisih = (q - ra) % 360;
-        if (selisih > 180) selisih -= 360;
-        if (selisih < -180) selisih += 360;
-        return new double[] {Math.toDegrees(Math.asin(Math.sin(e) * Math.sin(l))), 4 * selisih};
+        /** Selisih jam antara tengah hari dan saat matahari berada pada ketinggian tertentu (derajat). */
+        double jarak(double tinggi) {
+            return Math.toDegrees(Math.acos((Math.sin(Math.toRadians(tinggi)) - Math.sin(lintang) * Math.sin(deklinasi))
+                / (Math.cos(lintang) * Math.cos(deklinasi)))) / 15;
+        }
     }
 
     static String jam(int menit) {

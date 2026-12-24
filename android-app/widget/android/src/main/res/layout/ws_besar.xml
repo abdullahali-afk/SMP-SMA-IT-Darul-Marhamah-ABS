@@ -241,7 +241,7 @@
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
                             android:maxLines="1"
-                            android:text="Terbit"
+                            android:text="Dhuha"
                             android:textColor="@color/ws_putih"
                             android:textSize="11.5dp" />
 
