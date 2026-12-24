@@ -56,7 +56,9 @@
   DM.levelDari = a => ambil('level', a.level) || { nama: 'Tanpa level', akses: {} };
   DM.isWali = () => !!DM.levelDari(DM.akun()).wali;
   // Akses khusus akun menggantikan izin level untuk halaman itu saja
-  DM.izin = (a, p) => { const L = DM.levelDari(a); return L.penuh ? (HANYA_UTAMA.includes(p) ? 'l' : DM.aksiHalaman(p)) : L.wali || HANYA_UTAMA.includes(p) ? '' : a.khusus && a.khusus[p] != null ? a.khusus[p] : L.akses[p] || ''; };
+  // Halaman ini mengikuti izin Data santri: menambah butuh izin tambah, membagi butuh izin ubah
+  const TURUNAN = { 'tambah-santri': 't', 'bagi-kelas': 'u', 'bagi-halaqah': 'u' };
+  DM.izin = (a, p) => { if (TURUNAN[p]) return DM.izin(a, 'santri').includes(TURUNAN[p]) ? 'l' : ''; const L = DM.levelDari(a); return L.penuh ? (HANYA_UTAMA.includes(p) ? 'l' : DM.aksiHalaman(p)) : L.wali || HANYA_UTAMA.includes(p) ? '' : a.khusus && a.khusus[p] != null ? a.khusus[p] : L.akses[p] || ''; };
   DM.boleh = (p, x) => DM.izin(DM.akun(), p).includes(x || 'l');
   DM.salahSatu = (...p) => p.some(x => DM.boleh(x));
   DM.penuh = a => !!DM.levelDari(a || DM.akun()).penuh;

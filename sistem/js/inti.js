@@ -82,8 +82,24 @@ window.DM = {};
   }
   function simpan(t, r, diam) {
     const ada = r.id && ambil(t, r.id);
+    if (t === 'santri' && ada && 'kelas' in r && r.kelas !== ada.kelas) pindahNilai(ada.id, ada.kelas, r.kelas);
     if (ada) Object.assign(ada, r); else { r.id = r.id || id(); semua(t).unshift(r); }
     peta[t] = null; if (!diam) catat(ada ? 'mengubah' : 'menambah', t, DM.namaBaris(t, r)); simpanNanti(); return ada || r;
+  }
+  // Nilai disimpan per kelas, jadi harus ikut saat santri pindah kelas
+  function pindahNilai(sid, dari, ke) {
+    if (!dari || !ke) return;
+    for (const n of semua('nilai').filter(x => x.kelas === dari && x.isi[sid])) {
+      const b = semua('nilai').find(x => x.kelas === ke && x.mapel === n.mapel) || simpan('nilai', { kelas: ke, mapel: n.mapel, isi: {} }, true);
+      b.isi[sid] = n.isi[sid]; delete n.isi[sid];
+    }
+  }
+  // Menyimpan banyak baris sebagai satu kegiatan; hasilnya fungsi untuk mengurungkan semuanya
+  function simpanBanyak(t, baris, aksi, teks) {
+    const balik = baris.map(r => { const a = r.id && ambil(t, r.id); if (!a) return null; const o = { id: a.id }; for (const k in r) o[k] = a[k] === undefined ? '' : a[k]; return o; });
+    const baru = []; baris.forEach((r, i) => { const x = simpan(t, r, true); if (!balik[i]) baru.push(x.id); });
+    catat(aksi, t, teks); simpanNanti();
+    return () => { const b = new Set(baru); balik.forEach(o => o && simpan(t, o, true)); D.tabel[t] = semua(t).filter(r => !b.has(r.id)); peta[t] = null; catat('mengurungkan', t, teks); simpanNanti(); };
   }
   function hapus(t, i) {
     const a = semua(t), n = a.findIndex(r => r.id === i); if (n < 0) return null;
@@ -114,5 +130,5 @@ window.DM = {};
   };
   const wa = (no, teks) => 'https://wa.me/' + String(no || '').replace(/\D/g, '').replace(/^0/, '62') + '?text=' + encodeURIComponent(teks);
   const pukul = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, semua, ambil, simpan, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
+  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
 })(window.DM);

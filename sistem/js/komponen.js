@@ -6,7 +6,7 @@
   DM.urutNama = (a, b) => sama(a.nama, b.nama);
 
   /* ---------- Potongan kecil ---------- */
-  const NADA = { baik: ['Aktif', 'Lulus', 'Disetujui', 'Sudah kembali', 'Selesai', 'Sembuh', 'Prestasi', 'Baik', 'Lunas', 'Naik', 'Disahkan', 'Diserahkan', 'Dikembalikan', 'Kembali belajar', 'Daftar ulang', 'Berkembang baik', 'Masuk', 'Diambil', 'Sudah diambil', 'Sesuai target', 'Dibeli', 'Ya'], awas: ['Diajukan', 'Menunggu', 'Di pos', 'Istirahat', 'Baru', 'Mengulang', 'Cuti', 'Dipinjam', 'Dilaporkan', 'Sebagian', 'Rusak ringan', 'Perlu bimbingan', 'Dipantau', 'Diusulkan', 'Diproses', 'Sedikit tertinggal', 'Stok menipis', 'Segera kedaluwarsa'], buruk: ['Ditolak', 'Dirujuk', 'Pelanggaran', 'Rusak berat', 'Belum bayar', 'Nonaktif', 'Terlambat kembali', 'Lewat batas', 'Lewat tenggat', 'Kedaluwarsa', 'Keluar', 'Tertinggal', 'Tidak lulus', 'Dibatalkan'] };
+  const NADA = { baik: ['Aktif', 'Lulus', 'Disetujui', 'Sudah kembali', 'Selesai', 'Sembuh', 'Prestasi', 'Baik', 'Lunas', 'Naik', 'Disahkan', 'Diserahkan', 'Dikembalikan', 'Kembali belajar', 'Daftar ulang', 'Berkembang baik', 'Masuk', 'Diambil', 'Sudah diambil', 'Sesuai target', 'Dibeli', 'Ya', 'Baru dibuat'], awas: ['Diajukan', 'Menunggu', 'Di pos', 'Istirahat', 'Baru', 'Mengulang', 'Cuti', 'Dipinjam', 'Dilaporkan', 'Sebagian', 'Rusak ringan', 'Perlu bimbingan', 'Dipantau', 'Diusulkan', 'Diproses', 'Sedikit tertinggal', 'Stok menipis', 'Segera kedaluwarsa'], buruk: ['Ditolak', 'Dirujuk', 'Pelanggaran', 'Rusak berat', 'Belum bayar', 'Nonaktif', 'Terlambat kembali', 'Lewat batas', 'Lewat tenggat', 'Kedaluwarsa', 'Keluar', 'Tertinggal', 'Tidak lulus', 'Dibatalkan'] };
   const nada = v => Object.keys(NADA).find(k => NADA[k].includes(v)) || 'netral';
   const pil = v => v ? h('span', { class: 'pil ' + nada(v) }, v) : '';
   const tbl = (teks, onclick, o = {}) => h('button', { type: 'button', class: 'tbl ' + (o.c || ''), onclick, disabled: o.mati, title: o.judul, 'aria-label': o.judul }, o.ik && ik(o.ik), teks && h('span', null, teks));
@@ -35,7 +35,7 @@
   /* ---------- Pilihan data lain, bisa diketik untuk mencari ---------- */
   const labelRef = (t, r) => r ? DM.namaBaris(t, r) : '';
   const ketRef = (t, r) => t === 'santri' ? [r.nis, (ambil('kelas', r.kelas) || {}).nama].filter(Boolean).join(' · ') : r.jabatan || r.program || '';
-  function pilihRef(t, nilai, ubah, id) {
+  function pilihRef(t, nilai, ubah, id, saring) {
     let buka = [], sorot = 0, dipilih = nilai || '';
     const kotak = h('div', { class: 'usul', role: 'listbox', hidden: true, id: id + '-l' });
     const inp = h('input', { id, type: 'text', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': id + '-l', placeholder: 'Ketik untuk mencari', value: labelRef(t, ambil(t, dipilih)) });
@@ -43,7 +43,7 @@
     const ambilSatu = r => { dipilih = r ? r.id : ''; inp.value = labelRef(t, r); ubah(dipilih); tutup(); };
     const gambar = () => {
       const q = inp.value.toLowerCase(), utuh = dipilih && inp.value === labelRef(t, ambil(t, dipilih));
-      buka = DM.milikku(t).filter(r => (t !== 'santri' || r.status === 'Aktif') && (t !== 'pegawai' || r.status !== 'Nonaktif') && (utuh || !q || (labelRef(t, r) + ' ' + ketRef(t, r)).toLowerCase().includes(q))).sort((a, b) => sama(labelRef(t, a), labelRef(t, b))).slice(0, 40);
+      buka = DM.milikku(t).filter(r => (!saring || saring()(r)) && (t !== 'santri' || r.status === 'Aktif') && (t !== 'pegawai' || r.status !== 'Nonaktif') && (utuh || !q || (labelRef(t, r) + ' ' + ketRef(t, r)).toLowerCase().includes(q))).sort((a, b) => sama(labelRef(t, a), labelRef(t, b))).slice(0, 40);
       sorot = Math.min(sorot, Math.max(0, buka.length - 1));
       kotak.replaceChildren(...(buka.length ? buka.map((r, i) => h('div', { role: 'option', class: i === sorot ? 'sorot' : '', 'aria-selected': String(i === sorot), onmousedown: e => { e.preventDefault(); ambilSatu(r); } }, h('b', null, labelRef(t, r)), h('small', null, ketRef(t, r)))) : [h('p', null, 'Tidak ditemukan')]));
       kotak.hidden = false; inp.setAttribute('aria-expanded', 'true');
@@ -72,9 +72,9 @@
     if (k.j === 'teks' && /[\u0600-\u06ff]/.test(v || '')) return h('span', { lang: 'ar', dir: 'rtl', class: 'arab' }, v);
     return nilaiTeks(k, r);
   }
-  function isian(k, r, id, ubah) {
+  function isian(k, r, id, ubah, m) {
     const v = r[k.k] == null ? '' : r[k.k], set = x => { r[k.k] = x; ubah(); };
-    if (k.j === 'ref') return pilihRef(k.p, v, set, id);
+    if (k.j === 'ref') return pilihRef(k.p, v, set, id, m && m.saringRef && k.p !== 'santri' ? () => m.saringRef(r) : null);
     if (k.j === 'pilih') return h('select', { id, value: v, onchange: e => set(e.target.value) }, h('option', { value: '' }, 'Pilih'), k.p.map(o => h('option', { value: o }, o)));
     if (k.j === 'panjang') return h('textarea', { id, rows: 3, value: v, oninput: e => set(e.target.value) });
     const j = { tgl: 'date', jam: 'time', bulan: 'month', tautan: 'url' }[k.j], bil = ['angka', 'uang', 'nilai', 'persen'].includes(k.j);
@@ -99,7 +99,7 @@
     const kunci = (o.kunci || []).concat(T[t].alur && !DM.boleh(t, 's') ? ['status'] : []), m = Object.assign({}, T[t], { kolom: T[t].kolom.filter(k => !kunci.includes(k.k)) }), r = Object.assign({}, baris), baru = !r.id; let berubah = false;
     if (baru) for (const k of T[t].kolom) if (r[k.k] == null) { if (k.j === 'tgl' && k.k === 'tgl' && k.w) r[k.k] = DM.tgl(); if (k.k === 'status' || k.k === 'tahap') r[k.k] = k.p[0]; if (k.k === 'program') r.program = S.prog || DM.akun().prog || undefined; if (k.k === 'jenjang') r.jenjang = S.jenjang || DM.akun().jenjang || undefined; }
     const pesan = h('p', { class: 'galat', role: 'alert' }), galat = {};
-    const f = h('form', { class: 'form', id: 'f-' + t, novalidate: true, onsubmit: e => { e.preventDefault(); kirim(); } }, m.kolom.map(k => { const id = 'k-' + k.k; return h('div', { class: 'isian' + (k.j === 'panjang' ? ' lebar' : '') }, h('label', { for: id }, k.l, k.w && h('span', { 'aria-hidden': 'true' }, ' *')), isian(k, r, id, () => { berubah = true; galat[k.k].textContent = ''; }), galat[k.k] = h('small', { class: 'galat' })); }), pesan);
+    const f = h('form', { class: 'form', id: 'f-' + t, novalidate: true, onsubmit: e => { e.preventDefault(); kirim(); } }, m.kolom.map(k => { const id = 'k-' + k.k; return [m.bagian && m.bagian[k.k] && h('h3', { class: 'lebar' }, m.bagian[k.k]), h('div', { class: 'isian' + (k.j === 'panjang' ? ' lebar' : '') }, h('label', { for: id }, k.l, k.w && h('span', { 'aria-hidden': 'true' }, ' *')), isian(k, r, id, () => { berubah = true; galat[k.k].textContent = ''; }, m), galat[k.k] = h('small', { class: 'galat' }))]; }), pesan);
     const kirim = lagi => {
       const g = periksa(t, r), awal = Object.keys(g)[0]; for (const k of m.kolom) galat[k.k].textContent = g[k.k] || '';
       pesan.textContent = ''; if (awal) { const e = document.getElementById('k-' + awal); if (e) e.focus(); return; }
@@ -187,7 +187,7 @@
     };
     const barisEks = () => [tampil.map(k => k.l).concat((m.hitung || []).map(x => x[0]))].concat(data().map(r => tableRows([r], true)[0].map(String)));
     const lengkap = () => [m.kolom.map(k => k.l)].concat(data().map(r => m.kolom.map(k => ['uang', 'tgl'].includes(k.j) ? r[k.k] : nilaiTeks(k, r))));
-    DM.tambah(wadah, [kepala(m.nama, m.ket, b('x') && tbl('Cetak', () => { const e = barisEks(); DM.cetak(m.nama, tabel(e[0], e.slice(1), { c: 'polos' })); }, { ik: 'cetak' }), b('x') && tbl('Excel', () => DM.unduh(t + '-' + DM.tgl() + '.csv', DM.keCSV(lengkap())), { ik: 'unduh' }), b('t') && tbl('Impor', () => impor(t, gambar), { ik: 'unggah' }), b('t') && tbl('Tambah', () => DM.formulir(t, {}, gambar), { ik: 'plus', c: 'utama' })), m.ringkas && h('div', { class: 'ringkas' }),
+    DM.tambah(wadah, [kepala(m.nama, m.ket, b('x') && tbl('Cetak', () => { const e = barisEks(); DM.cetak(m.nama, tabel(e[0], e.slice(1), { c: 'polos' })); }, { ik: 'cetak' }), b('x') && tbl('Excel', () => DM.unduh(t + '-' + DM.tgl() + '.csv', DM.keCSV(lengkap())), { ik: 'unduh' }), m.tombolLain && m.tombolLain(), b('t') && !m.tombol && tbl('Impor', () => impor(t, gambar), { ik: 'unggah' }), b('t') && (m.tombol ? m.tombol() : tbl('Tambah', () => DM.formulir(t, {}, gambar), { ik: 'plus', c: 'utama' }))), m.ringkas && h('div', { class: 'ringkas' }),
       h('div', { class: 'saring' }, h('label', { class: 'cari' }, ik('cari'), h('input', { type: 'search', placeholder: 'Cari di ' + m.nama.toLowerCase(), 'aria-label': 'Cari', value: st.q, oninput: e => { st.q = e.target.value; st.hal = 0; gambar(); } })), saring.map(k => pilih([['', k.l + ': semua']].concat(k.j === 'ref' ? DM.milikku(k.p).sort(DM.urutNama).map(o => [o.id, o.nama]) : k.p), st.s[k.k] || '', v => { st.s[k.k] = v; st.hal = 0; gambar(); }, 'Saring ' + k.l)), jml), isi]);
     gambar(); return wadah;
   };
