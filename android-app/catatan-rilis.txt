@@ -1,1 +1,1 @@
-Baru: logo sekolah tampil sebagai bayangan di latar widget waktu shalat, menyatu dengan masjid.
+Baru: logo sekolah tampil di widget waktu shalat.

@@ -80,6 +80,8 @@ public class TampilanTest {
         gambar(Tampilan.besar(c, k, 200).apply(c, induk), 360, 200, "besar");
         gambar(Tampilan.besar(c, k, 170).apply(c, induk), 320, 170, "besar-sedang");
         gambar(Tampilan.besar(c, k, 135).apply(c, induk), 300, 135, "besar-pendek");
+        // Tanggal terpanjang pada lebar tersempit.
+        gambar(Tampilan.besar(c, pada("2026-09-23T13:00:00"), 135).apply(c, induk), 300, 135, "besar-tanggal-panjang");
         String[] saat = {"03:00:00", "09:00:00", "16:00:00", "18:30:00", "20:00:00"};
         for (int i = 0; i < saat.length; i++) {
             Keadaan lain = pada("2026-12-25T" + saat[i]);

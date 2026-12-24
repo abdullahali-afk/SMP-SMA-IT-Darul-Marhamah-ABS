@@ -52,11 +52,8 @@ final class Tampilan {
         v.setTextViewText(R.id.ws_sumber, k.sumber);
         // Pada ukuran pendek, ayat lalu nama shalat disembunyikan agar waktu shalat tetap terbaca utuh.
         boolean ayat = tinggi == 0 || tinggi >= 184;
-        int pesan = ayat ? View.VISIBLE : View.GONE, sumber = ayat && !k.sumber.isEmpty() ? View.VISIBLE : View.GONE;
-        v.setViewVisibility(R.id.ws_pesan, pesan);
-        v.setViewVisibility(R.id.ws_ruang_pesan, pesan);
-        v.setViewVisibility(R.id.ws_sumber, sumber);
-        v.setViewVisibility(R.id.ws_ruang_sumber, sumber);
+        v.setViewVisibility(R.id.ws_pesan, ayat ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.ws_sumber, ayat && !k.sumber.isEmpty() ? View.VISIBLE : View.GONE);
         boolean pendek = tinggi > 0 && tinggi < 150;
         v.setViewVisibility(R.id.ws_berikut, pendek ? View.GONE : View.VISIBLE);
         v.setTextViewTextSize(R.id.ws_mundur, TypedValue.COMPLEX_UNIT_DIP, pendek ? 22 : 31);

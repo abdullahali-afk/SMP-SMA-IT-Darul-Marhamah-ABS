@@ -26,20 +26,12 @@
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginBottom="6dp"
-                android:importantForAccessibility="no"
+                android:paddingTop="66dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="7dp"
                 android:scaleType="fitEnd"
-                android:src="@drawable/ws_masjid" />
-
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="4dp"
-                android:alpha="0.17"
-                android:scaleType="fitCenter"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ws_logo" />
+                android:src="@drawable/ws_masjid" />
 
             <ImageView
                 android:layout_width="match_parent"
@@ -53,15 +45,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:paddingStart="14dp"
+                android:paddingStart="12dp"
                 android:paddingEnd="2dp"
                 android:paddingBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginEnd="7dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ws_logo" />
 
                     <TextView
                         android:id="@+id/ws_kota"
