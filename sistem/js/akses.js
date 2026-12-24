@@ -27,6 +27,9 @@
     Object.assign(level('utama', 'Admin Utama', 'Akses penuh, termasuk level, akun, dan cadangan data.'), { penuh: true, tetap: true }),
     level('admin-program', 'Admin Program', 'Mengelola semua urusan dalam programnya, dan akun di bawahnya.', Object.assign({}, urusan, { '#akun': 'ltuh', '#riwayat': 'l' })),
     level('kepala', 'Kepala Sekolah', 'Melihat semua laporan dan menyetujui pengajuan.', { santri: 'lx', tahfidz: 'lx', akademik: 'lx', kurikulum: 'lx', bahasa: 'lx', asrama: 'lsx', kesehatan: 'l', keuangan: 'lx', pegawai: 'lsx', sarpras: 'lsx', ppdb: 'lx', kegiatan: A, alumni: 'lx' }),
+    level('wakasek-kurikulum', 'Wakasek Kurikulum & Tahfizh', 'Mengelola akademik, kurikulum, jadwal, tahfidz, dan bahasa, termasuk membagi kelas dan halaqah.', { santri: 'lux', tahfidz: A, akademik: A, kurikulum: A, bahasa: A, kegiatan: 'ltuhx', '#kelas': 'ltuhx', '#halaqah': 'ltuhx', '#pegawai': 'l' }),
+    level('wakasek-umum', 'Wakasek Umum', 'Mengelola kepegawaian, sarana prasarana, dapur, kegiatan, dan alumni. Keuangan dan PPDB hanya melihat.', { santri: 'l', pegawai: A, sarpras: A, kegiatan: A, alumni: A, keuangan: 'lx', ppdb: 'lx' }),
+    level('wakasek-kesantrian', 'Wakasek Kesantrian', 'Mengelola asrama, perizinan, poin, kesehatan, konseling, ekstrakurikuler, dan data santri. Tahfidz dan bahasa hanya melihat.', { santri: 'lux', asrama: A, kesehatan: A, bk: A, kegiatan: 'ltuhx', tahfidz: 'lx', bahasa: 'lx', '#kelas': 'l', '#halaqah': 'l', '#ekskul': A, '#anggota_ekskul': A, '#dokumentasi': A }),
     level('musyrifah', 'Musyrifah Tahfidz', 'Mengisi setoran dan target halaqah.', { santri: 'l', tahfidz: 'ltux', bahasa: 'ltu', '#kalender': 'l' }),
     level('asrama', 'Musyrifah Asrama', 'Izin, poin, kamar, dan kegiatan harian asrama.', { santri: 'l', asrama: 'ltux', kesehatan: 'l', '#kalender': 'l' }),
     level('kurikulum', 'Bidang Kurikulum', 'Pembagian mengajar, jadwal, aturan nilai, dan pemantauan guru.', { santri: 'l', akademik: A, kurikulum: A, '#pegawai': 'l', '#agenda': 'ltuhx', '#kalender': 'l' }),
@@ -56,8 +59,13 @@
   function izinAbsen(d) {
     for (const o of d.tabel.level.filter(l => !l.penuh && !l.wali).map(l => l.akses).concat((d.tabel.akun || []).map(a => a.khusus))) if (o && o['absen-halaqah'] == null) { const z = o['setoran-ziyadah'], r = o['rekap-halaqah']; if ((z || '').includes('u')) o['absen-halaqah'] = 'lu'; else if (z || r) o['absen-halaqah'] = 'l'; else if (z === '') o['absen-halaqah'] = ''; }
   }
+  // Data yang sudah ada menerima level Wakasek satu kali saja: yang kemudian dihapus tidak muncul lagi, yang sudah dibuat sendiri tidak didobel
+  function tambahWakasek(L) {
+    const rapi = t => String(t).toLowerCase().replace(/&/g, 'dan').replace(/[^a-z]/g, ''), baru = DM.levelAwal().filter(x => x.id.startsWith('wakasek-') && !L.some(l => l.id === x.id || rapi(l.nama) === rapi(x.nama))), i = L.findIndex(l => l.id === 'kepala');
+    L.splice(i < 0 ? L.length : i + 1, 0, ...baru);
+  }
   DM.siapkan = function (d) {
-    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses; if (d.tabel.level && !d.akademik) lengkapiIzin(d.tabel.level); if (d.tabel.level && !(d.akademik > 1)) izinKurikulum(d); d.akademik = 2; if (d.tabel.level && !d.absenHalaqah) izinAbsen(d); d.absenHalaqah = 1; DM.siapkanAkademik(d); DM.petaSambung.pisahMapel(d.tabel);
+    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses; if (d.tabel.level && !d.akademik) lengkapiIzin(d.tabel.level); if (d.tabel.level && !(d.akademik > 1)) izinKurikulum(d); d.akademik = 2; if (d.tabel.level && !d.absenHalaqah) izinAbsen(d); d.absenHalaqah = 1; if (d.tabel.level && !d.wakasek) tambahWakasek(d.tabel.level); d.wakasek = 1; DM.siapkanAkademik(d); DM.petaSambung.pisahMapel(d.tabel);
     const L = d.tabel.level = d.tabel.level || DM.levelAwal(), U = d.tabel.akun = d.tabel.akun || [];
     for (const t of DM.levelAwal().filter(x => x.tetap)) if (!L.some(x => x.id === t.id)) L.unshift(t);
     if (!U.some(a => a.level === 'utama' && a.aktif)) U.unshift({ id: 'akun-utama' + (U.some(a => a.id === 'akun-utama') ? DM.id() : ''), nama: 'Admin Utama', masuk: 'admin', level: 'utama', aktif: true });
