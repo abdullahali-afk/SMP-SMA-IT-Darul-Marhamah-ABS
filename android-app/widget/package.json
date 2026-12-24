@@ -1,0 +1,11 @@
+{
+  "name": "darul-marhamah-widget",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bagian asli aplikasi Android: widget waktu shalat dan pembaruan dari dalam aplikasi.",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}

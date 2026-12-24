@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_judul">Pembaruan aplikasi tersedia</string>
+    <string name="pb_isi">Versi %1$s (%2$s MB) bisa dipasang langsung dari sini. Login dan data absensi di HP ini tetap tersimpan.</string>
+    <string name="pb_nanti">Nanti</string>
+    <string name="pb_perbarui">Perbarui sekarang</string>
+    <string name="pb_izin_judul">Izinkan sekali saja</string>
+    <string name="pb_izin_isi">Android meminta izin agar aplikasi ini boleh memasang pembaruannya sendiri. Di layar berikutnya, aktifkan “Izinkan dari sumber ini”, lalu kembali ke aplikasi. Pembaruan akan berlanjut sendiri.</string>
+    <string name="pb_buka_setelan">Buka Setelan</string>
+    <string name="pb_mengunduh">Memperbarui aplikasi</string>
+    <string name="pb_mulai">Mulai mengunduh…</string>
+    <string name="pb_persen">Mengunduh %1$d%%</string>
+    <string name="pb_memasang">Memasang… Aplikasi akan tertutup sebentar. Silakan buka lagi setelah selesai.</string>
+    <string name="pb_batal">Batal</string>
+    <string name="pb_gagal">Pembaruan belum berhasil</string>
+    <string name="pb_gagal_unduh">Unduhan terputus. Periksa koneksi internet, lalu buka aplikasi lagi untuk mencoba kembali.</string>
+    <string name="pb_gagal_pasang">Android tidak dapat memasang pembaruan ini. Pastikan ruang penyimpanan cukup, lalu coba lagi. Aplikasi yang sekarang tetap bisa dipakai.</string>
+    <string name="pb_tutup">Tutup</string>
+</resources>

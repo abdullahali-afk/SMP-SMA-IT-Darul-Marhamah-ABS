@@ -110,6 +110,26 @@ Domain dibeli di Rumahweb (2026-12-03); website tetap di GitHub Pages.
 5. Aplikasi Android (`android-app/capacitor.config.json`) membuka `https://darulmarhamahabs.my.id/aplikasi/`. APK lama membuka alamat lama yang dialihkan ke domain ini, sehingga bisa terbuka di browser; pasang APK terbaru.
 6. Sesi login tersimpan per alamat, jadi setelah pindah domain semua pengguna perlu masuk sekali lagi.
 
+### Widget waktu shalat (aplikasi Android)
+Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saat `npx cap add android`). Dua widget: **Waktu Shalat** (lebar) dan **Shalat Berikutnya** (kecil). Tanpa internet; pilihan pengguna hanya tersimpan di HP-nya.
+
+- Waktu shalat dihitung dengan kriteria Kemenag (Subuh 20°, Isya 18°, ihtiyat 2 menit) di `WaktuShalat.java`; daftar kota di `Kota.java`.
+- Tanggal Hijriah mengikuti kalender Kemenag (MABIMS) lewat tabel 1448–1461 H di `Hijriah.java`. Setelah itu dipakai kalender Ummul Qura.
+- Nama shalat berhuruf Arab (`ws_kaligrafi_*.xml`) digambar dari huruf Amiri Bold (lisensi SIL OFL). Penggalan ayat memakai terjemahan Kemenag; daftarnya di `Keadaan.java`.
+- Ikon pengatur di widget membuka tombol + dan − untuk tanggal Hijriah (hari) dan tiap waktu (menit).
+- Widget adalah bagian dari APK, jadi perubahannya baru sampai ke pengguna setelah APK baru dipasang.
+- Izin `USE_EXACT_ALARM` dipakai agar widget berganti tepat waktu. Bila aplikasi kelak masuk Play Store, izin ini perlu ditinjau lagi.
+- Uji: `./gradlew :darul-marhamah-widget:testReleaseUnitTest` di `android-app/android` (`GAMBAR_WIDGET=/folder` menyimpan gambar widget).
+
+### Pembaruan dari dalam aplikasi
+Setiap aplikasi dibuka, versi terpasang dibandingkan dengan `versi.json` pada rilis terbaru. Bila ada yang lebih baru, muncul tawaran **Perbarui sekarang** yang mengunduh dan memasang APK tanpa keluar dari aplikasi. Kode: `android-app/widget/android/src/main/java/id/sch/darulmarhamah/pembaruan/`.
+
+- Kalimat "yang baru" di tawaran itu diambil dari `android-app/catatan-rilis.txt`. Ubah isinya setiap ada APK baru.
+- Pertama kali, Android meminta pengguna mengaktifkan "Izinkan dari sumber ini".
+- Perubahan website langsung terlihat di aplikasi dan tidak butuh pembaruan APK.
+
+APK hanya diterbitkan di Releases bila kunci tanda tangan tetap sudah disimpan di **Settings → Secrets and variables → Actions** sebagai `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD`. Tanpa kunci tetap, APK baru tidak bisa menimpa yang lama.
+
 ### Peta lokasi sekolah (Google Maps)
 Panel Admin → **Data Sekolah & Kontak** → isian **Lokasi Google Maps** di bagian Data SMA dan Data SMP. Buka Google Maps, cari sekolahnya, klik **Bagikan → Salin link**, lalu tempel. Boleh juga kode **Sematkan peta**, koordinat (`-5.13, 119.49`), atau alamat. Link pendek `maps.app.goo.gl` dibuka otomatis saat penerbitan (`admin/peta.js` + `scripts/sinkron.mjs`). Jika dikosongkan, peta memakai alamat sekolah.
 

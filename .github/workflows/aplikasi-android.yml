@@ -34,6 +34,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android-app/package-lock.json
+            android-app/widget/android/build.gradle
 
       - uses: actions/setup-node@v4
         with:
@@ -53,6 +57,13 @@ jobs:
           grep -n "versionCode\|versionName" android/app/build.gradle
           echo "VERSI=$VERSI" >> "$GITHUB_ENV"
 
+      # Memeriksa hitungan waktu shalat, tanggal Hijriah, dan tampilan widget (android-app/widget).
+      - name: Uji widget
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :darul-marhamah-widget:testReleaseUnitTest --no-daemon
+
       - name: Bangun APK
         working-directory: android-app/android
         run: |
@@ -62,8 +73,10 @@ jobs:
       # Kunci tanda tangan TIDAK disimpan di repo (repo ini publik).
       # Opsional: simpan kunci tetap di Settings → Secrets → Actions sebagai ANDROID_KEYSTORE_BASE64
       # dan ANDROID_KEYSTORE_PASSWORD agar versi APK berikutnya bisa dipasang menimpa versi lama.
-      # Tanpa secret itu, setiap build memakai kunci baru (APK baru perlu: hapus aplikasi lama, lalu pasang).
+      # Tanpa secret itu, setiap build memakai kunci baru (APK baru perlu: hapus aplikasi lama, lalu pasang),
+      # maka APK-nya hanya untuk dicoba dan TIDAK diterbitkan di Releases.
       - name: Tanda tangani APK
+        id: kunci
         env:
           KUNCI_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KUNCI_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -71,8 +84,9 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           if [ -n "$KUNCI_BASE64" ] && [ -n "$KUNCI_PASSWORD" ]; then
             echo "$KUNCI_BASE64" | base64 -d > "$RUNNER_TEMP/kunci.jks"
+            echo "tetap=ya" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 belum diisi, memakai kunci sementara."
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 belum diisi, memakai kunci sementara. APK ini tidak diterbitkan di Releases."
             KUNCI_PASSWORD="$(openssl rand -hex 16)"
             keytool -genkeypair -keystore "$RUNNER_TEMP/kunci.jks" -alias darulmarhamah -keyalg RSA -keysize 2048 \
               -validity 10000 -storepass "$KUNCI_PASSWORD" -keypass "$KUNCI_PASSWORD" \
@@ -93,11 +107,17 @@ jobs:
           path: android-app/DarulMarhamah.apk
 
       - name: Terbitkan di Releases
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.kunci.outputs.tetap == 'ya'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-v$VERSI"
-          gh release create "$TAG" DarulMarhamah.apk --target "$GITHUB_SHA" --latest \
+          # Dibaca aplikasi yang sudah terpasang untuk menawarkan pembaruan (android-app/widget, paket pembaruan).
+          jq -n --arg versi "$VERSI" --argjson kode "${{ github.run_number }}" \
+            --arg sha256 "$(sha256sum DarulMarhamah.apk | cut -d' ' -f1)" \
+            --argjson ukuran "$(stat -c %s DarulMarhamah.apk)" --rawfile catatan catatan-rilis.txt \
+            '{versi: $versi, kode: $kode, sha256: $sha256, ukuran: $ukuran, catatan: $catatan}' > versi.json
+          cat versi.json
+          gh release create "$TAG" DarulMarhamah.apk versi.json --target "$GITHUB_SHA" --latest \
             --title "Aplikasi Android Darul Marhamah $VERSI" \
             --notes "Unduh **DarulMarhamah.apk** di bawah ini, buka file-nya di HP Android, lalu pilih Pasang/Install. Jika muncul peringatan 'sumber tidak dikenal', izinkan pemasangan dari browser/File Manager Anda."
