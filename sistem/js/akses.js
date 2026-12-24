@@ -64,8 +64,15 @@
     const rapi = t => String(t).toLowerCase().replace(/&/g, 'dan').replace(/[^a-z]/g, ''), baru = DM.levelAwal().filter(x => x.id.startsWith('wakasek-') && !L.some(l => l.id === x.id || rapi(l.nama) === rapi(x.nama))), i = L.findIndex(l => l.id === 'kepala');
     L.splice(i < 0 ? L.length : i + 1, 0, ...baru);
   }
+  // Izin unduh nilai baru ada sejak menu Akademik digabung. Data dari versi sebelumnya belum punya, sehingga Admin Program dianggap
+  // haknya kurang dan level yang memuat izin itu (Wakasek Kurikulum & Tahfizh, Bidang Kurikulum) hilang dari pilihannya.
+  function izinUnduhNilai(L) {
+    const di = id => L.findIndex(l => l.id === id), dariLama = di('kurikulum') > di('wali'), awal = DM.levelAwal();
+    for (const l of L) { if (l.penuh || l.wali || !l.akses || !l.akses.nilai || !(dariLama || l.id === 'admin-program')) continue; const b = awal.find(x => x.id === l.id); if (b ? (b.akses.nilai || '').includes('x') : l.akses.nilai.includes('u')) l.akses.nilai = rapikan('nilai', l.akses.nilai + 'x'); }
+    if (dariLama && di('ppdb') < 0) L.splice(di('uks') < 0 ? L.length : di('uks'), 0, awal.find(l => l.id === 'ppdb'));
+  }
   DM.siapkan = function (d) {
-    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses; if (d.tabel.level && !d.akademik) lengkapiIzin(d.tabel.level); if (d.tabel.level && !(d.akademik > 1)) izinKurikulum(d); d.akademik = 2; if (d.tabel.level && !d.absenHalaqah) izinAbsen(d); d.absenHalaqah = 1; if (d.tabel.level && !d.wakasek) tambahWakasek(d.tabel.level); d.wakasek = 1; DM.siapkanAkademik(d); DM.petaSambung.pisahMapel(d.tabel);
+    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses; if (d.tabel.level && !d.akademik) lengkapiIzin(d.tabel.level); if (d.tabel.level && !(d.akademik > 1)) izinKurikulum(d); d.akademik = 2; if (d.tabel.level && !d.absenHalaqah) izinAbsen(d); d.absenHalaqah = 1; if (d.tabel.level && !d.wakasek) tambahWakasek(d.tabel.level); if (d.tabel.level && !(d.wakasek > 1)) izinUnduhNilai(d.tabel.level); d.wakasek = 2; DM.siapkanAkademik(d); DM.petaSambung.pisahMapel(d.tabel);
     const L = d.tabel.level = d.tabel.level || DM.levelAwal(), U = d.tabel.akun = d.tabel.akun || [];
     for (const t of DM.levelAwal().filter(x => x.tetap)) if (!L.some(x => x.id === t.id)) L.unshift(t);
     if (!U.some(a => a.level === 'utama' && a.aktif)) U.unshift({ id: 'akun-utama' + (U.some(a => a.id === 'akun-utama') ? DM.id() : ''), nama: 'Admin Utama', masuk: 'admin', level: 'utama', aktif: true });
