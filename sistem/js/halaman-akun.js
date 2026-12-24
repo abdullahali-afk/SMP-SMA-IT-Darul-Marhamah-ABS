@@ -7,7 +7,7 @@
   // Tabel centang izin per halaman, dikelompokkan sesuai menu.
   // ambilIzin(p) dan setIzin(p, huruf) menentukan sumbernya; batas(p, aksi) = boleh diberikan atau tidak.
   function matriks({ ambilIzin, setIzin, batas, beda, mati }) {
-    const kelompok = DM.MENU.map(m => {
+    const kelompok = DM.KELOMPOK_IZIN.map(m => {
       const hal = m.isi.filter(i => DM.aksiHalaman(i[0])); if (!hal.length) return null;
       const ringkas = h('small'), cepat = h('select', { 'aria-label': 'Akses cepat ' + m.nama, disabled: mati }, [['', 'Atur sekaligus'], ['0', 'Tertutup'], ['l', 'Lihat saja'], ['ltu', 'Lihat, tambah, ubah'], ['ltuhsx', 'Semua']].map(([v, l]) => h('option', { value: v }, l)));
       const badan = h('div'), saring = (p, a) => DM.rapikanAksi(p, [...a].filter(x => batas(p, x) || ambilIzin(p).includes(x)).join(''));

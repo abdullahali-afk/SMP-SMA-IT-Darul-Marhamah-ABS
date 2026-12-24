@@ -18,7 +18,7 @@
   /* ---------- Level bawaan ---------- */
   const semuaAksi = 'ltuhsx';
   const level = (id, nama, ket, per) => {
-    const akses = {}; for (const k in per || {}) { const g = DM.MENU.find(m => m.id === k); if (g) g.isi.forEach(i => { const a = rapikan(i[0], per[k]); if (a) akses[i[0]] = a; }); }
+    const akses = {}; for (const k in per || {}) { const g = DM.KELOMPOK_IZIN.find(m => m.id === k); if (g) g.isi.forEach(i => { const a = rapikan(i[0], per[k]); if (a) akses[i[0]] = a; }); }
     for (const k in per || {}) if (HALAMAN.includes(k.replace('#', '')) && k[0] === '#') akses[k.slice(1)] = rapikan(k.slice(1), per[k]);
     return { id, nama, ket, akses };
   };
@@ -40,7 +40,7 @@
   // Melengkapi data lama atau data kosong supaya selalu ada satu Admin Utama yang aktif
   // Data dari versi sebelum menu Akademik digabung: beri izin yang setara untuk halaman barunya
   function lengkapiIzin(L) {
-    const awal = DM.levelAwal(), baru = [].concat(...['akademik', 'kurikulum'].map(g => DM.MENU.find(m => m.id === g).isi.map(i => i[0])));
+    const awal = DM.levelAwal(), baru = [].concat(...['akademik', 'kurikulum'].map(g => DM.KELOMPOK_IZIN.find(m => m.id === g).isi.map(i => i[0])));
     for (const l of L) { if (l.penuh || l.wali || !l.akses) continue; const b = awal.find(x => x.id === l.id), n = l.akses.nilai || '', k = l.akses.mapel || '';
       for (const p of baru) if (l.akses[p] == null) { const a = b ? b.akses[p] || '' : ['ajar', 'guru-wali', 'pantau-guru', 'jadwal'].includes(p) ? rapikan(p, k.includes('u') ? A : n || k ? (p === 'jadwal' ? 'l' : '') : '') : ['hadir', 'rps', 'tugas', 'soal', 'dokumen', 'ujian'].includes(p) ? rapikan(p, n.includes('u') ? A : n) : ''; if (a) l.akses[p] = a; } }
     if (!L.some(l => l.id === 'kurikulum' || l.nama === 'Bidang Kurikulum')) L.push(awal.find(l => l.id === 'kurikulum'));

@@ -81,11 +81,12 @@
   DM.MENU = [
     { id: 'santri', nama: 'Santri', ikon: 'santri', isi: [['santri', 'Data santri', 1], ['tambah-santri', 'Tambah santri'], ['bagi-kelas', 'Bagi kelas'], ['bagi-halaqah', 'Bagi halaqah'], ['kelas', 'Daftar kelas', 1], ['halaqah', 'Daftar halaqah', 1]] },
     { id: 'tahfidz', nama: 'Tahfidz', ikon: 'buku', isi: [['setoran-ziyadah', 'Setoran ziyadah'], ['setoran-murojaah', "Setoran muroja'ah"], ['setoran-tahsin', 'Tahsin'], ['capaian', 'Target & capaian'], ['tasmi', "Ujian tasmi'", 1], ['jilid', 'Kenaikan jilid', 1], ['rekap-halaqah', 'Rekap kehadiran']] },
-    { id: 'akademik', nama: 'Akademik', ikon: 'topi', isi: [['jadwal', 'Jadwal mengajar', 0, 'Pembelajaran'], ['hadir', 'Daftar hadir & jurnal', 0, 'Pembelajaran'], ['rps', 'RPS', 0, 'Pembelajaran'], ['dokumen', 'Dokumen elektronik', 1, 'Pembelajaran'],
+    { id: 'akademik', nama: 'Akademik', ikon: 'topi', isi: [
+      ['ajar', 'Pembagian mengajar', 0, 'Kurikulum & jadwal'], ['susun-jadwal', 'Susun jadwal', 0, 'Kurikulum & jadwal'], ['jam-ajar', 'Jam pelajaran', 0, 'Kurikulum & jadwal'], ['kelas-wali', 'Kelas & wali kelas', 0, 'Kurikulum & jadwal'], ['mapel', 'Mata pelajaran', 0, 'Kurikulum & jadwal'], ['atur-nilai', 'Bobot nilai & hadir', 0, 'Kurikulum & jadwal'], ['guru-ajar', 'Guru & akun', 0, 'Kurikulum & jadwal'],
+      ['jadwal', 'Jadwal mengajar', 0, 'Pembelajaran'], ['hadir', 'Daftar hadir & jurnal', 0, 'Pembelajaran'], ['rps', 'RPS', 0, 'Pembelajaran'], ['dokumen', 'Dokumen elektronik', 1, 'Pembelajaran'],
       ['nilai', 'Input nilai', 0, 'Penilaian'], ['tugas', 'Tugas & ujian', 1, 'Penilaian'], ['ujian', 'Ujian online', 0, 'Penilaian'], ['soal', 'Bank soal', 0, 'Penilaian'], ['rapor', 'Rapor & rekap kelas', 0, 'Penilaian'],
-      ['guru-wali', 'Bimbingan guru wali', 0, 'Penilaian'],
+      ['bagi-wali', 'Bagi guru wali', 0, 'Guru wali & pemantauan'], ['guru-wali', 'Bimbingan guru wali', 0, 'Guru wali & pemantauan'], ['pantau-guru', 'Pantau semua guru', 0, 'Guru wali & pemantauan'],
       ['ekskul', 'Ekstrakurikuler', 1, 'Kegiatan'], ['anggota_ekskul', 'Peserta ekskul', 1, 'Kegiatan'], ['dokumentasi', 'Dokumentasi', 1, 'Kegiatan']] },
-    { id: 'kurikulum', nama: 'Kurikulum & Jadwal', ikon: 'jam', isi: [['ajar', 'Pembagian mengajar'], ['susun-jadwal', 'Jadwal'], ['kelas-wali', 'Kelas & wali'], ['mapel', 'Mata pelajaran'], ['bagi-wali', 'Guru wali'], ['jam-ajar', 'Jam pelajaran'], ['guru-ajar', 'Guru & akun'], ['atur-nilai', 'Bobot nilai & hadir'], ['pantau-guru', 'Pantau semua guru']] },
     { id: 'bahasa', nama: 'Bahasa', ikon: 'bahasa', isi: [['setoran-bahasa', 'Halaqah bahasa'], ['kosakata', 'Bank kosakata', 1]] },
     { id: 'asrama', nama: 'Kesantrian', ikon: 'perisai', isi: [['izin', 'Perizinan', 1], ['poin', 'Pelanggaran & prestasi', 1], ['peringkat-poin', 'Rekap poin'], ['mutabaah', "Mutaba'ah yaumiyah"], ['kamar', 'Kamar'], ['jenguk', 'Kunjungan wali', 1], ['kiriman', 'Kiriman barang', 1], ['telepon', 'Telepon', 1], ['laundry', 'Laundry', 1]] },
     { id: 'kesehatan', nama: 'Kesehatan', ikon: 'hati', isi: [['uks', 'Kunjungan UKS', 1], ['obat', 'Persediaan obat', 1]] },
@@ -98,6 +99,9 @@
     { id: 'alumni', nama: 'Alumni', ikon: 'bendera', isi: [['alumni', 'Data alumni', 1], ['ijazah', 'Pengambilan ijazah', 1], ['pengabdian', 'Pengabdian', 1]] },
     { id: 'atur', nama: 'Pengaturan', ikon: 'gir', isi: [['akun', 'Akun pengguna'], ['level', 'Level admin'], ['riwayat', 'Riwayat perubahan'], ['sambungan', 'Sambungan online'], ['cadangan', 'Cadangan data']] }
   ];
+  // Izin untuk mengatur kurikulum dipisah dari izin mengajar, walaupun menunya satu: guru punya izin Akademik tanpa ikut mengatur
+  const ATUR_KURIKULUM = ['ajar', 'susun-jadwal', 'jam-ajar', 'kelas-wali', 'mapel', 'atur-nilai', 'guru-ajar', 'bagi-wali', 'pantau-guru'];
+  DM.KELOMPOK_IZIN = [].concat(...DM.MENU.map(m => m.id !== 'akademik' ? [m] : [Object.assign({}, m, { isi: m.isi.filter(i => !ATUR_KURIKULUM.includes(i[0])) }), { id: 'kurikulum', nama: 'Akademik: mengatur kurikulum & jadwal', ikon: 'jam', isi: m.isi.filter(i => ATUR_KURIKULUM.includes(i[0])) }]));
   DM.grupDari = a => { const g = DM.MENU.find(m => m.isi.some(i => i[0] === a)); return g && g.id; };
   DM.namaBaris = (t, r) => {
     if (!r) return '-'; if (r.nama) return r.nama; if ((T[t] || {}).label && r.id) return T[t].label(r);

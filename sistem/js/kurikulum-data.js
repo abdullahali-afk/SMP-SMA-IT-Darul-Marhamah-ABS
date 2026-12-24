@@ -1,4 +1,4 @@
-/* Penghubung antara menu Kurikulum & Jadwal (kurikulum.js, asalnya dari Panel Admin) dan data di sistem ini.
+/* Penghubung antara bagian Kurikulum & jadwal (kurikulum.js, asalnya dari Panel Admin) dan data di sistem ini.
  * kurikulum.js membaca dan menulis tabel ag_* seperti di Portal Guru. Di sini setiap permintaan itu diterjemahkan
  * ke tabel lokal lewat DM.petaSambung. Bila sedang tersambung, sambung.js yang mengirimkan perubahannya.
  *

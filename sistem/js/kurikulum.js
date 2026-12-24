@@ -1,4 +1,4 @@
-/* Menu Kurikulum & Jadwal, dibawa dari Panel Admin (admin/kurikulum.js v31) supaya isi dan caranya sama.
+/* Bagian Kurikulum & Jadwal di menu Akademik, dibawa dari Panel Admin (admin/kurikulum.js v31) supaya isi dan caranya sama.
  * Kelas & wali, pembagian mengajar, jam pelajaran, hari mengajar guru, jadwal otomatis tanpa bentrok, dan bobot nilai.
  * Datanya lewat window.DMA (kurikulum-data.js), yang menulis ke tabel di sistem ini dan menjaga batas program.
  * Yang berbeda dari Panel Admin: alamat halaman, semester mengikuti semester berjalan, tab sesuai izin akun,
@@ -35,8 +35,8 @@ function barisKomponen(x, i, ks, gambarK, hitung) {
 }
 const JAM_AWAL = () => [['07:30', '08:10'], ['08:10', '08:50'], ['08:50', '09:30'], ['09:45', '10:25'], ['10:25', '11:05'], ['11:05', '11:45'], ['13:00', '13:40'], ['13:40', '14:20']].map(([mulai, selesai]) => ({ mulai, selesai }));
 const ATUR_AWAL = () => ({ hari: [1, 2, 3, 4, 5, 6], jam: JAM_AWAL(), jml: { 5: 5 }, bobot: {} });
-const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Jadwal'], ['kelas', '🏫', 'Kelas & Wali'], ['mapel', '📚', 'Mata Pelajaran'], ['guruwali', '🧭', 'Guru Wali'], ['jam', '⏰', 'Jam Pelajaran'], ['guru', '🙋', 'Guru & Akun'], ['bobot', '⚖️', 'Bobot Nilai & Hadir']];
-const J = 'Kurikulum & Jadwal';
+const TAB = [['pembagian', '👥', 'Pembagian Mengajar'], ['jadwal', '📅', 'Susun Jadwal'], ['jam', '⏰', 'Jam Pelajaran'], ['kelas', '🏫', 'Kelas & Wali'], ['mapel', '📚', 'Mata Pelajaran'], ['bobot', '⚖️', 'Bobot Nilai & Hadir'], ['guru', '🙋', 'Guru & Akun'], ['guruwali', '🧭', 'Bagi Guru Wali']];
+const judulTab = () => (TAB.find(t => t[0] === ST.tab) || TAB[0])[2];
 const menit = (t) => window.Penjadwal.menit(t);
 const jpE = (e, jam) => window.Penjadwal.jpEntri(e, jam);
 const urutNama = (a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { numeric: true });
@@ -237,7 +237,7 @@ function panelKosongkan(c) {
       h('ol', { style: 'margin:6px 0 0 18px' },
         semuaKosong ? h('li', null, h('a', { href: D().alamat('guru') }, 'Buat akun guru'), ' (tab Guru & Akun, bisa unggah Excel).') : null,
         h('li', null, 'Isi pembagian mengajar: klik "⬇ Unduh templat pembagian" di bagian atas halaman ini, isi di Excel, lalu "⬆ Unggah pembagian".'),
-        h('li', null, 'Jadwal tersusun otomatis tanpa bentrok. Periksa di tab ', h('a', { href: D().alamat('jadwal') }, 'Jadwal'), '.'))));
+        h('li', null, 'Jadwal tersusun otomatis tanpa bentrok. Periksa di tab ', h('a', { href: D().alamat('jadwal') }, 'Susun Jadwal'), '.'))));
   }
   (async () => {
     const { data, error } = await d.sb.rpc('ag_kurikulum_daftar_akun');
@@ -311,13 +311,13 @@ async function halaman(tab) {
   if (ST.berjalan !== window.DM.periode()) { ST.berjalan = window.DM.periode(); ST.periode = periodeAwal(); }
   const kunci = d.programSaya();
   ST.program = kunci || ST.program || baca('kur-program') || 'tahfizh';
-  d.kerangka(J, 'Memuat…');
+  d.kerangka(judulTab(), 'Memuat…');
   const awal = location.hash;
   try { ST.data = await muat(); } catch (e) {
     if (location.hash !== awal) return;
     const m = (e && (e.message || '')) + ' ' + (e && e.code || '');
     const belum = /PGRST20[0-9]|42P01|42703|does not exist|schema cache|could not find/i.test(m);
-    return d.kerangka(J, null, h('div', { class: 'pesan ' + (belum ? 'peringatan' : 'galat') }, belum
+    return d.kerangka(judulTab(), null, h('div', { class: 'pesan ' + (belum ? 'peringatan' : 'galat') }, belum
       ? h('span', null, 'Fitur Bidang Kurikulum belum dipasang di database. Buka Supabase → SQL Editor → New query, tempel seluruh isi file ', h('b', null, 'supabase/kurikulum.sql'), ', lalu klik Run. Setelah itu muat ulang halaman ini.')
       : galat(e)));
   }
@@ -348,7 +348,7 @@ function gambar() {
   requestAnimationFrame(() => { const a = tab.querySelector('.aktif'); if (a) tab.scrollLeft = a.offsetLeft - tab.offsetLeft - 40; });
   const isi0 = { pembagian: tabPembagian, jadwal: tabJadwal, kelas: tabKelas, mapel: tabMapel, guruwali: tabGuruWali, jam: tabJam, guru: tabGuru, bobot: tabBobot }[ST.tab](c);
   const isi = ST.tab === 'pembagian' ? [].concat(isi0, panelKosongkan(c)) : isi0;
-  d.kerangka(J, (kunci ? 'Hanya untuk ' + d.namaProgram(c.prog) + '. ' : '') + (d.daring() ? 'Tersambung: perubahan di sini langsung tampil di Portal Guru, begitu juga sebaliknya.' : 'Perubahan di sini dipakai di jadwal, daftar hadir, dan nilai.'),
+  d.kerangka(judulTab(), (kunci ? 'Hanya untuk ' + d.namaProgram(c.prog) + '. ' : '') + (d.daring() ? 'Tersambung: perubahan di sini langsung tampil di Portal Guru, begitu juga sebaliknya.' : 'Perubahan di sini dipakai di jadwal, daftar hadir, dan nilai.'),
     h('div', { class: 'kur-panel kur-atas' }, saklar,
       h('div', { class: 'kur-periode' }, h('div', null, h('label', null, 'Tahun ajaran'), pTa), h('div', null, h('label', null, 'Semester'), pSem), jadikan,
         h('p', { class: 'ket' }, ST.data.guru.length + ' guru · ' + c.kelas.length + ' kelas · ' + c.ajar.length + ' pembagian di ' + d.namaProgram(c.prog) + '. ',
@@ -488,8 +488,8 @@ function laporanJadwalSemua(hasil, mode) {
     ...hasil.map(x => h('div', { style: 'margin-bottom:10px' }, h('b', null, x.np), x.pesan ? h('div', { class: 'pesan galat', style: 'margin-top:4px' }, 'Belum dijadwalkan: ' + x.pesan + '.')
       : x.gagal.length ? h('ul', { style: 'margin:4px 0 0' }, x.gagal.map(g => h('li', null, g.a.mapel + ' · ' + namaKelas(g.a.kelas_id) + ' (' + namaGuru(g.a.guru_id) + '): kurang ' + g.sisa + ' JP.', g.alasan ? [' ', h('small', null, g.alasan)] : null)))
       : h('span', null, ' · semua lengkap ✓'))),
-    kurang ? h('p', { class: 'ket' }, mode === 'ulang' ? 'Sisa JP ini tidak muat: periksa hari mengajar guru, jumlah jam per hari, atau JP per pekan. Atur manual di tab Jadwal bila perlu.'
-      : 'Coba "Susun ulang semua" agar jam yang sudah ada ikut digeser (jam 🔒 tetap). Atau atur manual di tab Jadwal.') : null];
+    kurang ? h('p', { class: 'ket' }, mode === 'ulang' ? 'Sisa JP ini tidak muat: periksa hari mengajar guru, jumlah jam per hari, atau JP per pekan. Atur manual di tab Susun Jadwal bila perlu.'
+      : 'Coba "Susun ulang semua" agar jam yang sudah ada ikut digeser (jam 🔒 tetap). Atau atur manual di tab Susun Jadwal.') : null];
   const ulang = kurang && mode !== 'ulang' ? h('button', { class: 'btn btn-emas', type: 'button', onclick: async () => {
     if (!confirm('Susun ulang semua jadwal? Jam pelajaran yang sudah ada bisa berpindah (yang dikunci 🔒 tetap). Hasil langsung disimpan dan tampil di Portal Guru.')) return;
     D().sibuk(ulang, true, 'Menyusun ulang…'); const r = await jadwalkanSemua('ulang'); tutup(); laporanJadwalSemua(r, 'ulang');
@@ -501,7 +501,7 @@ function laporanJadwalSemua(hasil, mode) {
 function tombolJadwalSemua(kelas) {
   const d = D(), kunci = d.programSaya();
   const btn = h('button', { class: 'btn btn-emas' + (kelas ? ' ' + kelas : ''), type: 'button', title: 'Jadwalkan semua pembagian yang belum lengkap sekaligus (SMP, SMA, dan semua program disusun bersama), tanpa bentrok, rapi tanpa jam kosong, lalu langsung disimpan', onclick: async () => {
-    if (ST.draf && drafBerubah(ctx()).length && !confirm('Ada perubahan jadwal yang belum disimpan di tab Jadwal; perubahan itu akan dibatalkan. Lanjutkan?')) return;
+    if (ST.draf && drafBerubah(ctx()).length && !confirm('Ada perubahan jadwal yang belum disimpan di tab Susun Jadwal; perubahan itu akan dibatalkan. Lanjutkan?')) return;
     ST.draf = null; d.bersih();
     d.sibuk(btn, true, 'Menjadwalkan semua…');
     let r; try { r = await jadwalkanSemua('lengkapi'); } catch (e) { d.sibuk(btn, false, label); return toast('Gagal: ' + galat(e), true); }
@@ -551,7 +551,7 @@ function unduhTemplatPembagian(c, mapelAda) {
       ['2. Nama Guru dipilih dari daftar (lembar "Daftar"). Guru yang belum ada di daftar ditambahkan dulu di bagian Guru & Akun.'],
       ['3. Mata Pelajaran dipilih dari daftar. Daftar mapel SMP dan SMA diatur Bidang Kurikulum di tab "Mata Pelajaran"; mapel yang tidak ada di daftar jenjang kelasnya ditolak.'],
       ['4. JP per Pekan wajib (contoh 4). Maks JP Berurutan bawaan 2. Jumlah pertemuan (baris RPS) mengikuti jumlah pekan semester yang diatur di tab Pembagian: ' + pekanSemester(c) + ' pekan.'],
-      ['5. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Pembagian → "Unggah pembagian". Jadwal disusun otomatis tanpa bentrok.'],
+      ['5. Simpan file (tetap .xlsx), lalu unggah di Akademik → Pembagian mengajar → "Unggah pembagian". Jadwal disusun otomatis tanpa bentrok.'],
       ['6. Pembagian yang sudah ada tidak digandakan. Mapel di kelas yang sudah dipegang guru lain dilewati (ubah lewat tombol Ubah).'],
       ['Program: ' + D().namaProgram(c.prog) + ' · ' + ST.periode.ta + ' ' + ST.periode.sem]] }]);
   L.unduh('templat-pembagian-' + amanFile(D().namaProgram(c.prog)) + '-' + amanFile(ST.periode.ta + ' ' + ST.periode.sem) + '.xlsx', blob);
@@ -634,7 +634,7 @@ function dialogUnggahPembagian(c, baris, namaFile, mapelAda) {
       else {
         const kurang = r.r.gagal.reduce((n, g) => n + g.sisa, 0);
         r.r.gagal.forEach(g => { ST.gagal[g.id] = g; });
-        pesan += kurang ? ' ' + kurang + ' JP belum dapat jam kosong; lihat tab Jadwal.' : ' Semua langsung terjadwal tanpa bentrok.'; buruk = !!kurang;
+        pesan += kurang ? ' ' + kurang + ' JP belum dapat jam kosong; lihat tab Susun Jadwal.' : ' Semua langsung terjadwal tanpa bentrok.'; buruk = !!kurang;
       }
     }
     tutup(); toast(pesan, buruk); muatUlang();
@@ -753,7 +753,7 @@ function tabPembagian(c) {
       const kurang = hasil.r.gagal.reduce((n, g) => n + g.sisa, 0);
       rows.forEach(r => { r.jadwal = hasil.r.jadwal[r.id] || []; });
       hasil.r.gagal.forEach(g => { ST.gagal[g.id] = g; });
-      toast(kurang ? rows.length + ' pembagian disimpan. ' + kurang + ' JP belum dapat jam kosong; lihat tab Jadwal.' : rows.length + ' pembagian disimpan dan langsung terjadwal tanpa bentrok.', !!kurang);
+      toast(kurang ? rows.length + ' pembagian disimpan. ' + kurang + ' JP belum dapat jam kosong; lihat tab Susun Jadwal.' : rows.length + ' pembagian disimpan dan langsung terjadwal tanpa bentrok.', !!kurang);
     }
     muatUlang();
   } }, 'Simpan & jadwalkan otomatis');
@@ -792,7 +792,7 @@ function tabPembagian(c) {
     const ed = h('tr', { class: 'kur-editor' }, h('td', { colspan: 6 },
       h('div', { class: 'form-tambah' }, h('div', null, h('label', null, 'Guru'), eGuru), h('div', null, h('label', null, 'Mapel'), eMapel),
         h('div', null, h('label', null, 'JP per pekan'), eJp), h('div', null, h('label', null, 'Maks. JP berurutan'), eBlok)),
-      h('p', { class: 'ket', style: 'margin:8px 0' }, 'Ganti guru atau JP: jam pelajaran kelas ajar ini disusun ulang otomatis tanpa bentrok. Jam yang diatur manual bisa diubah di tab Jadwal.'),
+      h('p', { class: 'ket', style: 'margin:8px 0' }, 'Ganti guru atau JP: jam pelajaran kelas ajar ini disusun ulang otomatis tanpa bentrok. Jam yang diatur manual bisa diubah di tab Susun Jadwal.'),
       h('div', { style: 'display:flex;gap:8px' }, simpan, h('button', { class: 'btn btn-garis btn-kecil', type: 'button', onclick: () => ed.remove() }, 'Batal'))));
     tr.after(ed);
   }
@@ -1733,7 +1733,7 @@ function tabJam(c) {
     const { error } = await d.sb.from('ag_pengaturan').upsert({ program: c.prog, data });
     const r2 = !error && kirim.length ? await d.sb.rpc('ag_simpan_jadwal', { p_data: kirim }) : {};
     if (error) { d.sibuk(simpan, false, 'Simpan jam SMP & SMA'); return toast('Gagal: ' + galat(error), true); }
-    if (r2.error) { d.sibuk(simpan, false, 'Simpan jam SMP & SMA'); toast('Jam pelajaran disimpan, tetapi jadwal belum ikut disesuaikan: ' + galat(r2.error) + '. Klik "Susun ulang semua" di tab Jadwal.', true); return muatUlang(); }
+    if (r2.error) { d.sibuk(simpan, false, 'Simpan jam SMP & SMA'); toast('Jam pelajaran disimpan, tetapi jadwal belum ikut disesuaikan: ' + galat(r2.error) + '. Klik "Susun ulang semua" di tab Susun Jadwal.', true); return muatUlang(); }
     const pesan = 'Jam SMP & SMA ' + d.namaProgram(c.prog) + ' disimpan' + (kirim.length ? '; ' + kirim.length + ' jadwal mengajar ikut disesuaikan ke jam baru' : '') + '.';
     if (lepas || nBentrok) {
       // Isi lagi JP yang terlepas (JP hilang atau bentrok SMP/SMA) tanpa menggeser jadwal lain
@@ -1806,7 +1806,7 @@ function panelBanyakAkun(opsi) {
       { nama: 'Petunjuk', kolom: [{ judul: 'Petunjuk mengisi', lebar: 110 }], baris: [
         ['1. Satu guru per baris. Nama Lengkap dan Email wajib; email dipakai untuk masuk ke Portal Guru.'],
         ['2. Password boleh dikosongkan: sistem membuatkan password acak (minimal 6 karakter bila diisi sendiri).'],
-        ['3. Simpan file (tetap .xlsx), lalu unggah di Kurikulum & Jadwal → Guru & Akun → "Unggah file", klik "Buat semua akun".'],
+        ['3. Simpan file (tetap .xlsx), lalu unggah di Akademik → Guru & akun → "Unggah file", klik "Buat semua akun".'],
         ['4. Setelah selesai, unduh daftar akun & password untuk dibagikan ke guru.']] }])) }, '⬇ Unduh templat akun guru (Excel)'),
     h('button', { class: 'btn btn-garis', type: 'button', onclick: () => {
       const inp = h('input', { type: 'file', accept: '.xlsx,.csv,.txt,.xls', style: 'display:none', onchange: async () => {

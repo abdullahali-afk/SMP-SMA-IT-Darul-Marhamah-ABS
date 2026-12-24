@@ -1,10 +1,10 @@
-/* Pemantauan guru dan bimbingan guru wali. Pengaturannya ada di menu Kurikulum & Jadwal (kurikulum.js). */
+/* Pemantauan guru dan bimbingan guru wali. Pengaturannya ada di Akademik, bagian Kurikulum & jadwal (kurikulum.js). */
 (function (DM) {
   'use strict';
   const { h, ik, H, semua, ambil, simpanBanyak, toast, tbl, kepala, kosong, pilih, tabel, bilah, angka, fTgl } = DM;
   const nm = (t, i) => (ambil(t, i) || {}).nama || '-', persen = x => x == null ? '-' : angka(x, 0) + '%';
 
-  /* ---------- Pelengkap menu Kurikulum & Jadwal (dipakai kurikulum.js) ---------- */
+  /* ---------- Pelengkap bagian Kurikulum & jadwal (dipakai kurikulum.js) ---------- */
   DM.T.ajar.buka = r => '#/' + (DM.boleh('hadir') ? 'hadir/' + r.id : 'ajar');
   // Pembagian semester sebelumnya di satu program, siap disalin (tanpa RPS, hadir, dan nilai)
   DM.pembagianLalu = function (kodeProg, periode) {

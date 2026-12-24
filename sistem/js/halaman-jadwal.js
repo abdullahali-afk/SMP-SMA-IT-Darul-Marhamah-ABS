@@ -1,4 +1,4 @@
-/* Jadwal mengajar: per kelas, per guru, per hari, dan bisa digeser dengan menyeret. Penyusunan otomatis ada di menu Kurikulum & Jadwal. */
+/* Jadwal mengajar: per kelas, per guru, per hari, dan bisa digeser dengan menyeret. Penyusunan otomatis ada di Akademik, bagian Kurikulum & jadwal. */
 (function (DM) {
   'use strict';
   const { h, ik, H, semua, ambil, simpan, simpanBanyak, toast, tbl, kepala, kosong, pilih, tabel } = DM;
