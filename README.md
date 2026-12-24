@@ -121,6 +121,13 @@ Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saa
 - Izin `USE_EXACT_ALARM` dipakai agar widget berganti tepat waktu. Bila aplikasi kelak masuk Play Store, izin ini perlu ditinjau lagi.
 - Uji: `./gradlew :darul-marhamah-widget:testReleaseUnitTest` di `android-app/android` (`GAMBAR_WIDGET=/folder` menyimpan gambar widget).
 
+### Pembaruan dari dalam aplikasi
+Setiap aplikasi dibuka, versi terpasang dibandingkan dengan `versi.json` pada rilis terbaru. Bila ada yang lebih baru, muncul tawaran **Perbarui sekarang** yang mengunduh dan memasang APK tanpa keluar dari aplikasi. Kode: `android-app/widget/android/src/main/java/id/sch/darulmarhamah/pembaruan/`.
+
+- Kalimat "yang baru" di tawaran itu diambil dari `android-app/catatan-rilis.txt`. Ubah isinya setiap ada APK baru.
+- Pertama kali, Android meminta pengguna mengaktifkan "Izinkan dari sumber ini".
+- Perubahan website langsung terlihat di aplikasi dan tidak butuh pembaruan APK.
+
 APK hanya diterbitkan di Releases bila kunci tanda tangan tetap sudah disimpan di **Settings → Secrets and variables → Actions** sebagai `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD`. Tanpa kunci tetap, APK baru tidak bisa menimpa yang lama.
 
 ### Peta lokasi sekolah (Google Maps)

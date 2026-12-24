@@ -112,6 +112,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-v$VERSI"
-          gh release create "$TAG" DarulMarhamah.apk --target "$GITHUB_SHA" --latest \
+          # Dibaca aplikasi yang sudah terpasang untuk menawarkan pembaruan (android-app/widget, paket pembaruan).
+          jq -n --arg versi "$VERSI" --argjson kode "${{ github.run_number }}" \
+            --arg sha256 "$(sha256sum DarulMarhamah.apk | cut -d' ' -f1)" \
+            --argjson ukuran "$(stat -c %s DarulMarhamah.apk)" --rawfile catatan catatan-rilis.txt \
+            '{versi: $versi, kode: $kode, sha256: $sha256, ukuran: $ukuran, catatan: $catatan}' > versi.json
+          cat versi.json
+          gh release create "$TAG" DarulMarhamah.apk versi.json --target "$GITHUB_SHA" --latest \
             --title "Aplikasi Android Darul Marhamah $VERSI" \
             --notes "Unduh **DarulMarhamah.apk** di bawah ini, buka file-nya di HP Android, lalu pilih Pasang/Install. Jika muncul peringatan 'sumber tidak dikenal', izinkan pemasangan dari browser/File Manager Anda."

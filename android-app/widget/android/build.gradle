@@ -1,4 +1,4 @@
-// Modul widget layar utama. Dipasang otomatis ke aplikasi oleh `npx cap add android` / `npx cap sync`.
+// Bagian asli (native) aplikasi: widget layar utama dan pembaruan dari dalam aplikasi. Dipasang otomatis ke aplikasi oleh `npx cap add android` / `npx cap sync`.
 apply plugin: 'com.android.library'
 
 android {
@@ -46,8 +46,12 @@ repositories {
 }
 
 dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     testImplementation 'org.robolectric:robolectric:4.16'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     // Pasangan sdk = 34 di @Config; ganti bersama bila versi Robolectric atau sdk uji diubah.
     androidRobolectric('org.robolectric:android-all-instrumented:14-robolectric-10818077-i7') { transitive = false }
 }

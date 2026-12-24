@@ -2,7 +2,7 @@
   "name": "darul-marhamah-widget",
   "private": true,
   "version": "1.0.0",
-  "description": "Widget layar utama Android: waktu shalat, hitung mundur, dan tanggal Hijriah.",
+  "description": "Bagian asli aplikasi Android: widget waktu shalat dan pembaruan dari dalam aplikasi.",
   "capacitor": {
     "android": {
       "src": "android"

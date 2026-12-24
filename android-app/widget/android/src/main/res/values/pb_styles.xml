@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PbDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorAccent">#076D45</item>
+        <item name="colorPrimary">#076D45</item>
+    </style>
+</resources>
