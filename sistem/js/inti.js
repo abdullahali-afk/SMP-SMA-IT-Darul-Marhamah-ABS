@@ -54,8 +54,16 @@ window.DM = {};
   // Awal bulan Hijriah menurut Kalender Hijriah Indonesia (Kemenag) 2026 dan 2027, mulai Rajab 1447. Di luar rentang ini dipakai kalender Ummul Qura dari peramban.
   const BULAN_H = ['Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', "Sya'ban", 'Ramadhan', 'Syawal', "Dzulqa'dah", 'Dzulhijjah'];
   const AWAL_H = '2025-12-21 2026-01-20 2026-02-19 2026-03-21 2026-04-19 2026-05-18 2026-06-16 2026-07-16 2026-08-14 2026-09-13 2026-10-12 2026-11-11 2026-12-10 2027-01-09 2027-02-08 2027-03-10 2027-04-08 2027-05-08 2027-06-06 2027-07-06 2027-08-04 2027-09-02 2027-10-02 2027-10-31 2027-11-30 2027-12-29 2028-01-28'.split(' ');
+  // Penyesuaian oleh sekolah: aturHijriah = { semua: n, bulan: { '1448-9': n } }. Tanda + menambah angka tanggal Hijriah, jadi awal bulannya lebih cepat.
+  const aturH = () => D.aturHijriah || {}, geserSemua = () => aturH().semua || 0;
+  function bulanH(i) {
+    const b = (i + 6) % 12, t = 1447 + Math.floor((i + 6) / 12), kunci = t + '-' + (b + 1), k = (aturH().bulan || {})[kunci] || 0; return { b, t, kunci, k, mulai: geser(AWAL_H[i], -k - geserSemua()) };
+  }
+  // Bulan-bulan yang awalnya bisa disesuaikan sendiri-sendiri, beserta jumlah harinya
+  const daftarBulanH = () => AWAL_H.slice(0, -1).map((_, i) => { const x = bulanH(i); x.hari = selisih(x.mulai, bulanH(i + 1).mulai); return x; });
   function hijriah(s) {
-    if (s >= AWAL_H[0] && s < AWAL_H[AWAL_H.length - 1]) { let i = AWAL_H.length - 2; while (AWAL_H[i] > s) i--; return { h: selisih(AWAL_H[i], s) + 1, b: (i + 6) % 12, t: 1447 + Math.floor((i + 6) / 12) }; }
+    if (s >= bulanH(0).mulai && s < bulanH(AWAL_H.length - 1).mulai) { let i = AWAL_H.length - 2; while (bulanH(i).mulai > s) i--; const x = bulanH(i); return { h: selisih(x.mulai, s) + 1, b: x.b, t: x.t }; }
+    s = geser(s, geserSemua());
     try { const o = {}; for (const p of new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(keTgl(s))) o[p.type] = parseInt(p.value, 10); return o.day && o.month && o.year ? { h: o.day, b: o.month - 1, t: o.year } : null; } catch (e) { return null; /* peramban lama */ }
   }
   const fHijriah = s => { const x = s && hijriah(s); return x ? x.h + ' ' + BULAN_H[x.b] + ' ' + x.t + ' H' : ''; };
@@ -154,5 +162,5 @@ window.DM = {};
   }
   const wa = (no, teks) => 'https://wa.me/' + rapiHp(no).replace(/\D/g, '').replace(/^0/, '62') + (teks ? '?text=' + encodeURIComponent(teks) : '');
   const pukul = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, BULAN_H, hijriah, fHijriah, fTgl, fTglP, fBulan, angka, rp, id, uuid: id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, rapiHp, salahHp, pukul });
+  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, BULAN_H, daftarBulanH, hijriah, fHijriah, fTgl, fTglP, fBulan, angka, rp, id, uuid: id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, rapiHp, salahHp, pukul });
 })(window.DM);
