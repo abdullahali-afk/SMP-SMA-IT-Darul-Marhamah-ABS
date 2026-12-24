@@ -1,7 +1,6 @@
 /* Sistem Darul Marhamah: alat dasar dan penyimpanan.
- * Tahap ini BELUM online: semua data hanya ada di browser (localStorage).
- * Saat disambungkan ke Supabase, cukup ganti isi baca/tulis pada objek DM.simpanan;
- * halaman-halaman lain tidak menyentuh penyimpanan secara langsung.
+ * Data disimpan di browser (localStorage) lewat DM.simpanan; halaman lain tidak menyentuh penyimpanan secara langsung.
+ * Bila pengguna menyambungkannya, sambung.js menyamakan data itu dengan Portal Guru dan PPDB online.
  */
 window.DM = {};
 (function (DM) {
@@ -55,7 +54,8 @@ window.DM = {};
   const fBulan = s => { const d = keTgl(s + '-01'); return BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
   const angka = (x, n = 0) => Number(x || 0).toLocaleString('id-ID', { maximumFractionDigits: n });
   const rp = x => 'Rp' + angka(x);
-  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  // Id berbentuk uuid, sama dengan tabel di server
+  const id = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 
   /* ---------- Penyimpanan ---------- */
   const KUNCI = 'dm-sistem-v1';
@@ -66,8 +66,10 @@ window.DM = {};
   let D = { tabel: {}, akses: null, catatan: [] };
   let tunda, peta = {};
   const S = DM.S = { akun: '', prog: '', jenjang: '', anak: '', tema: '' };
-  const tulisSekarang = () => { clearTimeout(tunda); tunda = 0; if (!DM.simpanan.tulis(D)) toast('Penyimpanan browser penuh. Unduh cadangan lalu hapus data lama.'); };
-  const simpanNanti = () => { clearTimeout(tunda); tunda = setTimeout(tulisSekarang, 250); };
+  const tulisSekarang = () => { clearTimeout(tunda); tunda = 0; const ok = DM.simpanan.tulis(D); if (!ok) toast('Penyimpanan browser penuh. Unduh cadangan lalu hapus data lama.'); return ok; };
+  const simpanNanti = () => { clearTimeout(tunda); tunda = setTimeout(tulisSekarang, 250); if (DM.saatSimpan) DM.saatSimpan(); };
+  // Dipakai sambung.js setelah mengubah tabel langsung
+  DM.segarkanPeta = t => { if (t) peta[t] = null; else peta = {}; }; DM.tulisSekarang = tulisSekarang;
   addEventListener('pagehide', () => { if (tunda) tulisSekarang(); });
   addEventListener('visibilitychange', () => { if (document.hidden && tunda) tulisSekarang(); });
   const semua = t => D.tabel[t] || (D.tabel[t] = []);
@@ -133,5 +135,5 @@ window.DM = {};
   };
   const wa = (no, teks) => 'https://wa.me/' + String(no || '').replace(/\D/g, '').replace(/^0/, '62') + '?text=' + encodeURIComponent(teks);
   const pukul = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
+  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, uuid: id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
 })(window.DM);

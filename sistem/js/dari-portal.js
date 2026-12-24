@@ -5,11 +5,13 @@
   const { h, tbl, toast } = DM, salin = x => JSON.parse(JSON.stringify(x)), DINIYAH = /agama|hadi[st]|sirah|fiqih|fikih|a[qk]idah|akhlak|qur|tafsir|tajwid/i;
   const kelompok = n => /^bahasa/i.test(n) ? 'Bahasa' : DINIYAH.test(n) ? 'Diniyah' : 'Umum';
 
+  DM.kelompokMapel = kelompok;
   // Jam pelajaran Portal Guru berupa daftar jam; di sini jam mulai, lama, dan istirahat setelah JP ke berapa
   function jamDari(j) {
     const jam = j.jam || [], jeda = []; for (let i = 1; i < jam.length; i++) { const m = DM.menit(jam[i].mulai) - DM.menit(jam[i - 1].selesai); if (m > 0) jeda.push({ s: i, m }); }
     return { mulai: jam[0].mulai, lama: +j.lama_jp || DM.menit(jam[0].selesai) - DM.menit(jam[0].mulai), jml: jam.length, jeda, jmlHari: j.jml || {}, mulaiHari: j.mulai_hari || {} };
   }
+  DM.jamDari = jamDari;
 
   // Menambahkan isi berkas p ke tabel T. Isian yang hanya ada di sini (halaqah, kamar, wali santri) tidak disentuh.
   function masukkan(T, p) {
@@ -44,7 +46,7 @@
   // Data itu diisi sekali per browser. Isian percobaan yang pernah diubah disimpan dulu supaya bisa dikembalikan.
   const LAMA = 'dm-sistem-lama', bacaLama = () => { try { return JSON.parse(localStorage.getItem(LAMA)); } catch (e) { return null; } };
   DM.isiBawaan = function (baru) {
-    const b = window.DM_BAWAAN; if (!b || DM.pref.baca('bawaan', '') === b.diambil) return; const d = DM.data(); let diubah = !baru && (d.catatan || []).length > 0, ganti = true;
+    const b = window.DM_BAWAAN; if (!b || DM.sambung.pernah() || DM.pref.baca('bawaan', '') === b.diambil) return; const d = DM.data(); let diubah = !baru && (d.catatan || []).length > 0, ganti = true;
     if (!b.siswa.some(s => DM.ambil('santri', s.id))) {
       if (diubah) try { localStorage.setItem(LAMA, JSON.stringify(d)); } catch (e) { ganti = false; }
       if (ganti && !diubah) d.tabel.akun = []; DM.terimaPortal(b, ganti); DM.S.prog = DM.S.jenjang = '';

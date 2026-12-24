@@ -8,7 +8,7 @@
   const { S, semua, ambil } = DM;
   DM.AKSI = [['l', 'Lihat'], ['t', 'Tambah'], ['u', 'Ubah'], ['h', 'Hapus'], ['s', 'Setujui'], ['x', 'Unduh & cetak']];
   const KHUSUS = { capaian: 'lux', 'rekap-halaqah': 'lx', jadwal: 'lux', hadir: 'lux', rps: 'lu', nilai: 'lux', ujian: 'l', rapor: 'lx', 'guru-wali': 'lux', 'pantau-guru': 'lx', 'atur-akademik': 'lu', 'peringkat-poin': 'lx', mutabaah: 'lu', kamar: 'ltu', infaq: 'lux', 'absen-pegawai': 'lux', 'stok-dapur': 'lu', 'papan-ppdb': 'lu', kalender: 'l', akun: 'ltuh', riwayat: 'l' };
-  const HANYA_UTAMA = ['level', 'cadangan'];
+  const HANYA_UTAMA = ['level', 'cadangan', 'sambungan'];
   // Aksi yang memang ada di sebuah halaman
   DM.aksiHalaman = p => HANYA_UTAMA.includes(p) ? '' : KHUSUS[p] || (p.startsWith('setoran-') ? 'lu' : DM.T[p] ? 'ltuh' + (DM.T[p].alur ? 's' : '') + 'x' : '');
   const HALAMAN = [].concat(...DM.MENU.map(m => m.isi.map(i => i[0])));
@@ -32,6 +32,7 @@
     level('kurikulum', 'Bidang Kurikulum', 'Pembagian mengajar, jadwal, aturan nilai, dan pemantauan guru.', { santri: 'l', akademik: A, '#pegawai': 'l', '#agenda': 'ltuhx', '#kalender': 'l' }),
     level('guru', 'Guru', 'Mengisi RPS, daftar hadir, dan nilai kelas yang diajarnya sendiri.', { santri: 'l', akademik: 'ltuhx', '#kalender': 'l', '#jadwal': 'lx', '#ajar': 'l', '#mapel': 'l', '#guru-wali': 'lx', '#pantau-guru': '', '#atur-akademik': 'l', '#ekskul': 'l', '#anggota_ekskul': 'ltux', '#dokumentasi': 'ltux' }),
     level('bendahara', 'Bendahara', 'Tagihan, pembayaran, dan kas.', { santri: 'l', keuangan: A, sarpras: 'ltux', '#kalender': 'l' }),
+    level('ppdb', 'Panitia PPDB', 'Seleksi pendaftar, nilai tes, dan pengumuman kelulusan.', { ppdb: 'ltux', '#kalender': 'l' }),
     level('uks', 'Petugas UKS', 'Kunjungan UKS dan persediaan obat.', { santri: 'l', kesehatan: A, '#kalender': 'l' }),
     level('konselor', 'Konselor', 'Konseling dan perkembangan karakter.', { santri: 'l', bk: A, '#poin': 'l', '#kalender': 'l' }),
     Object.assign(level('wali', 'Wali Santri', 'Hanya melihat data anaknya sendiri dan mengajukan izin.'), { wali: true, tetap: true })
@@ -66,7 +67,7 @@
   // Akses khusus akun menggantikan izin level untuk halaman itu saja
   // Halaman ini mengikuti izin Data santri: menambah butuh izin tambah, membagi butuh izin ubah
   const TURUNAN = { 'tambah-santri': 't', 'bagi-kelas': 'u', 'bagi-halaqah': 'u' };
-  DM.izin = (a, p) => { if (TURUNAN[p]) return DM.izin(a, 'santri').includes(TURUNAN[p]) ? 'l' : ''; const L = DM.levelDari(a); return L.penuh ? (HANYA_UTAMA.includes(p) ? 'l' : DM.aksiHalaman(p)) : L.wali || HANYA_UTAMA.includes(p) ? '' : a.khusus && a.khusus[p] != null ? a.khusus[p] : L.akses[p] || ''; };
+  DM.izin = (a, p) => { if (p === 'sambungan' && DM.daring && DM.daring()) return 'l'; if (TURUNAN[p]) return DM.izin(a, 'santri').includes(TURUNAN[p]) ? 'l' : ''; const L = DM.levelDari(a); return L.penuh ? (HANYA_UTAMA.includes(p) ? 'l' : DM.aksiHalaman(p)) : L.wali || HANYA_UTAMA.includes(p) ? '' : a.khusus && a.khusus[p] != null ? a.khusus[p] : L.akses[p] || ''; };
   DM.boleh = (p, x) => DM.izin(DM.akun(), p).includes(x || 'l');
   DM.salahSatu = (...p) => p.some(x => DM.boleh(x));
   DM.penuh = a => !!DM.levelDari(a || DM.akun()).penuh;

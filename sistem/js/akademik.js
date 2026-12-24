@@ -72,7 +72,7 @@
   DM.tglJam = (p, n) => Array.from({ length: n }, (_, i) => (p && p.hadir._tgl && p.hadir._tgl[i]) || '');
   DM.kodeJam = (p, sid, n) => Array.from({ length: n }, (_, i) => { const c = ((p && p.hadir[sid]) || '')[i]; return 'HSIA'.includes(c || '-') ? c : ''; });
   DM.hitungHadir = function (a, pts, sids) {
-    const n = jpA(a), b = DM.atur(kelasA(a).program).hadir, c = { H: 0, S: 0, I: 0, A: 0, jam: 0, nilai: 0 };
+    const n = jpA(a), at = DM.atur(kelasA(a).program), b = (at.hadirMapel || {})[a.mapel] || at.hadir, c = { H: 0, S: 0, I: 0, A: 0, jam: 0, nilai: 0 };
     for (const p of pts) { const t = DM.tglJam(p, n); for (const s of sids) DM.kodeJam(p, s, n).forEach((k, i) => { if (t[i] && k) { c[k]++; c.jam++; c.nilai += (+b[k] || 0) / 100; } }); }
     c.persen = c.jam ? 100 * c.nilai / c.jam : null; return c;
   };

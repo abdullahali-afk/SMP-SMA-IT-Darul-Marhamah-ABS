@@ -6,7 +6,7 @@
   DM.urutNama = (a, b) => sama(a.nama, b.nama);
 
   /* ---------- Potongan kecil ---------- */
-  const NADA = { baik: ['Aktif', 'Lulus', 'Disetujui', 'Sudah kembali', 'Selesai', 'Sembuh', 'Prestasi', 'Baik', 'Lunas', 'Naik', 'Disahkan', 'Diserahkan', 'Dikembalikan', 'Kembali belajar', 'Daftar ulang', 'Berkembang baik', 'Masuk', 'Diambil', 'Sudah diambil', 'Sesuai target', 'Dibeli', 'Ya', 'Baru dibuat', 'Diterbitkan'], awas: ['Diajukan', 'Menunggu', 'Di pos', 'Istirahat', 'Baru', 'Mengulang', 'Cuti', 'Dipinjam', 'Dilaporkan', 'Sebagian', 'Rusak ringan', 'Perlu bimbingan', 'Dipantau', 'Diusulkan', 'Diproses', 'Sedikit tertinggal', 'Stok menipis', 'Segera kedaluwarsa'], buruk: ['Ditolak', 'Dirujuk', 'Pelanggaran', 'Rusak berat', 'Belum bayar', 'Nonaktif', 'Terlambat kembali', 'Lewat batas', 'Lewat tenggat', 'Kedaluwarsa', 'Keluar', 'Tertinggal', 'Tidak lulus', 'Dibatalkan'] };
+  const NADA = { baik: ['Aktif', 'Lulus', 'Disetujui', 'Sudah kembali', 'Selesai', 'Sembuh', 'Prestasi', 'Baik', 'Lunas', 'Naik', 'Disahkan', 'Diserahkan', 'Dikembalikan', 'Kembali belajar', 'Daftar ulang', 'Berkembang baik', 'Masuk', 'Diambil', 'Sudah diambil', 'Sesuai target', 'Dibeli', 'Ya', 'Baru dibuat', 'Diterbitkan'], awas: ['Diajukan', 'Menunggu', 'Di pos', 'Istirahat', 'Baru', 'Mengulang', 'Cuti', 'Cadangan', 'Menunggu pemeriksaan', 'Dipinjam', 'Dilaporkan', 'Sebagian', 'Rusak ringan', 'Perlu bimbingan', 'Dipantau', 'Diusulkan', 'Diproses', 'Sedikit tertinggal', 'Stok menipis', 'Segera kedaluwarsa'], buruk: ['Ditolak', 'Dirujuk', 'Pelanggaran', 'Rusak berat', 'Belum bayar', 'Nonaktif', 'Terlambat kembali', 'Lewat batas', 'Lewat tenggat', 'Kedaluwarsa', 'Keluar', 'Tertinggal', 'Tidak lulus', 'Dibatalkan'] };
   const nada = v => Object.keys(NADA).find(k => NADA[k].includes(v)) || 'netral';
   const pil = v => v ? h('span', { class: 'pil ' + nada(v) }, v) : '';
   const tbl = (teks, onclick, o = {}) => h('button', { type: 'button', class: 'tbl ' + (o.c || ''), onclick, disabled: o.mati, title: o.judul, 'aria-label': o.judul }, o.ik && ik(o.ik), teks && h('span', null, teks));
@@ -23,7 +23,7 @@
   DM.panel = function (judul, isi, kaki, o = {}) {
     if (tutupAktif) tutupAktif();
     const asal = document.activeElement;
-    const d = h('dialog', { class: 'panel ' + (o.c || ''), 'aria-label': judul }, h('div', { class: 'panel-atas' }, h('h2', null, judul), h('button', { type: 'button', class: 'ikon', 'aria-label': 'Tutup', onclick: () => tutup() }, ik('x'))), h('div', { class: 'panel-isi' }, isi), kaki && h('div', { class: 'panel-kaki' }, kaki));
+    const d = h('dialog', { class: 'panel ' + (o.c || ''), 'aria-label': judul }, h('div', { class: 'panel-atas' }, h('h2', null, judul), !o.tetap && h('button', { type: 'button', class: 'ikon', 'aria-label': 'Tutup', onclick: () => tutup() }, ik('x'))), h('div', { class: 'panel-isi' }, isi), kaki && h('div', { class: 'panel-kaki' }, kaki));
     const tutup = () => { if (tutupAktif === tutup) tutupAktif = null; d.close(); d.remove(); if (asal && asal.isConnected) asal.focus(); };
     d.addEventListener('cancel', e => { e.preventDefault(); if (!o.jaga || !o.jaga()) tutup(); });
     d.addEventListener('mousedown', e => { if (e.target === d && (!o.jaga || !o.jaga())) tutup(); });
@@ -96,7 +96,8 @@
     return g;
   }
   DM.formulir = function (t, baris, selesai, o = {}) {
-    const kunci = (o.kunci || []).concat(T[t].alur && !DM.boleh(t, 's') ? ['status'] : []), m = Object.assign({}, T[t], { kolom: T[t].kolom.filter(k => !kunci.includes(k.k)) }), r = Object.assign({}, baris), baru = !r.id; let berubah = false; if (baru && m.bawaan) { const b = m.bawaan(); for (const k in b) if (r[k] == null) r[k] = b[k]; }
+    if (T[t].tolakBaru && !(baris && baris.id)) return T[t].tolakBaru();
+    const kunci = (o.kunci || []).concat(T[t].tetap || [], T[t].alur && !DM.boleh(t, 's') ? ['status'] : []), m = Object.assign({}, T[t], { kolom: T[t].kolom.filter(k => !kunci.includes(k.k)) }), r = Object.assign({}, baris), baru = !r.id; let berubah = false; if (baru && m.bawaan) { const b = m.bawaan(); for (const k in b) if (r[k] == null) r[k] = b[k]; }
     if (baru) for (const k of T[t].kolom) if (r[k.k] == null) { if (k.j === 'tgl' && k.k === 'tgl' && k.w) r[k.k] = DM.tgl(); if (k.k === 'status' || k.k === 'tahap') r[k.k] = k.p[0]; if (k.k === 'program') r.program = S.prog || DM.akun().prog || undefined; if (k.k === 'jenjang') r.jenjang = S.jenjang || DM.akun().jenjang || undefined; }
     const pesan = h('p', { class: 'galat', role: 'alert' }), galat = {};
     const f = h('form', { class: 'form', id: 'f-' + t, novalidate: true, onsubmit: e => { e.preventDefault(); kirim(); } }, m.kolom.map(k => { const id = 'k-' + k.k; return [m.bagian && m.bagian[k.k] && h('h3', { class: 'lebar' }, m.bagian[k.k]), h('div', { class: 'isian' + (k.j === 'panjang' ? ' lebar' : '') }, h('label', { for: id }, k.l, k.w && h('span', { 'aria-hidden': 'true' }, ' *')), isian(k, r, id, () => { berubah = true; galat[k.k].textContent = ''; }, m), galat[k.k] = h('small', { class: 'galat' }))]; }), pesan);
@@ -105,13 +106,14 @@
       pesan.textContent = ''; if (awal) { const e = document.getElementById('k-' + awal); if (e) e.focus(); return; }
       const lain = m.periksa && m.periksa(r); if (lain) { pesan.textContent = lain; return; }
       if (!DM.isWali() && !DM.dalam(r, t)) { pesan.textContent = 'Data ini di luar program, jenjang, atau santri yang bisa Anda kelola saat ini.'; return; }
-      simpan(t, r); tutup(); toast(baru ? 'Tersimpan.' : 'Perubahan tersimpan.'); selesai && selesai(r);
+      if (m.sebelum) m.sebelum(r); simpan(t, r); tutup(); toast(baru ? 'Tersimpan.' : 'Perubahan tersimpan.'); selesai && selesai(r);
       if (lagi === true) { const n = {}; for (const k of m.kolom) if (['tgl', 'kelas', 'ekskul', 'ajar', 'mapel', 'guru', 'tingkat', 'bab', 'jenis', 'tema', 'bahasa', 'program', 'jenjang'].includes(k.k)) n[k.k] = r[k.k]; DM.formulir(t, n, selesai); }
     };
     const tutup = DM.panel((baru ? 'Tambah ' : 'Ubah ') + m.nama.toLowerCase(), f, [baru && !o.kunci && tbl('Simpan & tambah lagi', () => kirim(true)), h('button', { type: 'submit', class: 'tbl utama', form: 'f-' + t }, 'Simpan')], { jaga: () => { if (berubah) { pesan.textContent = 'Isian belum disimpan. Tekan Simpan, atau tombol silang untuk membuang.'; return true; } } });
     const p = f.querySelector('input,select'); if (baru && p && !p.closest('.bungkus-usul')) p.focus();
   };
   DM.hapusBaris = (t, r, selesai) => {
+    if (T[t].tolakHapus) return DM.panel('Tidak dihapus dari sini', h('p', null, T[t].tolakHapus), null, { c: 'kecil' });
     const pakai = Object.keys(T).filter(x => T[x].kolom.some(k => k.j === 'ref' && k.p === t && semua(x).some(b => b[k.k] === r.id))).map(x => T[x].nama);
     if (t === 'halaqah' && semua('sesi').some(x => x.halaqah === r.id)) pakai.push('Setoran halaqah');
     if (t === 'santri' && semua('sesi').some(x => x.isi[r.id])) pakai.push('Setoran halaqah');
@@ -196,7 +198,7 @@
     gambar(); return wadah;
   };
   function rincian(t, r, ulang, ubah) {
-    const m = T[t], tutup = DM.panel(DM.namaBaris(t, r), h('dl', { class: 'rinci' }, m.kolom.map(k => [h('dt', null, k.l), h('dd', null, sel(k, r) || '-')]), (m.hitung || []).map(([l, f]) => [h('dt', null, l), h('dd', null, f(r))])), ubah && [tbl('Ubah', () => { tutup(); DM.formulir(t, r, ulang); }, { c: 'utama' })]);
+    const m = T[t], tutup = DM.panel(DM.namaBaris(t, r), h('dl', { class: 'rinci' }, m.kolom.map(k => [h('dt', null, k.l), h('dd', null, sel(k, r) || '-')]), (m.hitung || []).map(([l, f]) => [h('dt', null, l), h('dd', null, f(r))])), [m.tombolRinci && m.tombolRinci(r), ubah && tbl('Ubah', () => { tutup(); DM.formulir(t, r, ulang); }, { c: 'utama' })]);
   }
 
   /* ---------- Hitungan bersama ---------- */
