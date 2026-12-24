@@ -89,9 +89,10 @@ window.DM = {};
   // Nilai disimpan per kelas, jadi harus ikut saat santri pindah kelas
   function pindahNilai(sid, dari, ke) {
     if (!dari || !ke) return;
-    for (const n of semua('nilai').filter(x => x.kelas === dari && x.isi[sid])) {
-      const b = semua('nilai').find(x => x.kelas === ke && x.mapel === n.mapel) || simpan('nilai', { kelas: ke, mapel: n.mapel, isi: {} }, true);
-      b.isi[sid] = n.isi[sid]; delete n.isi[sid];
+    for (const a of DM.ajarPeriode(a => a.kelas === dari)) {
+      const n = DM.barisNilai(a), t = n && n.data[sid] && DM.ajarPeriode(x => x.kelas === ke && x.mapel === a.mapel)[0]; if (!t) continue;
+      const b = DM.barisNilai(t) || simpan('nilai', { ajar: t.id, data: {} }, true);
+      b.data[sid] = n.data[sid]; delete n.data[sid];
     }
   }
   // Menyimpan banyak baris sebagai satu kegiatan; hasilnya fungsi untuk mengurungkan semuanya
@@ -108,6 +109,8 @@ window.DM = {};
   }
   DM.gantiSemua = d => { D = DM.siapkan(d); peta = {}; tulisSekarang(); };
   DM.data = () => D;
+  // Menjalankan f dengan tabel lain untuk sementara (dipakai saat membuat data contoh)
+  DM.pinjam = (T, f) => { const lama = D; D = { tabel: T, catatan: [] }; peta = {}; try { return f(); } finally { D = lama; peta = {}; } };
 
   /* ---------- Pesan, unduhan, preferensi ---------- */
   function toast(teks, tombol, aksi) {

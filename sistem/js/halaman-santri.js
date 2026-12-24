@@ -125,7 +125,7 @@
 
   /* ========== Bagi kelas & bagi halaqah ========== */
   const PB = { kelas: { t: 'kelas', judul: 'Bagi Kelas', satu: 'kelas', grup: s => s.program + '|' + s.jenjang }, halaqah: { t: 'halaqah', judul: 'Bagi Halaqah', satu: 'halaqah', grup: s => s.program } }, stB = { kelas: { g: '', q: '', k: '', pilih: new Set() }, halaqah: { g: '', q: '', k: '', pilih: new Set() } };
-  const ROMAWI = { VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 }, tingkat = o => { const a = o.nama.toUpperCase().match(/\b(XII|XI|X|IX|VIII|VII|1[0-2]|[7-9])\b/); return a ? ROMAWI[a[1]] || +a[1] : 0; };
+  const tingkat = DM.tingkat;
   function halamanBagi(t) {
     const P = PB[t], st = stB[t], kls = t === 'kelas', G = kls ? [].concat(...DM.PROG.map(p => DM.JENJANG.map(j => [p + '|' + j, j + ' ' + p]))) : DM.PROG.map(p => [p, 'Program ' + p]), aktif = DM.santri(), ada = G.filter(([v]) => { const [p, j] = v.split('|'); return DM.cocok({ program: p, jenjang: j }); });
     const tanpa = s => !ambil(t, s[t]); if (!ada.some(g => g[0] === st.g)) st.g = (ada.find(g => aktif.some(s => P.grup(s) === g[0] && tanpa(s))) || ada[0] || [''])[0]; const [pr, jn] = st.g.split('|');

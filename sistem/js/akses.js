@@ -7,7 +7,7 @@
   'use strict';
   const { S, semua, ambil } = DM;
   DM.AKSI = [['l', 'Lihat'], ['t', 'Tambah'], ['u', 'Ubah'], ['h', 'Hapus'], ['s', 'Setujui'], ['x', 'Unduh & cetak']];
-  const KHUSUS = { capaian: 'lux', 'rekap-halaqah': 'lx', nilai: 'lu', rapor: 'lx', 'peringkat-poin': 'lx', mutabaah: 'lu', kamar: 'ltu', infaq: 'lux', 'absen-pegawai': 'lux', 'stok-dapur': 'lu', 'papan-ppdb': 'lu', kalender: 'l', akun: 'ltuh', riwayat: 'l' };
+  const KHUSUS = { capaian: 'lux', 'rekap-halaqah': 'lx', jadwal: 'lux', hadir: 'lux', rps: 'lu', nilai: 'lux', ujian: 'l', rapor: 'lx', 'guru-wali': 'lux', 'pantau-guru': 'lx', 'atur-akademik': 'lu', 'peringkat-poin': 'lx', mutabaah: 'lu', kamar: 'ltu', infaq: 'lux', 'absen-pegawai': 'lux', 'stok-dapur': 'lu', 'papan-ppdb': 'lu', kalender: 'l', akun: 'ltuh', riwayat: 'l' };
   const HANYA_UTAMA = ['level', 'cadangan'];
   // Aksi yang memang ada di sebuah halaman
   DM.aksiHalaman = p => HANYA_UTAMA.includes(p) ? '' : KHUSUS[p] || (p.startsWith('setoran-') ? 'lu' : DM.T[p] ? 'ltuh' + (DM.T[p].alur ? 's' : '') + 'x' : '');
@@ -29,15 +29,23 @@
     level('kepala', 'Kepala Sekolah', 'Melihat semua laporan dan menyetujui pengajuan.', { santri: 'lx', tahfidz: 'lx', akademik: 'lx', bahasa: 'lx', asrama: 'lsx', kesehatan: 'l', keuangan: 'lx', pegawai: 'lsx', sarpras: 'lsx', ppdb: 'lx', kegiatan: A, alumni: 'lx' }),
     level('musyrifah', 'Musyrifah Tahfidz', 'Mengisi setoran dan target halaqah.', { santri: 'l', tahfidz: 'ltux', bahasa: 'ltu', '#kalender': 'l' }),
     level('asrama', 'Musyrifah Asrama', 'Izin, poin, kamar, dan kegiatan harian asrama.', { santri: 'l', asrama: 'ltux', kesehatan: 'l', '#kalender': 'l' }),
-    level('guru', 'Guru', 'Mengisi nilai dan dokumentasi pembelajaran.', { santri: 'l', akademik: 'ltux', '#kalender': 'l', '#mapel': 'l' }),
+    level('kurikulum', 'Bidang Kurikulum', 'Pembagian mengajar, jadwal, aturan nilai, dan pemantauan guru.', { santri: 'l', akademik: A, '#pegawai': 'l', '#agenda': 'ltuhx', '#kalender': 'l' }),
+    level('guru', 'Guru', 'Mengisi RPS, daftar hadir, dan nilai kelas yang diajarnya sendiri.', { santri: 'l', akademik: 'ltuhx', '#kalender': 'l', '#jadwal': 'lx', '#ajar': 'l', '#mapel': 'l', '#guru-wali': 'lx', '#pantau-guru': '', '#atur-akademik': 'l', '#ekskul': 'l', '#anggota_ekskul': 'ltux', '#dokumentasi': 'ltux' }),
     level('bendahara', 'Bendahara', 'Tagihan, pembayaran, dan kas.', { santri: 'l', keuangan: A, sarpras: 'ltux', '#kalender': 'l' }),
     level('uks', 'Petugas UKS', 'Kunjungan UKS dan persediaan obat.', { santri: 'l', kesehatan: A, '#kalender': 'l' }),
     level('konselor', 'Konselor', 'Konseling dan perkembangan karakter.', { santri: 'l', bk: A, '#poin': 'l', '#kalender': 'l' }),
     Object.assign(level('wali', 'Wali Santri', 'Hanya melihat data anaknya sendiri dan mengajukan izin.'), { wali: true, tetap: true })
   ];
   // Melengkapi data lama atau data kosong supaya selalu ada satu Admin Utama yang aktif
+  // Data dari versi sebelum menu Akademik digabung: beri izin yang setara untuk halaman barunya
+  function lengkapiIzin(L) {
+    const awal = DM.levelAwal(), baru = DM.MENU.find(m => m.id === 'akademik').isi.map(i => i[0]);
+    for (const l of L) { if (l.penuh || l.wali || !l.akses) continue; const b = awal.find(x => x.id === l.id), n = l.akses.nilai || '', k = l.akses.mapel || '';
+      for (const p of baru) if (l.akses[p] == null) { const a = b ? b.akses[p] || '' : ['ajar', 'guru-wali', 'pantau-guru', 'atur-akademik', 'jadwal'].includes(p) ? rapikan(p, k.includes('u') ? A : n || k ? (p === 'jadwal' ? 'l' : '') : '') : ['hadir', 'rps', 'tugas', 'soal', 'dokumen', 'ujian'].includes(p) ? rapikan(p, n.includes('u') ? A : n) : ''; if (a) l.akses[p] = a; } }
+    if (!L.some(l => l.id === 'kurikulum' || l.nama === 'Bidang Kurikulum')) L.push(awal.find(l => l.id === 'kurikulum'));
+  }
   DM.siapkan = function (d) {
-    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses;
+    d.tabel = d.tabel || {}; d.catatan = d.catatan || []; delete d.akses; if (d.tabel.level && !d.akademik) lengkapiIzin(d.tabel.level); d.akademik = 1; DM.siapkanAkademik(d);
     const L = d.tabel.level = d.tabel.level || DM.levelAwal(), U = d.tabel.akun = d.tabel.akun || [];
     for (const t of DM.levelAwal().filter(x => x.tetap)) if (!L.some(x => x.id === t.id)) L.unshift(t);
     if (!U.some(a => a.level === 'utama' && a.aktif)) U.unshift({ id: 'akun-utama' + (U.some(a => a.id === 'akun-utama') ? DM.id() : ''), nama: 'Admin Utama', masuk: 'admin', level: 'utama', aktif: true });
@@ -45,7 +53,7 @@
       const pg = d.tabel.pegawai, cari = j => pg.find(p => p.jabatan === j), sn = d.tabel.santri || [];
       const tambah = (jab, level, o) => { const p = cari(jab); if (p) U.push(Object.assign({ id: 'akun-' + level, nama: p.nama, masuk: level, level, pegawai: p.id, aktif: true }, o)); };
       U.push({ id: 'akun-takhassus', nama: 'Admin Takhassus', masuk: 'admin.takhassus', level: 'admin-program', prog: 'Takhassus', aktif: true }, { id: 'akun-tahfizh', nama: 'Admin Tahfizh', masuk: 'admin.tahfizh', level: 'admin-program', prog: 'Tahfizh', aktif: true });
-      tambah('Kepala Sekolah', 'kepala'); tambah('Musyrifah Tahfidz', 'musyrifah', { milik: true }); tambah('Musyrifah Asrama', 'asrama'); tambah('Guru', 'guru'); tambah('Bendahara', 'bendahara'); tambah('Petugas UKS', 'uks'); tambah('Konselor', 'konselor');
+      tambah('Kepala Sekolah', 'kepala'); tambah('Musyrifah Tahfidz', 'musyrifah', { milik: true }); tambah('Musyrifah Asrama', 'asrama'); tambah('Guru', 'guru'); U.push({ id: 'akun-kurikulum', nama: 'Bidang Kurikulum', masuk: 'kurikulum', level: 'kurikulum', aktif: true }); tambah('Bendahara', 'bendahara'); tambah('Petugas UKS', 'uks'); tambah('Konselor', 'konselor');
       if (sn[0]) U.push({ id: 'akun-wali', nama: sn[0].wali || 'Wali contoh', masuk: 'wali', level: 'wali', anak: [sn[0].id], aktif: true });
     }
     return d;
@@ -70,7 +78,7 @@
     if (t === 'santri') return punya('halaqah', o.halaqah, 'guru') || punya('kelas', o.kelas, 'wali') || punya('kamar', o.kamar, 'musyrifah');
     return t === 'halaqah' ? o.guru === p : t === 'kelas' ? o.wali === p : t === 'kamar' ? o.musyrifah === p : true;
   };
-  DM.dalam = (r, t) => { const s = r.santri && ambil('santri', r.santri); return s ? DM.cocok(s, 'santri') : DM.cocok(r, t); };
+  DM.dalam = (r, t) => { if (t === 'ajar') return DM.ajarDalam(r); if ((DM.T[t] || {}).milikGuru) return r.ajar ? DM.ajarDalam(ambil('ajar', r.ajar)) : DM.semuaGuru() || (!!DM.akun().pegawai && r.guru === DM.akun().pegawai); const s = r.santri && ambil('santri', r.santri); return s ? DM.cocok(s, 'santri') : DM.cocok(r, t); };
   DM.milikku = t => semua(t).filter(r => DM.dalam(r, t));
   DM.santri = f => semua('santri').filter(s => s.status === 'Aktif' && DM.cocok(s, 'santri') && (!f || f(s))).sort(DM.urutNama);
 

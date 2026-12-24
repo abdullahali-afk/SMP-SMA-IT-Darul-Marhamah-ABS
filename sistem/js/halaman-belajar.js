@@ -1,4 +1,4 @@
-/* Halaqah, capaian, nilai, rapor. */
+/* Halaqah: setoran, capaian, dan rekap kehadiran. */
 (function (DM) {
   'use strict';
   const { h, ik, semua, ambil, simpan, toast, fTgl, angka, S, H, pil, tbl, kepala, kosong, bilah, pilih, tabel } = DM;
@@ -64,34 +64,5 @@
       h('div', { class: 'saring' }, h('input', { type: 'month', value: bR, 'aria-label': 'Bulan', onchange: e => { bR = e.target.value; DM.gambar(); } }), pilih([['ziyadah', 'Ziyadah'], ['murojaah', "Muroja'ah"], ['tahsin', 'Tahsin'], ['bahasa', 'Bahasa']], jR, v => { jR = v; DM.gambar(); }, 'Jenis')),
       h('section', { class: 'kartu' }, h('h2', null, 'Pengisian oleh pengampu'), h('ul', { class: 'baris' }, hq.map(q => { const n = ses.filter(x => x.halaqah === q.id).length, m = Math.max(1, ...hq.map(z => ses.filter(x => x.halaqah === z.id).length)); return h('li', null, h('div', null, h('b', null, q.nama), h('small', null, nm('pegawai', q.guru))), h('span', { class: 'persen' }, bilah(100 * n / m), h('b', null, n + ' kali'))); }))),
       h('div', { class: 'kartu rapat' }, o.length ? tabel(jd, o.map(br)) : kosong('Belum ada kehadiran pada bulan ini.')));
-  };
-
-  /* ---------- Nilai & rapor ---------- */
-  const BOBOT = { t: 40, p: 30, a: 30 };
-  DM.nilaiAkhir = r => { let j = 0, b = 0; for (const k in BOBOT) if (r && r[k] !== '' && r[k] != null) { j += r[k] * BOBOT[k]; b += BOBOT[k]; } return b ? j / b : 0; };
-  const adaNilai = r => r && Object.keys(BOBOT).some(k => r[k] !== '' && r[k] != null), pred = (n, k) => { const i = (100 - k) / 3; return n >= k + 2 * i ? 'A' : n >= k + i ? 'B' : n >= k ? 'C' : 'D'; };
-  let kN = '', mN = '';
-  const kelasAda = () => DM.milikku('kelas'), pilihKelas = () => { const a = kelasAda(); if (!a.some(k => k.id === kN)) kN = (a[0] || {}).id; return pilih(a.map(k => [k.id, k.nama]), kN, v => { DM.saatPindah && DM.saatPindah(); kN = v; DM.gambar(); }, 'Kelas'); };
-  H.nilai = function () {
-    const ubah = DM.boleh('nilai', 'u'), pk = pilihKelas(), mp = semua('mapel'); if (!mp.some(m => m.id === mN)) mN = (mp[0] || {}).id; const m = ambil('mapel', mN);
-    if (!kN || !m) return h('div', null, kepala('Input Nilai'), kosong('Lengkapi data kelas dan mata pelajaran dulu.'));
-    const sn = semua('santri').filter(s => s.status === 'Aktif' && s.kelas === kN).sort(DM.urutNama), n = semua('nilai').find(x => x.kelas === kN && x.mapel === mN) || { kelas: kN, mapel: mN, isi: {} };
-    const kol = [['t', 'Tugas & harian'], ['p', 'PTS'], ['a', 'PAS']];
-    const br = sn.map(s => {
-      const akhir = h('b'), prd = h('span'), up = () => { const r = n.isi[s.id]; akhir.textContent = adaNilai(r) ? angka(DM.nilaiAkhir(r), 0) : '-'; prd.replaceChildren(adaNilai(r) ? h('span', { class: 'nl' + (DM.nilaiAkhir(r) < m.kkm ? ' buruk' : '') }, pred(DM.nilaiAkhir(r), +m.kkm)) : '-'); }; up();
-      return [s.nama].concat(kol.map(([k, l]) => h('input', { type: 'number', min: 0, max: 100, inputmode: 'decimal', class: 'n', disabled: !ubah, 'aria-label': l + ' ' + s.nama, value: (n.isi[s.id] || {})[k] ?? '', oninput: e => { let v = e.target.value; if (v !== '') { v = Number(v); if (v > 100 || v < 0) { v = Math.max(0, Math.min(100, v)); e.target.value = v; toast('Nilai antara 0 dan 100.'); } } n.isi[s.id] = Object.assign({}, n.isi[s.id], { [k]: v }); if (!n.id) Object.assign(n, simpan('nilai', n, true)); else DM.simpanNanti(); up(); }, onkeydown: e => { if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const td = e.target.closest('td'), tr = e.key === 'ArrowUp' ? td.parentNode.previousSibling : td.parentNode.nextSibling, x = tr && tr.cells[td.cellIndex].querySelector('input'); if (x) { x.focus(); x.select(); } } })), [akhir, prd]);
-    });
-    return h('div', null, kepala('Input Nilai', 'KKM ' + m.nama + ' ' + m.kkm + '. Bobot: tugas & harian 40%, PTS 30%, PAS 30%. Tersimpan otomatis.', DM.boleh('rapor') && h('a', { class: 'tbl', href: '#/rapor' }, h('span', null, 'Lihat rapor'))),
-      h('p', { class: 'info' }, 'Saat digabungkan nanti, nilai di sini diambil dari Portal Guru, jadi guru cukup mengisi satu kali.'), h('div', { class: 'saring' }, pk, pilih(mp.map(x => [x.id, x.nama]), mN, v => { mN = v; DM.gambar(); }, 'Mata pelajaran')), h('div', { class: 'kartu rapat' }, sn.length ? tabel(['Santri', 'Tugas', 'PTS', 'PAS', { l: 'Akhir', a: 1 }, 'Predikat'], br, { c: 'nilai' }) : kosong('Belum ada santri di kelas ini.')));
-  };
-  H.rapor = function () {
-    const cx = DM.boleh('rapor', 'x'), pk = pilihKelas(), k = ambil('kelas', kN), mp = semua('mapel'), nl = Object.fromEntries(semua('nilai').filter(n => n.kelas === kN).map(n => [n.mapel, n.isi]));
-    const a = semua('santri').filter(s => s.status === 'Aktif' && s.kelas === kN).map(s => { const v = mp.map(m => adaNilai((nl[m.id] || {})[s.id]) ? DM.nilaiAkhir(nl[m.id][s.id]) : null), ada = v.filter(x => x != null); return { s, v, j: ada.reduce((x, y) => x + y, 0), r: ada.length ? ada.reduce((x, y) => x + y, 0) / ada.length : 0 }; }).sort((x, y) => y.j - x.j); a.forEach((x, i) => { x.p = i && Math.abs(a[i - 1].j - x.j) < 1e-9 ? a[i - 1].p : i + 1; });
-    const lembar = x => { const s = x.s, hd = DM.hadir(s.id), c = DM.capaian(s); return h('article', { class: 'lembar' }, h('h1', null, 'Laporan Hasil Belajar'), h('dl', { class: 'rinci' }, [['Nama', s.nama], ['NIS', s.nis], ['Kelas', k.nama], ['Peringkat', x.p + ' dari ' + a.length]].map(([p, q]) => [h('dt', null, p), h('dd', null, q)])),
-      tabel(['Mata pelajaran', { l: 'KKM', a: 1 }, { l: 'Nilai', a: 1 }, 'Predikat'], mp.map((m, i) => [m.nama, m.kkm, x.v[i] == null ? '-' : angka(x.v[i], 0), x.v[i] == null ? '-' : pred(x.v[i], +m.kkm)]).concat([[h('b', null, 'Rata-rata'), '', h('b', null, angka(x.r, 1)), '']]), { c: 'polos' }),
-      h('p', null, h('b', null, 'Tahfidz: '), DM.juz(DM.hafalan(s)) + (c ? ', ' + c.status.toLowerCase() : '') + '. ', h('b', null, 'Kehadiran halaqah: '), hd.H + ' hadir, ' + hd.I + ' izin, ' + hd.S + ' sakit, ' + hd.A + ' alpa.'), h('div', { class: 'ttd' }, ['Wali santri', 'Wali kelas', 'Kepala sekolah'].map((l, i) => h('div', null, l, h('span', null, i === 1 ? nm('pegawai', k.wali) : i === 2 ? (semua('pegawai').find(p => p.jabatan === 'Kepala Sekolah') || {}).nama : s.wali))))); };
-    const jd = [{ l: 'Peringkat', a: 1 }, 'Santri'].concat(mp.map(m => ({ l: m.nama, a: 1 })), [{ l: 'Jumlah', a: 1 }, { l: 'Rata-rata', a: 1 }]), br = x => [x.p, x.s.nama].concat(x.v.map(n => n == null ? '-' : angka(n, 0)), [angka(x.j, 0), angka(x.r, 1)]);
-    return h('div', null, kepala('Rapor & Peringkat', 'Daftar kumpulan nilai per kelas.', cx && tbl('Excel', () => DM.unduh('nilai-' + (k ? k.nama : '') + '.csv', DM.keCSV([jd.map(j => j.l || j)].concat(a.map(br)))), { ik: 'unduh' }), cx && tbl('Cetak daftar', () => DM.cetak('Daftar Kumpulan Nilai ' + k.nama, tabel(jd, a.map(br), { c: 'polos' })), { ik: 'cetak' }), cx && tbl('Cetak semua rapor', () => DM.cetak('', a.map(lembar)), { ik: 'cetak', c: 'utama', mati: !a.length })),
-      h('div', { class: 'saring' }, pk), h('div', { class: 'kartu rapat' }, a.length ? tabel(jd.concat(''), a.map(x => br(x).concat(cx && tbl('Rapor', () => DM.cetak('', lembar(x)), { c: 'mini' })))) : kosong('Belum ada santri di kelas ini.')));
   };
 })(window.DM);

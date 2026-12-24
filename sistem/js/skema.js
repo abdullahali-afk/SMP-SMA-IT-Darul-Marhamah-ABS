@@ -17,7 +17,20 @@
   t('kelas', 'Kelas', [['nama', 'Nama kelas', 'teks', null, '*'], ['program', 'Program', 'pilih', PROG, '*'], ['jenjang', 'Jenjang', 'pilih', JENJANG, '*'], PEG('wali', 'Wali kelas')]);
   t('halaqah', 'Halaqah', [['nama', 'Nama halaqah', 'teks', null, '*'], ['program', 'Program', 'pilih', PROG, '*'], PEG('guru', 'Pengampu', '*'), ['ruang', 'Tempat'], ['jam', 'Jam', 'teks']]);
   t('kamar', 'Kamar', [['nama', 'Nama kamar', 'teks', null, '*'], ['lantai', 'Lantai', 'pilih', ['1', '2', '3']], ['program', 'Program', 'pilih', PROG, '*'], ['isi', 'Kapasitas', 'angka', null, '*'], PEG('musyrifah', 'Musyrifah')]);
-  t('mapel', 'Mata Pelajaran', [['nama', 'Mata pelajaran', 'teks', null, '*'], ['kel', 'Kelompok', 'pilih', ['Diniyah', 'Umum', 'Bahasa', 'Muatan lokal'], '*'], ['kkm', 'KKM', 'angka', null, '*']]);
+  t('mapel', 'Mata Pelajaran', [['nama', 'Mata pelajaran', 'teks', null, '*'], ['kel', 'Kelompok', 'pilih', ['Diniyah', 'Umum', 'Bahasa', 'Muatan lokal'], '*'], ['kkm', 'KKM', 'nilai', null, '*'], ['program', 'Program', 'pilih', PROG], ['jenjang', 'Jenjang', 'pilih', JENJANG]], { ket: 'Kosongkan program atau jenjang bila mapel dipakai di semuanya. KKM di sini berlaku untuk semua guru.' });
+
+  // milikGuru: tanpa izin memantau, guru hanya melihat miliknya sendiri
+  const AJAR = ['ajar', 'Kelas ajar', 'ref', 'ajar', '*'], punyaku = () => ({ guru: DM.akun().pegawai || '' });
+  t('ajar', 'Pembagian Mengajar', [['kelas', 'Kelas', 'ref', 'kelas', '*'], ['mapel', 'Mata pelajaran', 'ref', 'mapel', '*'], PEG('guru', 'Guru', '*'), ['jp', 'JP per pekan', 'angka', null, '*'], ['blok', 'JP sekali masuk', 'angka', null, '-'], ['ruang', 'Ruang', 'teks', null, '-']], {
+    ket: 'Siapa mengajar apa, di kelas mana. Jadwal, RPS, daftar hadir, dan nilai semuanya mengikuti daftar ini.', satuan: 'kelas ajar', label: r => DM.namaAjar(r), bawaan: () => ({ periode: DM.periode(), jadwal: [], rencana: { materi: [] }, jp: 2, blok: 2 }),
+    hitung: [['Terjadwal', r => DM.jpTerjadwal(r) + ' dari ' + r.jp + ' JP'], ['RPS', r => { const x = DM.rps(r); return x.n + '/' + x.t; }]], awas: r => DM.jpTerjadwal(r) > r.jp && 'Kelebihan JP',
+    periksa: r => { const k = DM.ambil('kelas', r.kelas), m = DM.ambil('mapel', r.mapel); if (r.jp < 1 || r.jp > 12 || r.jp % 1) return 'JP per pekan antara 1 dan 12.'; if (r.blok && (r.blok < 1 || r.blok % 1 || r.blok > r.jp)) return 'JP sekali masuk tidak boleh melebihi JP per pekan.'; if ((m.program && m.program !== k.program) || (m.jenjang && m.jenjang !== k.jenjang)) return m.nama + ' bukan mapel untuk kelas ini.'; const x = DM.ajarPeriode(a => a.id !== r.id && a.kelas === r.kelas && a.mapel === r.mapel)[0]; return x ? DM.namaAjar(r) + ' sudah diajar ' + ((DM.ambil('pegawai', x.guru) || {}).nama || 'guru lain') + '.' : ''; },
+    saringRef: (r, t) => o => { const k = DM.ambil('kelas', r.kelas); return t !== 'mapel' || !k || ((!o.program || o.program === k.program) && (!o.jenjang || o.jenjang === k.jenjang)); },
+    dipakai: r => [DM.pertemuan(r).length && 'Daftar hadir', DM.barisNilai(r) && 'Nilai'].filter(Boolean)
+  });
+  t('tugas', 'Tugas & Ujian', [['tgl', 'Tanggal', 'tgl', null, '*'], ['judul', 'Judul', 'teks', null, '*'], ['jenis', 'Jenis', 'pilih', ['Tugas', 'Ulangan Harian', 'Praktik', 'Proyek', 'PTS', 'PAS / PAT', 'Remedial'], '*'], AJAR, ['tenggat', 'Tenggat', 'tgl'], ['isi', 'Petunjuk', 'panjang', null, '-'], ['tautan', 'Tautan soal / materi', 'tautan']], { milikGuru: 1, bawaan: punyaku, periksa: r => r.tenggat && r.tenggat < r.tgl ? 'Tenggat tidak boleh sebelum tanggal diberikan.' : '', hitung: [['Status', r => { const k = DM.tgl(); return r.tgl > k ? 'Akan datang' : (r.tenggat || r.tgl) >= k ? 'Berjalan' : 'Selesai'; }]] });
+  t('soal', 'Bank Soal', [['mapel', 'Mata pelajaran', 'ref', 'mapel', '*'], ['tingkat', 'Tingkat', 'pilih', ['VII', 'VIII', 'IX', 'X', 'XI', 'XII']], ['bab', 'Bab / materi'], ['jenis', 'Jenis', 'pilih', ['Pilihan ganda', 'Esai'], '*'], ['tanya', 'Pertanyaan', 'panjang', null, '*'], ['opsi', 'Pilihan jawaban (satu baris satu pilihan, khusus pilihan ganda)', 'panjang'], ['kunci', 'Kunci (khusus pilihan ganda)', 'pilih', ['A', 'B', 'C', 'D', 'E']], ['bahas', 'Jawaban esai / pembahasan', 'panjang']], { milikGuru: 1, satuan: 'soal', bawaan: punyaku, label: r => r.tanya, periksa: r => { if (r.jenis !== 'Pilihan ganda') return ''; const n = DM.opsiSoal(r).length; return n < 2 || n > 5 ? 'Tulis 2 sampai 5 pilihan jawaban, satu baris satu pilihan.' : !r.kunci || 'ABCDE'.indexOf(r.kunci) >= n ? 'Kunci harus salah satu dari pilihan yang ditulis.' : ''; } });
+  t('dokumen', 'Dokumen Elektronik', [['judul', 'Judul', 'teks', null, '*'], ['jenis', 'Jenis', 'pilih', ['Modul Ajar / RPP', 'ATP', 'Prota', 'Promes', 'KKTP', 'SK Mengajar', 'Laporan', 'Lainnya'], '*'], ['ajar', 'Kelas ajar (kosong = umum)', 'ref', 'ajar'], ['tautan', 'Tautan', 'tautan', null, '*']], { milikGuru: 1, ket: 'Tautan perangkat ajar guru: modul ajar, ATP, prota, promes, SK.', bawaan: punyaku });
 
   t('target', 'Target Hafalan', [SANTRI, ['mulai', 'Mulai', 'tgl', null, '*'], ['akhir', 'Sampai', 'tgl', null, '*'], ['hlm', 'Target (halaman)', 'angka', null, '*']]);
   t('tasmi', "Ujian Tasmi'", [TGL, SANTRI, ['juz', 'Juz', 'teks', null, '*'], PEG('penguji', 'Penguji', '*'), ['tajwid', 'Tajwid', 'nilai', null, '*'], ['lancar', 'Kelancaran', 'nilai', null, '*'], ['hasil', 'Hasil', 'pilih', ['Lulus', 'Mengulang'], '*'], ['ket', 'Catatan', 'panjang', null, '-']], { ket: 'Ujian hafalan sekali duduk per juz.' });
@@ -64,11 +77,14 @@
   t('ijazah', 'Pengambilan Ijazah', [['alumni', 'Alumni', 'ref', 'alumni', '*'], ['pustaka', 'Bebas pustaka', 'pilih', ['Ya', 'Belum'], '*'], ['lunas', 'Lunas administrasi', 'pilih', ['Ya', 'Belum'], '*'], ['pengambil', 'Diambil oleh'], ['tgl', 'Tanggal ambil', 'tgl'], ['status', 'Status', 'pilih', ['Diproses', 'Siap diambil', 'Sudah diambil'], '*']], { alur: { Diproses: ['Siap diambil'], 'Siap diambil': ['Sudah diambil'] }, saatAlur: (r, s) => { if (s === 'Sudah diambil' && !r.tgl) r.tgl = DM.tgl(); }, periksa: r => r.status !== 'Diproses' && (r.pustaka !== 'Ya' || r.lunas !== 'Ya') ? 'Bebas pustaka dan administrasi harus "Ya" lebih dulu.' : '' });
   t('pengabdian', 'Pengabdian Alumni', [['alumni', 'Alumni', 'ref', 'alumni', '*'], ['lokasi', 'Lokasi', 'teks', null, '*'], ['peran', 'Peran', 'teks', null, '*'], ['mulai', 'Mulai', 'tgl', null, '*'], ['akhir', 'Selesai', 'tgl'], ['status', 'Status', 'pilih', ['Bertugas', 'Selesai'], '*'], ['laporan', 'Laporan terakhir', 'panjang', null, '-']], { alur: { Bertugas: ['Selesai'] } });
 
-  // Menu: [alamat, nama, tabel?]. Tanpa tabel berarti halaman khusus.
+  // Menu: [alamat, nama, tabel?, subjudul?]. Tanpa tabel berarti halaman khusus.
   DM.MENU = [
     { id: 'santri', nama: 'Santri', ikon: 'santri', isi: [['santri', 'Data santri', 1], ['tambah-santri', 'Tambah santri'], ['bagi-kelas', 'Bagi kelas'], ['bagi-halaqah', 'Bagi halaqah'], ['kelas', 'Daftar kelas', 1], ['halaqah', 'Daftar halaqah', 1]] },
     { id: 'tahfidz', nama: 'Tahfidz', ikon: 'buku', isi: [['setoran-ziyadah', 'Setoran ziyadah'], ['setoran-murojaah', "Setoran muroja'ah"], ['setoran-tahsin', 'Tahsin'], ['capaian', 'Target & capaian'], ['tasmi', "Ujian tasmi'", 1], ['jilid', 'Kenaikan jilid', 1], ['rekap-halaqah', 'Rekap kehadiran']] },
-    { id: 'akademik', nama: 'Akademik', ikon: 'topi', isi: [['nilai', 'Input nilai'], ['rapor', 'Rapor & peringkat'], ['mapel', 'Mata pelajaran', 1], ['ekskul', 'Ekstrakurikuler', 1], ['anggota_ekskul', 'Peserta ekskul', 1], ['dokumentasi', 'Dokumentasi', 1]] },
+    { id: 'akademik', nama: 'Akademik', ikon: 'topi', isi: [['jadwal', 'Jadwal mengajar', 0, 'Pembelajaran'], ['hadir', 'Daftar hadir & jurnal', 0, 'Pembelajaran'], ['rps', 'RPS', 0, 'Pembelajaran'], ['dokumen', 'Dokumen elektronik', 1, 'Pembelajaran'],
+      ['nilai', 'Input nilai', 0, 'Penilaian'], ['tugas', 'Tugas & ujian', 1, 'Penilaian'], ['ujian', 'Ujian online', 0, 'Penilaian'], ['soal', 'Bank soal', 0, 'Penilaian'], ['rapor', 'Rapor & rekap kelas', 0, 'Penilaian'],
+      ['ajar', 'Pembagian mengajar', 1, 'Kurikulum'], ['mapel', 'Mata pelajaran', 1, 'Kurikulum'], ['guru-wali', 'Guru wali', 0, 'Kurikulum'], ['pantau-guru', 'Pantau semua guru', 0, 'Kurikulum'], ['atur-akademik', 'Jam & aturan nilai', 0, 'Kurikulum'],
+      ['ekskul', 'Ekstrakurikuler', 1, 'Kegiatan'], ['anggota_ekskul', 'Peserta ekskul', 1, 'Kegiatan'], ['dokumentasi', 'Dokumentasi', 1, 'Kegiatan']] },
     { id: 'bahasa', nama: 'Bahasa', ikon: 'bahasa', isi: [['setoran-bahasa', 'Halaqah bahasa'], ['kosakata', 'Bank kosakata', 1]] },
     { id: 'asrama', nama: 'Kesantrian', ikon: 'perisai', isi: [['izin', 'Perizinan', 1], ['poin', 'Pelanggaran & prestasi', 1], ['peringkat-poin', 'Rekap poin'], ['mutabaah', "Mutaba'ah yaumiyah"], ['kamar', 'Kamar'], ['jenguk', 'Kunjungan wali', 1], ['kiriman', 'Kiriman barang', 1], ['telepon', 'Telepon', 1], ['laundry', 'Laundry', 1]] },
     { id: 'kesehatan', nama: 'Kesehatan', ikon: 'hati', isi: [['uks', 'Kunjungan UKS', 1], ['obat', 'Persediaan obat', 1]] },
@@ -83,7 +99,7 @@
   ];
   DM.grupDari = a => { const g = DM.MENU.find(m => m.isi.some(i => i[0] === a)); return g && g.id; };
   DM.namaBaris = (t, r) => {
-    if (!r) return '-'; if (r.nama) return r.nama;
+    if (!r) return '-'; if (r.nama) return r.nama; if ((T[t] || {}).label && r.id) return T[t].label(r);
     const k = ((T[t] || {}).kolom || []).find(k => k.j === 'ref'); const o = k && DM.ambil(k.p, r[k.k]);
     return (o && o.nama) || r.judul || r.uraian || r.kata || r.tgl || r.id;
   };

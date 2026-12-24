@@ -83,10 +83,37 @@
     isi('pengabdian', [{ alumni: al[1].id, lokasi: 'TPA binaan', peran: 'Pengajar tahsin', mulai: g(-100), status: 'Bertugas' }]);
     isi('amalan', ['Tahajud', 'Duha', 'Tilawah 1 juz', 'Zikir pagi', 'Zikir petang', 'Puasa sunah'].map(nama => ({ nama })));
     isi('mutabaah', [].concat(...Array.from({ length: 8 }, (_, n) => km.map(k => ({ tgl: g(-n - 1), kamar: k.id, isi: Object.fromEntries(sn.filter(s => s.kamar === k.id).map(s => [s.id, T.amalan.filter((a, i) => acak() < (i === 5 ? .25 : .55 + rajin[s.id] * .4)).map(a => a.id)])) })))));
-    isi('nilai', [].concat(...kls.map(k => T.mapel.map(m => ({ kelas: k.id, mapel: m.id, isi: Object.fromEntries(sn.filter(s => s.kelas === k.id).map(s => { const d = 66 + rajin[s.id] * 20; const v = () => Math.min(100, Math.round(d + bil(-6, 10))); return [s.id, { t: v(), p: v(), a: v() }]; })) })))));
     // Santri baru yang belum dibagi, untuk mencoba Bagi kelas dan Bagi halaqah
     T.kelas.push({ id: 'k-viib', nama: 'VII B Takhassus', program: 'Takhassus', jenjang: 'SMP', wali: pg[6].id });
     [...D1].reverse().slice(0, 14).forEach((n, i) => { let nm = n + ' Wardatul Jannah'; if (i % 2) nm = n + ' Nurul Izzah'; sn.push({ id: 'sb' + i, nama: nm, nis: String(261061 + i), program: i < 9 ? 'Takhassus' : 'Tahfizh', jenjang: 'SMP', kelas: '', halaqah: '', kamar: '', status: 'Aktif', lahir: '2014-0' + (1 + i % 9) + '-12', wali: 'Bapak Contoh', hp: '0813555' + (2000 + i), awal: bil(0, 60) }); });
+    akademik(T, { bil, dari, acak, rajin, g, kini });
     return { tabel: T, catatan: [], dibuat: kini };
   };
+
+  // Pembagian mengajar, jadwal, RPS, daftar hadir, dan nilai contoh
+  const MATERI = {
+    'Fiqih': ['Thaharah', 'Wudu dan tayamum', 'Mandi wajib', 'Syarat dan rukun salat', 'Salat berjamaah', 'Salat jamak dan qasar', 'Salat jenazah'], 'Aqidah Akhlak': ['Makna akidah', 'Iman kepada Allah', 'Asmaul husna', 'Iman kepada malaikat', 'Akhlak kepada orang tua', 'Adab menuntut ilmu', 'Adab bergaul'],
+    'Bahasa Arab': ['Perkenalan', 'Lingkungan sekolah', 'Isim dan fi\'il', 'Mubtada dan khabar', 'Keluarga', 'Kegiatan harian', 'Angka dan waktu'], 'Bahasa Indonesia': ['Teks deskripsi', 'Teks prosedur', 'Teks laporan', 'Puisi', 'Surat resmi', 'Ringkasan buku', 'Teks berita'],
+    'Matematika': ['Bilangan bulat', 'Pecahan', 'Himpunan', 'Bentuk aljabar', 'Persamaan linear', 'Perbandingan', 'Garis dan sudut'], 'IPA': ['Metode ilmiah', 'Besaran dan satuan', 'Zat dan perubahannya', 'Suhu dan kalor', 'Sel dan jaringan', 'Klasifikasi makhluk hidup', 'Ekosistem'], 'Bahasa Inggris': ['Greeting', 'Daily activity', 'Describing people', 'Asking direction', 'Recount text', 'Procedure text', 'Announcement']
+  };
+  function akademik(T, { bil, dari, acak, rajin, g, kini }) {
+    const PEKAN = 16, JALAN = 6, periode = DM.periodeKini(), gr = T.pegawai.filter(p => p.jabatan === 'Guru'); let no = 0; const id = h => h + (++no).toString(36) + 'y';
+    ['Ustadzah Rahimah, S.Pd.', 'Ustadzah Zulfa, S.Pd.', 'Ustadzah Ihsani, Lc.', 'Ustadzah Mardiyah, S.Si.'].forEach((nama, i) => { const p = { id: id('g'), nama, jabatan: 'Guru', program: '', hp: '081255502' + (10 + i), pendidikan: 'S1', hafalan: 5, masuk: '2024-07-10', status: 'Aktif' }; T.pegawai.push(p); gr.push(p); });
+    const JP = { 'Fiqih': 2, 'Aqidah Akhlak': 2, 'Bahasa Arab': 3, 'Bahasa Indonesia': 3, 'Matematika': 4, 'IPA': 3, 'Bahasa Inggris': 2 }, bab = n => { const m = MATERI[n], o = []; for (let i = 0; i < PEKAN; i++) o.push(i === 7 ? 'Penilaian Tengah Semester' : i === PEKAN - 1 ? 'Penilaian Akhir Semester' : m[(i > 7 ? i - 1 : i) >> 1] + ((i > 7 ? i - 1 : i) % 2 ? ' (lanjutan)' : '')); return o; };
+    T.atur_akademik = [{ id: 'umum', periode }]; T.ajar = []; T.pertemuan = []; T.nilai = [];
+    T.kelas.forEach((k, ki) => T.mapel.forEach((m, mi) => T.ajar.push({ id: id('a'), kelas: k.id, mapel: m.id, guru: gr[mi % gr.length].id, jp: JP[m.nama], blok: 2, ruang: '', periode, jadwal: [], rencana: { link: '', materi: bab(m.nama).slice(0, (ki + mi) % 9 === 4 ? 5 : PEKAN) } })));
+    // Jadwal contoh disusun dengan penyusun yang sama seperti tombol Jadwalkan otomatis
+    const petaT = new Map(T.ajar.map(a => [a.id, a])); DM.pinjam(T, () => DM.susunJadwal(T.ajar, true, 250).baris.forEach(b => { petaT.get(b.id).jadwal = b.jadwal; }));
+    const senin = DM.geser(kini, 1 - DM.hariKe(kini) - 7 * JALAN);
+    for (const a of T.ajar) {
+      const sn = T.santri.filter(s => s.kelas === a.kelas); if (!sn.length || a.rencana.materi.length < PEKAN) continue; const jam = [].concat(...a.jadwal.slice().sort((x, y) => x.h - y.h || x.p - y.p).map(e => Array(e.n).fill(e.h))); while (jam.length < a.jp) jam.push(1);
+      for (let i = 0; i < JALAN; i++) { const hadir = { _tgl: jam.map(h => DM.geser(senin, 7 * i + h - 1)) }; sn.forEach(s => { let l = ''; hadir[s.id] = jam.map((h, j) => { if (!j || jam[j - 1] !== h) { const x = acak() * (.75 + rajin[s.id] * .3); l = x > .06 ? 'H' : dari(['S', 'I', 'A']); } return l; }).join(''); }); T.pertemuan.push({ id: id('p'), ajar: a.id, ke: i + 1, hadir, materi: a.rencana.materi[i], kegiatan: dari(['Penjelasan dan latihan soal', 'Diskusi kelompok', 'Praktik dan tanya jawab']), catatan: '', tautan: [] }); }
+      const data = {}; sn.forEach(s => { const d = 68 + rajin[s.id] * 20, v = () => Math.min(100, Math.round(d + bil(-6, 9))), x = { k1: v(), k2: v(), k3_1: v(), k3_2: v(), k3_3: v(), k4: v(), k5: v() }; x.k3 = Math.round((x.k3_1 + x.k3_2 + x.k3_3) / 3 * 100) / 100; data[s.id] = x; }); T.nilai.push({ id: id('n'), ajar: a.id, data, terbit: no % 2 === 0 });
+    }
+    T.santri.forEach((s, i) => { if (s.kelas && i % 5) s.guruWali = gr[i % gr.length].id; });
+    const A = (n, k = 0) => T.ajar.filter(a => a.mapel === T.mapel.find(m => m.nama === n).id)[k];
+    T.tugas = [['Fiqih', 'Praktik tata cara wudu', 'Praktik', -3, 1], ['Matematika', 'Latihan pecahan', 'Tugas', -9, -5], ['IPA', 'Ulangan harian besaran', 'Ulangan Harian', 2, '']].map(([n, judul, jenis, a, z]) => ({ id: id('t'), ajar: A(n).id, guru: A(n).guru, judul, jenis, tgl: g(a), tenggat: z === '' ? '' : g(z), isi: '', tautan: '' }));
+    T.dokumen = [{ id: id('d'), judul: 'Modul ajar Fiqih semester ini', jenis: 'Modul Ajar / RPP', ajar: A('Fiqih').id, guru: A('Fiqih').guru, tautan: 'https://drive.google.com/' }];
+    T.soal = [['Matematika', 'Bilangan bulat', 'Hasil dari -12 + 7 × 2 adalah …', '2\n-10\n26\n-2', 'A'], ['Matematika', 'Pecahan', 'Pecahan yang senilai dengan 3/4 adalah …', '6/10\n9/12\n12/15\n15/18', 'B'], ['Fiqih', 'Thaharah', 'Air yang suci dan menyucikan disebut air …', 'Mutlak\nMusta‘mal\nMutanajis\nMusyammas', 'A'], ['Fiqih', 'Thaharah', 'Sebutkan rukun wudu secara berurutan.', '', '', 'Niat, membasuh wajah, membasuh tangan sampai siku, mengusap kepala, membasuh kaki sampai mata kaki, tertib.']].map(([n, b, tanya, opsi, kunci, bahas]) => ({ id: id('q'), mapel: A(n).mapel, guru: A(n).guru, tingkat: 'VII', bab: b, jenis: opsi ? 'Pilihan ganda' : 'Esai', tanya, opsi, kunci, bahas: bahas || '' }));
+  }
 })(window.DM);
