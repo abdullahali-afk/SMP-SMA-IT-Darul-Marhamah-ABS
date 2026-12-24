@@ -1,7 +1,6 @@
 /* Data contoh. Semua nama dan angka di sini KARANGAN, bukan data santri sebenarnya. */
 (function (DM) {
   'use strict';
-  DM.SURAH = "Al-Fatihah,Al-Baqarah,Ali 'Imran,An-Nisa',Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Taubah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra',Al-Kahf,Maryam,Taha,Al-Anbiya',Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Asy-Syu'ara',An-Naml,Al-Qasas,Al-'Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba',Fatir,Yasin,As-Saffat,Sad,Az-Zumar,Gafir,Fussilat,Asy-Syura,Az-Zukhruf,Ad-Dukhan,Al-Jasiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Az-Zariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadilah,Al-Hasyr,Al-Mumtahanah,As-Saff,Al-Jumu'ah,Al-Munafiqun,At-Tagabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddassir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba',An-Nazi'at,'Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Insyiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Gasyiyah,Al-Fajr,Al-Balad,Asy-Syams,Al-Lail,Ad-Duha,Asy-Syarh,At-Tin,Al-'Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-'Adiyat,Al-Qari'ah,At-Takasur,Al-'Asr,Al-Humazah,Al-Fil,Quraisy,Al-Ma'un,Al-Kausar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(',');
   DM.buatContoh = function () {
     let b = 20261223; const acak = () => { b = (b * 1103515245 + 12345) % 2147483648; return b / 2147483648; };
     const bil = (a, z) => a + Math.floor(acak() * (z - a + 1)), dari = a => a[Math.floor(acak() * a.length)];
@@ -17,29 +16,31 @@
     const nama = new Set(); while (nama.size < 60) nama.add(dari(D1) + ' ' + dari(D2));
     const sn = isi('santri', [...nama].map((n, i) => {
       const k = kls[i % 6], p = i % 2;
-      return { nama: n, nis: '26' + String(1001 + i), nisn: '00' + bil(10000000, 99999999), program: k.program, jenjang: k.jenjang, kelas: k.id, halaqah: hl[p + 2 * ((i >> 1) % 2)].id, kamar: km[p + 2 * ((i >> 1) % 3)].id, status: 'Aktif', tmpt: dari(['Makassar', 'Gowa', 'Maros', 'Bone', 'Parepare']), lahir: (2014 - i % 6) + '-' + DM.pad(bil(1, 12)) + '-' + DM.pad(bil(1, 28)), alamat: 'Alamat contoh', wali: 'Bapak ' + dari(['Hamzah', 'Salman', 'Bilal', 'Zaid', 'Anas', 'Umair', 'Mush‘ab']), hp: '0813555' + String(1000 + i), awal: bil(20, 260), alergi: i % 13 === 0 ? 'Alergi udang' : '' };
+      return { nama: n, nis: '26' + String(1001 + i), nisn: '00' + bil(10000000, 99999999), program: k.program, jenjang: k.jenjang, kelas: k.id, halaqah: hl[p + 2 * ((i >> 1) % 2)].id, kamar: km[p + 2 * ((i >> 1) % 3)].id, status: 'Aktif', tmpt: dari(['Makassar', 'Gowa', 'Maros', 'Bone', 'Parepare']), lahir: (2014 - i % 6) + '-' + DM.pad(bil(1, 12)) + '-' + DM.pad(bil(1, 28)), alamat: 'Alamat contoh', wali: 'Bapak ' + dari(['Hamzah', 'Salman', 'Bilal', 'Zaid', 'Anas', 'Umair', 'Mush‘ab']), hp: '0813555' + String(1000 + i), alergi: i % 13 === 0 ? 'Alergi udang' : '' };
     }));
     isi('mapel', [["Fiqih", 'Diniyah', 75], ['Aqidah Akhlak', 'Diniyah', 75], ['Bahasa Arab', 'Bahasa', 75], ['Bahasa Indonesia', 'Umum', 75], ['Matematika', 'Umum', 70], ['IPA', 'Umum', 70], ['Bahasa Inggris', 'Bahasa', 70]].map(([nama, kel, kkm]) => ({ nama, kel, kkm })));
     isi('target', sn.map(s => ({ santri: s.id, mulai: g(-30), akhir: g(60), hlm: dari([20, 30, 40]) })));
     // Setoran 24 hari terakhir
-    const sesi = [], rajin = Object.fromEntries(sn.map(s => [s.id, .15 + acak() * .85])), letak = Object.fromEntries(sn.map(s => [s.id, [bil(17, 60), 1]]));
+    const sesi = [], rajin = Object.fromEntries(sn.map(s => [s.id, .15 + acak() * .85])), Q = DM.Q, letak = Object.fromEntries(sn.map(s => { const n = bil(1, 12); s.juz = Array.from({ length: n }, (_, i) => 31 - n + i).join(', '); return [s.id, Q.isiJuz(30 - n)[0]]; }));
     for (let n = 24; n >= 0; n--) {
-      const t = g(-n); if (DM.keTgl(t).getDay() === 0) continue;
+      const t = g(-n); const absen = {}; if (DM.keTgl(t).getDay() === 0) continue;
       for (const [hi, q] of hl.entries()) for (const jenis of ['ziyadah', 'murojaah', 'tahsin', 'bahasa']) {
-        if ((jenis === 'tahsin' && n % 3) || (jenis === 'bahasa' && n % 2) || (n === 0 && (hi > 1 || jenis !== 'ziyadah'))) continue;
+        if (jenis === 'ziyadah' && !(n === 0 && hi > 1)) absen[q.id] = {}; if ((jenis === 'tahsin' && n % 3) || (jenis === 'bahasa' && n % 2) || (n === 0 && (hi > 1 || jenis !== 'ziyadah'))) continue;
         const o = {};
         for (const s of sn.filter(s => s.halaqah === q.id)) {
           const x = acak(), hd = x > .07 ? 'H' : x > .045 ? 'S' : x > .02 ? 'I' : 'A', r = rajin[s.id], c = { h: hd };
           if (hd === 'H') {
-            if (jenis === 'ziyadah' && acak() < .45 + r * .5) { const L = letak[s.id], pj = bil(6, 14); c.surah = DM.SURAH[L[0] - 1]; c.ayat = L[1] + '-' + (L[1] + pj); L[1] += pj + 1; if (L[1] > 40) { L[0]++; L[1] = 1; } c.hlm = r > .6 ? dari([.5, 1, 1]) : .5; c.n = r > .5 ? dari(['A', 'A', 'B']) : dari(['B', 'C', 'A']); }
-            if (jenis === 'murojaah') { c.juz = String(bil(1, Math.max(1, Math.floor(s.awal / 20)))); c.hlm = bil(2, 10); c.n = dari(['A', 'A', 'B', 'C']); }
+            if (jenis === 'ziyadah' && acak() < .45 + r * .5) { const m = letak[s.id], z = Q.sampai(m, r > .6 ? dari([.5, 1, 1]) : .5), [s1, a1] = Q.letak(m), [s2, a2] = Q.letak(z); c.surah = DM.SURAH[s1 - 1]; c.ayat = a1 + '-' + a2; if (s2 !== s1) c.surah2 = DM.SURAH[s2 - 1]; c.hlm = Math.round(100 * Q.ukur(m, z)) / 100; letak[s.id] = z + 1; c.n = r > .5 ? dari(['A', 'A', 'B']) : dari(['B', 'C', 'A']); }
+            if (jenis === 'murojaah') { const j = +dari(s.juz.split(', ')), [m, z] = Q.hlmJuz(j); c.juz = String(j); c.hlm = bil(2, 10); c.p1 = bil(m, z - c.hlm + 1); c.p2 = c.p1 + c.hlm - 1; c.n = dari(['A', 'A', 'B', 'C']); }
             if (jenis === 'tahsin') { c.jilid = 'Jilid ' + bil(3, 6); c.hlm = bil(1, 3); c.n = dari(['A', 'B', 'B']); }
             if (jenis === 'bahasa') { c.kata = bil(4, 10); c.n = dari(['A', 'B', 'B']); }
           }
+          if (jenis !== 'bahasa') { const a = absen[q.id][s.id] || (absen[q.id][s.id] = { h: hd }); delete c.h; if (a.h !== 'H' || !Object.keys(c).length) continue; }
           o[s.id] = c;
         }
         sesi.push({ jenis, tgl: t, halaqah: q.id, isi: o });
       }
+      for (const q in absen) sesi.push({ jenis: 'absen', tgl: t, halaqah: q, isi: absen[q] });
     }
     isi('sesi', sesi);
     const S = i => sn[i % 60].id;
@@ -85,7 +86,7 @@
     isi('mutabaah', [].concat(...Array.from({ length: 8 }, (_, n) => km.map(k => ({ tgl: g(-n - 1), kamar: k.id, isi: Object.fromEntries(sn.filter(s => s.kamar === k.id).map(s => [s.id, T.amalan.filter((a, i) => acak() < (i === 5 ? .25 : .55 + rajin[s.id] * .4)).map(a => a.id)])) })))));
     // Santri baru yang belum dibagi, untuk mencoba Bagi kelas dan Bagi halaqah
     T.kelas.push({ id: 'k-viib', nama: 'VII B Takhassus', program: 'Takhassus', jenjang: 'SMP', wali: pg[6].id });
-    [...D1].reverse().slice(0, 14).forEach((n, i) => { let nm = n + ' Wardatul Jannah'; if (i % 2) nm = n + ' Nurul Izzah'; sn.push({ id: 'sb' + i, nama: nm, nis: String(261061 + i), program: i < 9 ? 'Takhassus' : 'Tahfizh', jenjang: 'SMP', kelas: '', halaqah: '', kamar: '', status: 'Aktif', lahir: '2014-0' + (1 + i % 9) + '-12', wali: 'Bapak Contoh', hp: '0813555' + (2000 + i), awal: bil(0, 60) }); });
+    [...D1].reverse().slice(0, 14).forEach((n, i) => { let nm = n + ' Wardatul Jannah'; if (i % 2) nm = n + ' Nurul Izzah'; sn.push({ id: 'sb' + i, nama: nm, nis: String(261061 + i), program: i < 9 ? 'Takhassus' : 'Tahfizh', jenjang: 'SMP', kelas: '', halaqah: '', kamar: '', status: 'Aktif', lahir: '2014-0' + (1 + i % 9) + '-12', wali: 'Bapak Contoh', hp: '0813555' + (2000 + i), juz: '30' }); });
     akademik(T, { bil, dari, acak, rajin, g, kini });
     return { tabel: T, catatan: [], dibuat: kini };
   };

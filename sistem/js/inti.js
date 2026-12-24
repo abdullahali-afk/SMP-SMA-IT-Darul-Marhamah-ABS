@@ -105,9 +105,9 @@ window.DM = {};
     catat(aksi, t, teks); simpanNanti();
     return () => { const b = new Set(baru); balik.forEach(o => o && simpan(t, o, true)); D.tabel[t] = semua(t).filter(r => !b.has(r.id)); peta[t] = null; catat('mengurungkan', t, teks); simpanNanti(); };
   }
-  function hapus(t, i) {
+  function hapus(t, i, diam) {
     const a = semua(t), n = a.findIndex(r => r.id === i); if (n < 0) return null;
-    const [r] = a.splice(n, 1); peta[t] = null; catat('menghapus', t, DM.namaBaris(t, r)); simpanNanti();
+    const [r] = a.splice(n, 1); peta[t] = null; if (!diam) catat('menghapus', t, DM.namaBaris(t, r)); simpanNanti();
     return () => { a.splice(n, 0, r); peta[t] = null; catat('mengembalikan', t, DM.namaBaris(t, r)); simpanNanti(); };
   }
   DM.gantiSemua = d => { D = DM.siapkan(d); peta = {}; tulisSekarang(); };
@@ -134,7 +134,17 @@ window.DM = {};
     baca(k, b) { try { return JSON.parse(localStorage.getItem('dm-pref-' + k)) ?? b; } catch (e) { return b; } },
     tulis(k, v) { try { localStorage.setItem('dm-pref-' + k, JSON.stringify(v)); } catch (e) { /* mode privat */ } }
   };
-  const wa = (no, teks) => 'https://wa.me/' + String(no || '').replace(/\D/g, '').replace(/^0/, '62') + '?text=' + encodeURIComponent(teks);
+  // Nomor HP disimpan seragam: 08… untuk Indonesia, +… untuk luar negeri. Yang tidak bisa dirapikan dibiarkan supaya ketahuan salahnya.
+  const duaNomor = t => t.split(/[/,;&|]|\batau\b|\bdan\b/i).filter(x => x.replace(/\D/g, '').length > 6).length > 1;
+  function rapiHp(v) {
+    const t = String(v == null ? '' : v).trim(); if (!t || duaNomor(t) || /[a-z]/i.test(t)) return t; let d = t.replace(/\D/g, ''), luar = /^\(?\+/.test(t); if (d.startsWith('00')) { d = d.slice(2); luar = true; }
+    return !d ? t : d.startsWith('62') ? '0' + d.slice(2).replace(/^0+/, '') : luar ? '+' + d : d.startsWith('8') ? '0' + d : d;
+  }
+  function salahHp(v) {
+    const t = String(v == null ? '' : v).trim(); if (!t) return ''; if (duaNomor(t)) return 'Isi satu nomor saja di setiap kolom'; if (/^\d+([.,]\d+)?e\+?\d+$/i.test(t)) return 'Nomor terpotong oleh Excel, ketik ulang';
+    const n = rapiHp(t); if (/^\+[1-9]\d{7,14}$/.test(n) || /^08\d{8,11}$/.test(n)) return ''; if (/[a-z]/i.test(t)) return 'Isi dengan angka saja'; return !n.startsWith('08') ? 'Nomor HP diawali 08 atau +62' : n.length < 10 ? 'Nomor kurang panjang' : 'Nomor terlalu panjang';
+  }
+  const wa = (no, teks) => 'https://wa.me/' + rapiHp(no).replace(/\D/g, '').replace(/^0/, '62') + (teks ? '?text=' + encodeURIComponent(teks) : '');
   const pukul = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, uuid: id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, pukul });
+  Object.assign(DM, { IKON, ik, h, tambah, pad, tgl, keTgl, geser, selisih, HARI, BULAN, fTgl, fTglP, fBulan, angka, rp, id, uuid: id, semua, ambil, simpan, simpanBanyak, hapus, simpanNanti, toast, unduh, keCSV, pref, wa, rapiHp, salahHp, pukul });
 })(window.DM);

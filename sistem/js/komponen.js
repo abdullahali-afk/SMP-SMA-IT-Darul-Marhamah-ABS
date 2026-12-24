@@ -69,6 +69,7 @@
     if (k.j === 'persen') return h('span', { class: 'persen' }, bilah(+v || 0), h('b', null, (+v || 0) + '%'));
     if (k.j === 'tautan') return amanTaut(v) ? h('a', { href: v, target: '_blank', rel: 'noopener', onclick: e => e.stopPropagation() }, 'Buka') : '';
     if (k.j === 'ref' && k.p === 'santri' && ambil('santri', v)) return h('a', { href: '#/profil/' + v, onclick: e => e.stopPropagation() }, nilaiTeks(k, r));
+    if (k.j === 'hp' && v) return DM.salahHp(v) ? h('span', null, v, ' ', pil('Nomor salah')) : h('a', { href: DM.wa(v), target: '_blank', rel: 'noopener', onclick: e => e.stopPropagation() }, v);
     if (k.j === 'teks' && /[\u0600-\u06ff]/.test(v || '')) return h('span', { lang: 'ar', dir: 'rtl', class: 'arab' }, v);
     return nilaiTeks(k, r);
   }
@@ -77,6 +78,8 @@
     if (k.j === 'ref') return pilihRef(k.p, v, set, id, m && m.saringRef && k.p !== 'santri' ? () => m.saringRef(r, k.p) : null);
     if (k.j === 'pilih') return h('select', { id, value: v, onchange: e => set(e.target.value) }, h('option', { value: '' }, 'Pilih'), k.p.map(o => h('option', { value: o }, o)));
     if (k.j === 'panjang') return h('textarea', { id, rows: 3, value: v, oninput: e => set(e.target.value) });
+    if (k.j === 'juz') return DM.pilihJuz(v, set, id);
+    if (k.j === 'hp') return h('input', { id, type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: '0812…', value: v, oninput: e => set(e.target.value), onchange: e => { const n = DM.rapiHp(e.target.value); e.target.value = n; set(n); } });
     const j = { tgl: 'date', jam: 'time', bulan: 'month', tautan: 'url' }[k.j], bil = ['angka', 'uang', 'nilai', 'persen'].includes(k.j);
     return h('input', { id, type: j || (bil ? 'number' : 'text'), step: bil ? 'any' : null, min: bil ? 0 : null, max: k.j === 'nilai' || k.j === 'persen' ? 100 : null, inputmode: bil ? 'decimal' : null, value: v, oninput: e => set(bil && e.target.value !== '' ? Number(e.target.value) : e.target.value) });
   }
@@ -87,6 +90,7 @@
       if (v == null || v === '') continue;
       if (['angka', 'uang', 'nilai', 'persen'].includes(k.j) && (!isFinite(v) || v < 0)) g[k.k] = 'Isi dengan angka';
       if ((k.j === 'nilai' || k.j === 'persen') && v > 100) g[k.k] = 'Paling besar 100';
+      if (k.j === 'hp' && DM.salahHp(v)) g[k.k] = DM.salahHp(v);
       if (k.j === 'tautan' && !amanTaut(v)) g[k.k] = 'Tautan harus diawali https://';
       if (k.j === 'tgl' && !/^\d{4}-\d\d-\d\d$/.test(v)) g[k.k] = 'Tanggal tidak dikenali';
       if (k.j === 'pilih' && !k.p.includes(String(v))) g[k.k] = 'Pilihan tidak dikenal';
@@ -102,6 +106,7 @@
     const pesan = h('p', { class: 'galat', role: 'alert' }), galat = {};
     const f = h('form', { class: 'form', id: 'f-' + t, novalidate: true, onsubmit: e => { e.preventDefault(); kirim(); } }, m.kolom.map(k => { const id = 'k-' + k.k; return [m.bagian && m.bagian[k.k] && h('h3', { class: 'lebar' }, m.bagian[k.k]), h('div', { class: 'isian' + (k.j === 'panjang' ? ' lebar' : '') }, h('label', { for: id }, k.l, k.w && h('span', { 'aria-hidden': 'true' }, ' *')), isian(k, r, id, () => { berubah = true; galat[k.k].textContent = ''; }, m), galat[k.k] = h('small', { class: 'galat' }))]; }), pesan);
     const kirim = lagi => {
+      for (const k of m.kolom) if (k.j === 'hp' && r[k.k]) r[k.k] = DM.rapiHp(r[k.k]);
       const g = periksa(t, r), awal = Object.keys(g)[0]; for (const k of m.kolom) galat[k.k].textContent = g[k.k] || '';
       pesan.textContent = ''; if (awal) { const e = document.getElementById('k-' + awal); if (e) e.focus(); return; }
       const lain = m.periksa && m.periksa(r); if (lain) { pesan.textContent = lain; return; }
@@ -204,16 +209,6 @@
   /* ---------- Hitungan bersama ---------- */
   DM.sisaObat = o => (+o.stok || 0) - semua('uks').filter(u => u.obat === o.id).reduce((a, u) => a + (+u.jml || 0), 0);
   DM.stokBahan = i => { const b = ambil('bahan', i); return b ? Math.round(100 * semua('mutasi').filter(m => m.bahan === i).reduce((a, m) => a + (m.jenis === 'Masuk' ? 1 : -1) * (+m.jml || 0), +b.awal || 0)) / 100 : 0; };
-  DM.setoran = (sid, jenis, a, z) => { const o = []; for (const x of semua('sesi')) if (x.jenis === jenis && x.isi[sid] && (!a || x.tgl >= a) && (!z || x.tgl <= z)) o.push(Object.assign({ tgl: x.tgl, sesi: x.id }, x.isi[sid])); return o.sort((p, q) => q.tgl < p.tgl ? -1 : 1); };
-  const jumlahHlm = a => a.reduce((n, x) => n + (+x.hlm || 0), 0);
-  DM.hafalan = s => (+s.awal || 0) + jumlahHlm(DM.setoran(s.id, 'ziyadah'));
-  DM.capaian = s => {
-    const kini = DM.tgl(), t = semua('target').filter(x => x.santri === s.id && x.mulai <= kini).sort((a, b) => b.mulai < a.mulai ? -1 : 1)[0]; if (!t) return null;
-    const dapat = jumlahHlm(DM.setoran(s.id, 'ziyadah', t.mulai, t.akhir)), lama = DM.selisih(t.mulai, t.akhir) + 1, jalan = Math.min(lama, DM.selisih(t.mulai, kini) + 1);
-    const mesti = t.hlm * jalan / lama, r = mesti ? dapat / mesti : 1; return { t, dapat, mesti, persen: 100 * dapat / t.hlm, status: r >= .95 ? 'Sesuai target' : r >= .7 ? 'Sedikit tertinggal' : 'Tertinggal' };
-  };
-  DM.juz = h => angka(h / 20, 1) + ' juz';
-  DM.hadir = (sid, jenis) => { const o = { H: 0, I: 0, S: 0, A: 0 }; for (const x of DM.setoran(sid, jenis || 'ziyadah')) o[x.h]++; return o; };
   DM.poin = (sid, jenis) => semua('poin').filter(p => p.santri === sid && p.jenis === jenis && p.status === 'Disahkan').reduce((a, p) => a + (+p.nilai || 0), 0);
   DM.sisa = t => Math.max(0, (+t.nominal || 0) - (+t.dibayar || 0));
 })(window.DM);
