@@ -23,6 +23,23 @@ android {
     }
 }
 
+// Berkas Android untuk Robolectric diunduh oleh Gradle (tersimpan di cache), bukan oleh Robolectric saat uji
+// berjalan, karena unduhan di tengah uji tidak diulang bila Maven Central sedang menolak.
+configurations {
+    androidRobolectric
+}
+
+def siapkanRobolectric = tasks.register('siapkanRobolectric', Sync) {
+    from configurations.androidRobolectric
+    into layout.buildDirectory.dir('robolectric')
+}
+
+tasks.withType(Test).configureEach {
+    dependsOn siapkanRobolectric
+    systemProperty 'robolectric.offline', 'true'
+    systemProperty 'robolectric.dependency.dir', layout.buildDirectory.dir('robolectric').get().asFile.path
+}
+
 repositories {
     google()
     mavenCentral()
@@ -31,4 +48,6 @@ repositories {
 dependencies {
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     testImplementation 'org.robolectric:robolectric:4.16'
+    // Pasangan sdk = 34 di @Config; ganti bersama bila versi Robolectric atau sdk uji diubah.
+    androidRobolectric('org.robolectric:android-all-instrumented:14-robolectric-10818077-i7') { transitive = false }
 }

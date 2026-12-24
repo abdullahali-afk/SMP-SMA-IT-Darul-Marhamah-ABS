@@ -34,6 +34,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android-app/package-lock.json
+            android-app/widget/android/build.gradle
 
       - uses: actions/setup-node@v4
         with:
