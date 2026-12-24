@@ -1,1 +1,1 @@
-Tampilan widget waktu shalat dirapikan, termasuk untuk HP berbahasa Arab. Nomor versi dan tombol "Periksa pembaruan" kini ada di aplikasi.
+Ketuk widget waktu shalat untuk membuka layar baru: arah kiblat, jam dan hitung mundur, jadwal per hari, pengingat, serta waktu shalat Makkah, Madinah, dan Al-Quds.

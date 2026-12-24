@@ -77,11 +77,23 @@ final class Keadaan {
         return w;
     }
 
+    /** Waktu shalat fardu yang terakhir masuk sebagai {saat (epoch ms), nomor shalat}, juga sesudah waktunya habis. */
+    static long[] terakhir(long kini, Setelan s) {
+        long geserZona = s.kota.zona * 3600000L;
+        for (long h = Math.floorDiv(kini + geserZona, HARI_MS); ; h--) {
+            int[] w = hitung(h, s);
+            for (int i = 5; i >= 0; i--) {
+                long saat = h * HARI_MS - geserZona + w[i] * MENIT_MS;
+                if (i != WaktuShalat.DHUHA && saat <= kini) return new long[] {saat, i};
+            }
+        }
+    }
+
     private static int namaHari(long hari) {
         return (int) Math.floorMod(hari + 4, 7L); // 1-1-1970 = Kamis
     }
 
-    private String masehi(long hari) {
+    String masehi(long hari) {
         java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
         c.setTimeInMillis(hari * HARI_MS);
         return bahasa.angka(bahasa.hari[namaHari(hari)] + (bahasa.arab ? "، " : ", ") + c.get(java.util.Calendar.DAY_OF_MONTH) + " "

@@ -13,14 +13,14 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
-/** Menggambar kedua widget dan menjadwalkan pembaruan berikutnya. */
+/** Menggambar kedua widget serta menjadwalkan pembaruan dan pengingat berikutnya. */
 final class Tampilan {
     private static final int[] KOLOM = {R.id.ws_k0, R.id.ws_k1, R.id.ws_k2, R.id.ws_k3, R.id.ws_k4, R.id.ws_k5};
     private static final int[] NAMA = {R.id.ws_n0, R.id.ws_n1, R.id.ws_n2, R.id.ws_n3, R.id.ws_n4, R.id.ws_n5};
     private static final int[] JAM = {R.id.ws_j0, R.id.ws_j1, R.id.ws_j2, R.id.ws_j3, R.id.ws_j4, R.id.ws_j5};
 
     /** Nama shalat dalam huruf Arab, menurut urutan kolom (Dhuha tidak pernah menjadi shalat berikutnya). */
-    private static final int[] KALIGRAFI = {
+    static final int[] KALIGRAFI = {
         R.drawable.ws_kaligrafi_subuh, 0, R.drawable.ws_kaligrafi_dzuhur,
         R.drawable.ws_kaligrafi_ashar, R.drawable.ws_kaligrafi_maghrib, R.drawable.ws_kaligrafi_isya,
     };
@@ -28,16 +28,20 @@ final class Tampilan {
     private Tampilan() {}
 
     static void perbaruiSemua(Context c) {
+        Setelan s = Setelan.baca(c);
+        Pengingat.jadwalkan(c, s);
+        boolean pengingat = !Pengingat.baca(c).isEmpty();
+        if (pengingat) PembaruJadwal.jadwalkanBilaPerlu(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         if (m == null) return;
-        Keadaan k = new Keadaan(System.currentTimeMillis(), Setelan.baca(c));
+        Keadaan k = new Keadaan(System.currentTimeMillis(), s);
         int[] besar = m.getAppWidgetIds(new ComponentName(c, WidgetBesar.class));
         int[] kecil = m.getAppWidgetIds(new ComponentName(c, WidgetKecil.class));
         for (int id : besar) m.updateAppWidget(id, besar(c, k, tinggi(m, id)));
         for (int id : kecil) m.updateAppWidget(id, kecil(c, k, tinggi(m, id)));
         boolean aktif = besar.length + kecil.length > 0;
         jadwalkan(c, k.pembaruan, aktif);
-        if (aktif) PembaruJadwal.jadwalkanBilaPerlu(c);
+        if (aktif && !pengingat) PembaruJadwal.jadwalkanBilaPerlu(c);
     }
 
     /** Tinggi widget dalam dp saat HP tegak, atau 0 bila belum diketahui. */
@@ -95,9 +99,9 @@ final class Tampilan {
         v.setChronometerCountDown(R.id.ws_mundur, true);
         v.setChronometer(R.id.ws_mundur, dasar, null, true);
 
-        Intent buka = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        Intent buka = new Intent(c, LayarShalat.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int bendera = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        if (buka != null) v.setOnClickPendingIntent(R.id.ws_akar, PendingIntent.getActivity(c, 1, buka, bendera));
+        v.setOnClickPendingIntent(R.id.ws_akar, PendingIntent.getActivity(c, 1, buka, bendera));
         Intent atur = new Intent(c, PengaturanWidget.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.ws_atur, PendingIntent.getActivity(c, 2, atur, bendera));
     }
