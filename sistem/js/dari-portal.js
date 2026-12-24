@@ -40,6 +40,20 @@
     return { dilewati, batal: () => { DM.gantiSemua(JSON.parse(lama)); } };
   };
 
+  // Berkas aplikasi bisa membawa data sekolah (window.DM_BAWAAN, lihat scripts/buat-sistem.py --data).
+  // Data itu diisi sekali per browser. Isian percobaan yang pernah diubah disimpan dulu supaya bisa dikembalikan.
+  const LAMA = 'dm-sistem-lama', bacaLama = () => { try { return JSON.parse(localStorage.getItem(LAMA)); } catch (e) { return null; } };
+  DM.isiBawaan = function (baru) {
+    const b = window.DM_BAWAAN; if (!b || DM.pref.baca('bawaan', '') === b.diambil) return; const d = DM.data(); let diubah = !baru && (d.catatan || []).length > 0, ganti = true;
+    if (!b.siswa.some(s => DM.ambil('santri', s.id))) {
+      if (diubah) try { localStorage.setItem(LAMA, JSON.stringify(d)); } catch (e) { ganti = false; }
+      if (ganti && !diubah) d.tabel.akun = []; DM.terimaPortal(b, ganti); DM.S.prog = DM.S.jenjang = '';
+    } else diubah = false;
+    DM.pref.tulis('bawaan', b.diambil); return diubah && ganti;
+  };
+  DM.kabarBawaan = () => DM.panel('Data Program ' + window.DM_BAWAAN.program + ' sudah terisi', h('p', null, 'Aplikasi sekarang berisi data asli dari Portal Guru, termasuk jadwalnya. Data percobaan yang pernah Anda isi tidak hilang. Anda bisa mengembalikannya kapan saja lewat Pengaturan, Cadangan data.'), [tbl('Lihat jadwal', () => { DM.tutupPanel(); location.hash = '#/jadwal'; }, { c: 'utama' })], { c: 'kecil' });
+  const kembalikan = () => DM.tanya('Kembalikan data percobaan lama?', 'Data yang tampil sekarang diganti dengan data percobaan lama Anda. Data sekarang ikut disimpan, jadi bisa ditukar lagi.', 'Kembalikan', () => { const l = bacaLama(), kini = JSON.stringify(DM.data()); DM.gantiSemua(l); try { localStorage.setItem(LAMA, kini); } catch (e) { toast('Penyimpanan browser penuh.'); } DM.gambar(); toast('Data percobaan lama dikembalikan.'); });
+
   DM.kartuPortal = function () {
     const pilihB = h('input', { type: 'file', accept: '.json', id: 'dari-portal', onchange: async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return; let p; try { p = JSON.parse(await f.text()); if (p.jenis !== 'portal-guru' || !DM.PROG.includes(p.program) || !Array.isArray(p.siswa) || !Array.isArray(p.kelas)) throw 0; } catch (x) { return toast('Berkas ini bukan salinan data Portal Guru.'); }
@@ -48,6 +62,6 @@
         const r = DM.terimaPortal(p, ganti); t(); location.hash = '#/santri'; DM.gambar(); setTimeout(() => toast(p.siswa.length + ' santri Program ' + p.program + ' dimasukkan.' + (r.dilewati.length ? ' ' + r.dilewati.length + ' jadwal dilewati karena di luar jam pelajaran.' : ''), 'Urungkan', () => { r.batal(); DM.gambar(); }), 80);
       }, { c: 'utama' })], { c: 'kecil' });
     } });
-    return h('section', { class: 'kartu jarak' }, h('h2', null, 'Data dari Portal Guru'), h('p', null, 'Masukkan berkas salinan data Portal Guru: kelas, santri, guru, mata pelajaran, pembagian mengajar, dan jadwal. Data di Portal Guru sendiri tidak berubah.'), h('div', { class: 'aksi kiri' }, h('label', { class: 'tbl', for: 'dari-portal' }, DM.ik('unggah'), h('span', null, 'Pilih berkas')), pilihB));
+    return h('section', { class: 'kartu jarak' }, h('h2', null, 'Data dari Portal Guru'), h('p', null, 'Masukkan berkas salinan data Portal Guru: kelas, santri, guru, mata pelajaran, pembagian mengajar, dan jadwal. Data di Portal Guru sendiri tidak berubah.'), h('div', { class: 'aksi kiri' }, h('label', { class: 'tbl', for: 'dari-portal' }, DM.ik('unggah'), h('span', null, 'Pilih berkas')), pilihB, bacaLama() && tbl('Tukar dengan data percobaan lama', kembalikan)));
   };
 })(window.DM);

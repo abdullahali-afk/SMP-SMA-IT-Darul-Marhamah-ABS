@@ -3,7 +3,7 @@
   'use strict';
   const { h, ik, semua, S, H, tbl, pilih, pref } = DM, app = document.getElementById('app');
   Object.assign(S, pref.baca('status', {})); delete S.peran;
-  const d = DM.simpanan.baca(); d && d.tabel ? DM.gantiSemua(d) : DM.gantiSemua(DM.buatContoh());
+  const d = DM.simpanan.baca(); d && d.tabel ? DM.gantiSemua(d) : DM.gantiSemua(DM.buatContoh()); const kabar = DM.isiBawaan(!(d && d.tabel));
   const simpanS = () => pref.tulis('status', S), tema = () => { S.tema ? document.documentElement.dataset.theme = S.tema : delete document.documentElement.dataset.theme; }; tema();
   const rute = () => { const [a, b] = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return ''; } }); return [a || 'beranda', b]; };
   const menuBoleh = () => DM.MENU.map(m => Object.assign({}, m, { isi: m.isi.filter(i => DM.boleh(i[0])) })).filter(m => m.isi.length);
@@ -39,5 +39,5 @@
     isi.append(el); const j = el.querySelector && el.querySelector('h1'); document.title = (j && r !== 'beranda' ? j.textContent + ' | ' : '') + 'Sistem Darul Marhamah'; scrollTo(0, dulu === kunci ? y : 0); dulu = kunci;
   }
   DM.masukSebagai = i => { const f = DM.saatPindah; DM.saatPindah = null; if (f) f(); S.akun = i; S.prog = S.jenjang = S.anak = ''; simpanS(); if (location.hash === '#/beranda') gambar(); else location.hash = '#/beranda'; };
-  DM.gambar = gambar; addEventListener('hashchange', () => { tutupLaci(); DM.tutupPanel(); gambar(); }); gambar();
+  DM.gambar = gambar; addEventListener('hashchange', () => { tutupLaci(); DM.tutupPanel(); gambar(); }); gambar(); if (kabar) DM.kabarBawaan();
 })(window.DM);
