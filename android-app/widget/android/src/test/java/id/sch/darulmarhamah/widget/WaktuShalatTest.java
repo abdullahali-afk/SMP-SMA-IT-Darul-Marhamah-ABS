@@ -1,13 +1,16 @@
 package id.sch.darulmarhamah.widget;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -24,64 +27,79 @@ public class WaktuShalatTest {
         return new Keadaan(LocalDateTime.parse(wita).toInstant(ZoneOffset.ofHours(8)).toEpochMilli(), s);
     }
 
-    /** Jadwal Kota Makassar yang terbit di jadwalsholat.arina.id; selisih paling banyak 1 menit. */
+    static String berkas(String nama) throws IOException {
+        try (InputStream i = WaktuShalatTest.class.getResourceAsStream("/" + nama)) {
+            return new String(i.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Dibandingkan dengan hasil kode asli salat.dewansyariah.com: waktu semua kota, awal bulan, dan tanggal Hijriah. */
     @Test
-    public void samaDenganJadwalMakassar() {
-        String[][] jadwal = {
-            {"2026-12-01", "04:17", "11:53", "15:19", "18:05", "19:20"},
-            {"2026-12-10", "04:20", "11:57", "15:24", "18:09", "19:25"},
-            {"2026-12-24", "04:26", "12:04", "15:31", "18:16", "19:32"},
-            {"2026-12-31", "04:30", "12:07", "15:34", "18:20", "19:35"},
-        };
-        int[] kolom = {WaktuShalat.SUBUH, WaktuShalat.DZUHUR, WaktuShalat.ASHAR, WaktuShalat.MAGHRIB, WaktuShalat.ISYA};
+    public void samaPersisDenganSitusDewanSyariah() throws IOException {
+        int waktu = 0, tanggal = 0;
         StringBuilder beda = new StringBuilder();
-        for (String[] j : jadwal) {
-            int[] w = WaktuShalat.hitung(hari(j[0]), Kota.DAFTAR[0]);
-            for (int i = 0; i < 5; i++) {
-                int benar = Integer.parseInt(j[i + 1].substring(0, 2)) * 60 + Integer.parseInt(j[i + 1].substring(3));
-                System.out.println(j[0] + " " + WaktuShalat.NAMA[kolom[i]] + " selisih " + (w[kolom[i]] - benar));
-                if (Math.abs(w[kolom[i]] - benar) > 1) {
-                    beda.append(j[0]).append(' ').append(WaktuShalat.NAMA[kolom[i]]).append(' ')
-                        .append(WaktuShalat.jam(w[kolom[i]])).append(" != ").append(j[i + 1]).append('\n');
-                }
+        for (String baris : berkas("dewan-syariah.txt").split("\n")) {
+            String[] b = baris.split(";");
+            String hasil = null, benar = null;
+            if (b[0].equals("waktu")) {
+                StringBuilder w = new StringBuilder();
+                for (int m : WaktuShalat.hitung(hari(b[2]), Kota.cari(b[1]), Aturan.BAWAAN)) w.append(WaktuShalat.jam(m)).append(';');
+                hasil = w.toString();
+                benar = String.join(";", Arrays.copyOfRange(b, 3, 9)) + ";";
+                waktu++;
+            } else if (b[0].equals("bulan")) {
+                hasil = LocalDate.ofEpochDay(Aturan.BAWAAN.awal(Integer.parseInt(b[1]) * 12 + Integer.parseInt(b[2]) - 1)).toString();
+                benar = b[3];
+            } else if (b[0].equals("tanggal")) {
+                Hijriah h = Hijriah.dari(hari(b[1]), Aturan.BAWAAN);
+                hasil = h.tanggal + ";" + h.bulan + ";" + h.tahun;
+                benar = b[2] + ";" + b[3] + ";" + b[4];
+                tanggal++;
             }
+            if (benar != null && !benar.equals(hasil)) beda.append(baris).append(" != ").append(hasil).append('\n');
         }
         assertEquals("", beda.toString());
+        assertEquals(9 * Kota.DAFTAR.length, waktu);
+        assertTrue(tanggal > 50);
+    }
+
+    @Test
+    public void aturanBaruDariSitusDiikuti() throws IOException {
+        String cfg = berkas("dewan-syariah-cfg.txt");
+        Aturan a = Aturan.baca("<script>\n" + cfg + "\nconst LOGO=1;</script>");
+        assertEquals(17.5, a.sudutSubuh, 0);
+        assertEquals(4, a.ihtiyat[WaktuShalat.DZUHUR]);
+
+        // SK baru: Syakban 1448 maju sehari dari hisab.
+        Setelan s = new Setelan();
+        s.aturan = Aturan.baca(cfg.replace("'1448-6':'2026-11-11'", "'1448-6':'2026-11-11','1448-8':'2027-01-08'")
+            .replace("sudutSubuh:17.5", "sudutSubuh:18").replace("asar:0", "asar:2"));
+        assertEquals("29 Rajab 1448 H", pada("2027-01-07T14:00:00", s).hijriah.toString());
+        assertEquals("1 Syakban 1448 H", pada("2027-01-08T14:00:00", s).hijriah.toString());
+        Keadaan lama = pada("2026-12-24T14:00:00", new Setelan()), baru = pada("2026-12-24T14:00:00", s);
+        assertEquals(lama.waktu[WaktuShalat.ASHAR] + 2, baru.waktu[WaktuShalat.ASHAR]);
+        assertTrue(baru.waktu[WaktuShalat.SUBUH] < lama.waktu[WaktuShalat.SUBUH]);
+    }
+
+    @Test
+    public void aturanTidakWajarDitolak() throws IOException {
+        String cfg = berkas("dewan-syariah-cfg.txt");
+        assertNull(Aturan.baca("<html>Situs dalam perbaikan</html>"));
+        assertNull(Aturan.baca(cfg.replace("17.5", "175")));
+        assertNull(Aturan.baca(cfg.replace("magrib:2", "maghrib:2")));
+        assertNull(Aturan.baca(cfg.replace("2026-11-11", "2026-01-11")));
+        assertNull(Aturan.baca(cfg.replace("2026-11-11", "2026-11-31")));
     }
 
     @Test
     public void urutanWaktuBenarDiSemuaKota() {
         for (Kota k : Kota.DAFTAR) {
             for (long h = hari("2026-01-01"); h < hari("2027-01-01"); h += 7) {
-                int[] w = WaktuShalat.hitung(h, k);
+                int[] w = WaktuShalat.hitung(h, k, Aturan.BAWAAN);
                 for (int i = 1; i < 6; i++) assertTrue(k + " " + h, w[i] > w[i - 1]);
                 assertTrue(k + " " + h, w[0] > 200 && w[2] > 660 && w[2] < 770 && w[5] < 1220);
             }
         }
-    }
-
-    @Test
-    public void awalBulanSesuaiKalenderKemenag() {
-        String[] awal = {
-            "2026-06-16", "2026-07-16", "2026-08-14", "2026-09-13", "2026-10-12", "2026-11-11",
-            "2026-12-10", "2027-01-09", "2027-02-08", "2027-03-10", "2027-04-08", "2027-05-08",
-            "2027-06-06", "2027-07-06", "2027-08-04", "2027-09-02", "2027-10-02", "2027-10-31",
-            "2027-11-30", "2027-12-29",
-        };
-        for (int i = 0; i < awal.length; i++) {
-            Hijriah h = Hijriah.dari(hari(awal[i]));
-            assertArrayEquals(awal[i], new int[] {1, i % 12 + 1, 1448 + i / 12}, new int[] {h.tanggal, h.bulan, h.tahun});
-        }
-        assertEquals("15 Rajab 1448 H", Hijriah.dari(hari("2026-12-24")).toString());
-    }
-
-    @Test
-    public void sambungKeUmmulQuraDiLuarTabel() {
-        assertEquals(1447, Hijriah.dari(hari("2026-06-01")).tahun);
-        Hijriah akhir = Hijriah.dari(hari("2040-01-15")), sesudah = Hijriah.dari(hari("2040-01-20"));
-        assertEquals(1461, akhir.tahun);
-        assertEquals(1462, sesudah.tahun);
-        assertEquals(1, sesudah.bulan);
     }
 
     @Test
@@ -98,6 +116,12 @@ public class WaktuShalatTest {
         Keadaan pagi = pada("2026-12-24T08:00:00", s);
         assertEquals(-1, pagi.sekarang);
         assertEquals(WaktuShalat.DZUHUR, pagi.berikut);
+
+        // Subuh berakhir saat matahari terbit (05:50), bukan saat Dhuha (06:05).
+        Keadaan subuh = pada("2026-12-24T05:30:00", s);
+        assertEquals(WaktuShalat.SUBUH, subuh.sekarang);
+        assertEquals(-1, new Keadaan(subuh.pembaruan, s).sekarang);
+        assertEquals(20, (subuh.pembaruan - subuh.kini) / 60000, 1);
 
         Keadaan dini = pada("2026-12-24T01:00:00", s);
         assertEquals(WaktuShalat.ISYA, dini.sekarang);
@@ -134,7 +158,7 @@ public class WaktuShalatTest {
     @Test
     public void tidakMenyebutPuasaPadaHariTerlarang() {
         for (long h = hari("2026-06-16"); h < hari("2031-01-01"); h++) {
-            Hijriah t = Hijriah.dari(h);
+            Hijriah t = Hijriah.dari(h, Aturan.BAWAAN);
             boolean terlarang = (t.bulan == 10 && t.tanggal == 1) || (t.bulan == 12 && t.tanggal >= 10 && t.tanggal <= 13);
             if (terlarang) for (int n = 0; n < 7; n++) assertNull(Keadaan.puasaSunnah(t, n));
         }

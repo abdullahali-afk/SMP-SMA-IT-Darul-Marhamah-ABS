@@ -111,10 +111,11 @@ Domain dibeli di Rumahweb (2026-12-03); website tetap di GitHub Pages.
 6. Sesi login tersimpan per alamat, jadi setelah pindah domain semua pengguna perlu masuk sekali lagi.
 
 ### Widget waktu shalat (aplikasi Android)
-Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saat `npx cap add android`). Dua widget: **Waktu Shalat** (lebar) dan **Shalat Berikutnya** (kecil). Tanpa internet; pilihan pengguna hanya tersimpan di HP-nya.
+Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saat `npx cap add android`). Dua widget: **Waktu Shalat** (lebar) dan **Shalat Berikutnya** (kecil). Tetap jalan tanpa internet; pilihan pengguna hanya tersimpan di HP-nya.
 
-- Waktu shalat dihitung dengan kriteria Kemenag (Subuh 20°, Isya 18°, ihtiyat 2 menit) di `WaktuShalat.java`; daftar kota di `Kota.java`.
-- Tanggal Hijriah mengikuti kalender Kemenag (MABIMS) lewat tabel 1448–1461 H di `Hijriah.java`. Setelah itu dipakai kalender Ummul Qura.
+- Jadwal dan tanggal Hijriah sama dengan https://salat.dewansyariah.com (Dewan Syariah Wahdah Islamiyah). Rumusnya disalin ke `WaktuShalat.java` dan `Hijriah.java`, titik acuan kota di `Kota.java`.
+- Sudut, ihtiyat, dan awal bulan menurut SK dibaca sekali sehari dari blok `const CFG={...};` di halaman situs itu (`PembaruJadwal.java`, `Aturan.java`). Tanpa internet, atau bila bloknya tidak dikenali lagi, aturan terakhir tetap dipakai. Perubahan rumus atau titik kota di situs perlu APK baru.
+- `src/test/resources/dewan-syariah.txt` berisi hasil kode asli situs sebagai pembanding.
 - Nama shalat berhuruf Arab (`ws_kaligrafi_*.xml`) digambar dari huruf Amiri Bold (lisensi SIL OFL). Penggalan ayat memakai terjemahan Kemenag; daftarnya di `Keadaan.java`.
 - Ikon pengatur di widget membuka tombol + dan − untuk tanggal Hijriah (hari) dan tiap waktu (menit).
 - Widget adalah bagian dari APK, jadi perubahannya baru sampai ke pengguna setelah APK baru dipasang.

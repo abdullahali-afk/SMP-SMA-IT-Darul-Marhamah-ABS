@@ -108,7 +108,7 @@ public class PengaturanWidget extends Activity {
     private void tampilkan() {
         long hari = Math.floorDiv(System.currentTimeMillis() + setelan.kota.zona * 3600000L, 86400000L);
         int[] waktu = Keadaan.hitung(hari, setelan);
-        hasil[0].setText(Hijriah.dari(hari + setelan.geserHari).toString());
+        hasil[0].setText(Hijriah.dari(hari + setelan.geserHari, setelan.aturan).toString());
         nilai[0].setText(getString(R.string.ws_n_hari, Setelan.tanda(setelan.geserHari)));
         for (int i = 0; i < 6; i++) {
             hasil[i + 1].setText(WaktuShalat.jam(waktu[i]));

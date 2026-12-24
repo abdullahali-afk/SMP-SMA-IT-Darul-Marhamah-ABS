@@ -19,7 +19,7 @@ final class Tampilan {
     private static final int[] NAMA = {R.id.ws_n0, R.id.ws_n1, R.id.ws_n2, R.id.ws_n3, R.id.ws_n4, R.id.ws_n5};
     private static final int[] JAM = {R.id.ws_j0, R.id.ws_j1, R.id.ws_j2, R.id.ws_j3, R.id.ws_j4, R.id.ws_j5};
 
-    /** Nama shalat dalam huruf Arab, menurut urutan kolom (terbit tidak pernah menjadi shalat berikutnya). */
+    /** Nama shalat dalam huruf Arab, menurut urutan kolom (Dhuha tidak pernah menjadi shalat berikutnya). */
     private static final int[] KALIGRAFI = {
         R.drawable.ws_kaligrafi_subuh, 0, R.drawable.ws_kaligrafi_dzuhur,
         R.drawable.ws_kaligrafi_ashar, R.drawable.ws_kaligrafi_maghrib, R.drawable.ws_kaligrafi_isya,
@@ -35,7 +35,9 @@ final class Tampilan {
         int[] kecil = m.getAppWidgetIds(new ComponentName(c, WidgetKecil.class));
         for (int id : besar) m.updateAppWidget(id, besar(c, k, tinggi(m, id)));
         for (int id : kecil) m.updateAppWidget(id, kecil(c, k));
-        jadwalkan(c, k.pembaruan, besar.length + kecil.length > 0);
+        boolean aktif = besar.length + kecil.length > 0;
+        jadwalkan(c, k.pembaruan, aktif);
+        if (aktif) PembaruJadwal.jadwalkanBilaPerlu(c);
     }
 
     /** Tinggi widget dalam dp saat HP tegak, atau 0 bila belum diketahui. */

@@ -104,7 +104,7 @@ public class TampilanTest {
         hari.getChildAt(0).findViewById(R.id.ws_kurang).performClick();
         for (int i = 0; i < 3; i++) waktu.getChildAt(3).findViewById(R.id.ws_tambah).performClick();
         waktu.getChildAt(5).findViewById(R.id.ws_kurang).performClick();
-        assertEquals(Hijriah.dari(hariIni - 1).toString(), ((TextView) hari.findViewById(R.id.ws_hasil)).getText().toString());
+        assertEquals(Hijriah.dari(hariIni - 1, Aturan.BAWAAN).toString(), ((TextView) hari.findViewById(R.id.ws_hasil)).getText().toString());
         gambar(((ViewGroup) a.get().findViewById(android.R.id.content)).getChildAt(0), 360, 760, "pengaturan");
 
         a.get().findViewById(R.id.ws_simpan).performClick();
