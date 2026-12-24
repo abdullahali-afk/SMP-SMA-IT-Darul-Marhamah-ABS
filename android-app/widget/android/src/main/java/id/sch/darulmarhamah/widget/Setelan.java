@@ -11,6 +11,8 @@ final class Setelan {
     /** Geseran versi 1.0.15 ke bawah ("hari", "menit0") dibuat untuk jadwal Kemenag, jadi tidak dipakai lagi. */
     private static final String HARI = "geser_hari", MENIT = "geser_menit";
 
+    /** Mengikuti bahasa HP, tidak disimpan. */
+    Bahasa bahasa = Bahasa.INDONESIA;
     Aturan aturan = Aturan.BAWAAN;
     Kota kota = Kota.DAFTAR[0];
     int geserHari = 0;
@@ -19,6 +21,7 @@ final class Setelan {
     static Setelan baca(Context c) {
         SharedPreferences p = berkas(c);
         Setelan s = new Setelan();
+        s.bahasa = Bahasa.dari(c);
         s.kota = Kota.cari(p.getString("kota", ""));
         Aturan a = Aturan.baca(p.getString("aturan", ""));
         if (a != null) s.aturan = a;

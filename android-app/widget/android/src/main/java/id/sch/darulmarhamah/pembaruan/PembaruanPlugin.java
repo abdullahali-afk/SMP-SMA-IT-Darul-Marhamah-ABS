@@ -6,7 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -18,8 +20,11 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.IntentCompat;
 import androidx.core.content.pm.PackageInfoCompat;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Logger;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import id.sch.darulmarhamah.widget.R;
 import java.util.Locale;
@@ -28,7 +33,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Memeriksa versi baru setiap aplikasi dibuka, lalu mengunduh dan memasangnya dari dalam aplikasi.
- * Tidak punya metode yang bisa dipanggil halaman web.
+ * Halaman web hanya bisa menanyakan nomor versi dan meminta pemeriksaan; memasang selalu lewat persetujuan pengguna.
  */
 @CapacitorPlugin(name = "Pembaruan")
 public class PembaruanPlugin extends Plugin {
@@ -42,6 +47,8 @@ public class PembaruanPlugin extends Plugin {
     private SharedPreferences catatan;
     private AlertDialog dialog;
     private boolean sibuk;
+    /** Pengguna menekan "Periksa pembaruan", jadi hasilnya selalu ditampilkan. */
+    private boolean diminta;
     private volatile boolean batal;
     private long terakhirPeriksa;
 
@@ -72,6 +79,32 @@ public class PembaruanPlugin extends Plugin {
         latar.execute(() -> periksa(lanjutkan));
     }
 
+    @PluginMethod
+    public void versi(PluginCall p) {
+        try {
+            p.resolve(new JSObject().put("versi", terpasang().versionName));
+        } catch (PackageManager.NameNotFoundException e) {
+            p.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void periksa(PluginCall p) {
+        diLayar(() -> {
+            if (dialog != null && dialog.isShowing()) return;
+            diminta = true;
+            if (sibuk) return; // pemeriksaan otomatis sedang berjalan; hasilnya nanti ikut ditampilkan
+            sibuk = true;
+            terakhirPeriksa = System.currentTimeMillis();
+            latar.execute(() -> periksa(false));
+        });
+        p.resolve();
+    }
+
+    private PackageInfo terpasang() throws PackageManager.NameNotFoundException {
+        return getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+    }
+
     @Override
     protected void handleOnDestroy() {
         batal = true;
@@ -84,30 +117,35 @@ public class PembaruanPlugin extends Plugin {
     private void periksa(boolean lanjutkan) {
         try {
             Versi v = pengunduh.terbaru();
-            long terpasang = PackageInfoCompat.getLongVersionCode(
-                getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0));
-            boolean tampil = v != null && perluTampil(v.kode, terpasang, catatan.getLong("nanti_kode", 0),
-                catatan.getLong("nanti_saat", 0), System.currentTimeMillis(), lanjutkan);
+            PackageInfo terpasang = terpasang();
+            long kode = PackageInfoCompat.getLongVersionCode(terpasang);
             diLayar(() -> {
                 sibuk = false;
-                if (!tampil) return;
-                if (lanjutkan && bolehMemasang()) unduh(v);
+                boolean paksa = lanjutkan || diminta, jawab = diminta;
+                diminta = false;
+                boolean tampil = v != null && perluTampil(v.kode, kode, catatan.getLong("nanti_kode", 0),
+                    catatan.getLong("nanti_saat", 0), System.currentTimeMillis(), paksa);
+                if (!tampil) {
+                    if (jawab) kabari(R.string.pb_terbaru_judul, getContext().getString(R.string.pb_terbaru_isi, terpasang.versionName));
+                } else if (lanjutkan && bolehMemasang()) unduh(v);
                 else tawarkan(v);
             });
         } catch (Exception e) {
-            // Tidak ada internet atau GitHub sedang bermasalah: diam saja, dicoba lagi saat aplikasi dibuka kembali.
+            // Tidak ada internet atau GitHub sedang bermasalah: diam saja, dicoba lagi saat aplikasi dibuka kembali, kecuali pengguna sendiri yang meminta.
             Logger.warn("Pembaruan", "Pemeriksaan versi gagal: " + e);
             diLayar(() -> {
                 sibuk = false;
                 terakhirPeriksa = 0;
+                if (diminta) kabari(R.string.pb_gagal_periksa_judul, getContext().getString(R.string.pb_gagal_periksa_isi));
+                diminta = false;
             });
         }
     }
 
     /** "Nanti" berlaku sehari untuk versi yang sama; versi yang lebih baru langsung ditawarkan. */
-    static boolean perluTampil(long terbaru, long terpasang, long nantiKode, long nantiSaat, long kini, boolean lanjutkan) {
+    static boolean perluTampil(long terbaru, long terpasang, long nantiKode, long nantiSaat, long kini, boolean paksa) {
         if (terbaru <= terpasang) return false;
-        return lanjutkan || terbaru != nantiKode || kini - nantiSaat >= JEDA_NANTI || kini < nantiSaat;
+        return paksa || terbaru != nantiKode || kini - nantiSaat >= JEDA_NANTI || kini < nantiSaat;
     }
 
     private void tawarkan(Versi v) {
@@ -198,9 +236,13 @@ public class PembaruanPlugin extends Plugin {
 
     private void gagal(int pesan) {
         sibuk = false;
+        kabari(R.string.pb_gagal, getContext().getString(pesan));
+    }
+
+    private void kabari(int judul, String isi) {
         tampilkan(new AlertDialog.Builder(getActivity(), R.style.PbDialog)
-            .setTitle(R.string.pb_gagal)
-            .setMessage(pesan)
+            .setTitle(judul)
+            .setMessage(isi)
             .setPositiveButton(R.string.pb_tutup, null));
     }
 

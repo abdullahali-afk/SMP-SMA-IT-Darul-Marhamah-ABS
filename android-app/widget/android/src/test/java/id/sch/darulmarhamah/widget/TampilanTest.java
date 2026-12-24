@@ -73,12 +73,38 @@ public class TampilanTest {
         }
     }
 
+    /** Seperti HP berbahasa Arab: susunan dari kanan, tulisan Arab, angka ٠١٢. */
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w360dp-h800dp-xhdpi")
+    public void widgetBahasaArab() throws Exception {
+        assertEquals(View.LAYOUT_DIRECTION_RTL, c.getResources().getConfiguration().getLayoutDirection());
+        c.getApplicationInfo().flags |= android.content.pm.ApplicationInfo.FLAG_SUPPORTS_RTL;
+        Keadaan k = pada("2026-12-24T21:20:13");
+        assertEquals("١٥ رجب ١٤٤٨ هـ", k.bahasa.tanggal(k.hijriah));
+        assertEquals("الخميس، ٢٤ ديسمبر ٢٠٢٦ م", k.masehi);
+        FrameLayout induk = new FrameLayout(c);
+        gambar(Tampilan.besar(c, k, 188).apply(c, induk), 330, 188, "arab-foto");
+        gambar(Tampilan.besar(c, k, 200).apply(c, induk), 360, 200, "arab-besar");
+        gambar(Tampilan.besar(c, pada("2026-11-24T13:00:00"), 135).apply(c, induk), 300, 135, "arab-pendek");
+        String[] saat = {"03:00:00", "09:00:00", "13:00:00", "16:00:00", "18:30:00"};
+        for (int i = 0; i < saat.length; i++) {
+            Keadaan lain = pada("2026-12-22T" + saat[i]);
+            gambar(Tampilan.besar(c, lain, 184).apply(c, induk), 320, 184, "arab-saat-" + i);
+        }
+        gambar(Tampilan.kecil(c, k, 180).apply(c, new FrameLayout(c)), 165, 180, "arab-kecil");
+        gambar(Tampilan.kecil(c, k, 140).apply(c, new FrameLayout(c)), 140, 140, "arab-kecil-pendek");
+        View atur = ((ViewGroup) Robolectric.buildActivity(PengaturanWidget.class).setup().get()
+            .findViewById(android.R.id.content)).getChildAt(0);
+        gambar(atur, 360, 760, "arab-pengaturan");
+    }
+
     @Test
     public void widgetBesar() throws Exception {
         Keadaan k = pada("2026-12-24T13:52:18");
         FrameLayout induk = new FrameLayout(c);
         gambar(Tampilan.besar(c, k, 200).apply(c, induk), 360, 200, "besar");
         gambar(Tampilan.besar(c, k, 170).apply(c, induk), 320, 170, "besar-sedang");
+        gambar(Tampilan.besar(c, k, 188).apply(c, induk), 330, 188, "besar-foto");
         gambar(Tampilan.besar(c, k, 135).apply(c, induk), 300, 135, "besar-pendek");
         // Tanggal terpanjang pada lebar tersempit.
         gambar(Tampilan.besar(c, pada("2026-09-23T13:00:00"), 135).apply(c, induk), 300, 135, "besar-tanggal-panjang");
@@ -92,8 +118,8 @@ public class TampilanTest {
     @Test
     public void widgetKecil() throws Exception {
         Keadaan k = pada("2026-12-24T18:40:05");
-        gambar(Tampilan.kecil(c, k).apply(c, new FrameLayout(c)), 165, 180, "kecil");
-        gambar(Tampilan.kecil(c, k).apply(c, new FrameLayout(c)), 140, 140, "kecil-pendek");
+        gambar(Tampilan.kecil(c, k, 180).apply(c, new FrameLayout(c)), 165, 180, "kecil");
+        gambar(Tampilan.kecil(c, k, 140).apply(c, new FrameLayout(c)), 140, 140, "kecil-pendek");
     }
 
     @Test

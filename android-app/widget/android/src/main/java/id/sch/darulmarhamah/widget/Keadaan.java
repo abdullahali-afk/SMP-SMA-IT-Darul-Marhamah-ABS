@@ -3,25 +3,12 @@ package id.sch.darulmarhamah.widget;
 /** Semua yang ditampilkan widget pada satu saat. Tidak memakai API layar, supaya mudah diuji. */
 final class Keadaan {
     private static final long HARI_MS = 86400000L, MENIT_MS = 60000L;
-    private static final String[] HARI = {"Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"};
-    private static final String[] BULAN = {
-        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-        "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-    };
-
-    /** Penggalan terjemahan Kemenag untuk shalat berikutnya, menurut urutan kolom. */
-    private static final String[][] AYAT = {
-        {"“Sungguh, salat Subuh itu disaksikan (oleh malaikat).”", "QS. Al-Isra: 78"},
-        null, // Dhuha tidak dihitung mundur
-        {"“Tegakkanlah salat untuk mengingat-Ku.”", "QS. Thaha: 14"},
-        {"“Peliharalah semua salat (fardu) dan salat Wusta.”", "QS. Al-Baqarah: 238"},
-        {"“Hanya dengan mengingat Allah hati akan selalu tenteram.”", "QS. Ar-Ra‘d: 28"},
-        {"“Berdirilah karena Allah (dalam salat) dengan khusyuk.”", "QS. Al-Baqarah: 238"},
-    };
+    private static final int PUASA_ARAFAH = 0, PUASA_TASUA = 1, PUASA_ASYURA = 2, PUASA_BIDH = 3, PUASA_SENIN = 4, PUASA_KAMIS = 5;
 
     /** Saat keadaan ini dihitung (epoch ms). */
     final long kini;
     final Kota kota;
+    final Bahasa bahasa;
     final Hijriah hijriah;
     final String masehi;
     /** Waktu yang ditampilkan di tiap kolom (menit). Sesudah Isya, kolom Subuh berisi Subuh besok. */
@@ -40,6 +27,7 @@ final class Keadaan {
     Keadaan(long kini, Setelan s) {
         this.kini = kini;
         kota = s.kota;
+        bahasa = s.bahasa;
         long geserZona = kota.zona * 3600000L;
         long hari = Math.floorDiv(kini + geserZona, HARI_MS);
         long awalHari = hari * HARI_MS - geserZona;
@@ -93,11 +81,11 @@ final class Keadaan {
         return (int) Math.floorMod(hari + 4, 7L); // 1-1-1970 = Kamis
     }
 
-    private static String masehi(long hari) {
+    private String masehi(long hari) {
         java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
         c.setTimeInMillis(hari * HARI_MS);
-        return HARI[namaHari(hari)] + ", " + c.get(java.util.Calendar.DAY_OF_MONTH) + " "
-            + BULAN[c.get(java.util.Calendar.MONTH)] + " " + c.get(java.util.Calendar.YEAR);
+        return bahasa.angka(bahasa.hari[namaHari(hari)] + (bahasa.arab ? "، " : ", ") + c.get(java.util.Calendar.DAY_OF_MONTH) + " "
+            + bahasa.bulan[c.get(java.util.Calendar.MONTH)] + " " + c.get(java.util.Calendar.YEAR) + (bahasa.arab ? " م" : ""));
     }
 
     /**
@@ -105,26 +93,26 @@ final class Keadaan {
      * sampai Subuh berisi pengingat puasa, dan pada hari raya berisi ucapan selamat.
      */
     private String[] pesan(Hijriah kini, Hijriah besok, long hari, boolean lewatMaghrib) {
-        if (kini.bulan == Hijriah.SYAWAL && kini.tanggal == 1) return new String[] {"Selamat Hari Raya Idulfitri", ""};
-        if (kini.bulan == Hijriah.ZULHIJAH && kini.tanggal == 10) return new String[] {"Selamat Hari Raya Iduladha", ""};
+        if (kini.bulan == Hijriah.SYAWAL && kini.tanggal == 1) return new String[] {bahasa.idulfitri, ""};
+        if (kini.bulan == Hijriah.ZULHIJAH && kini.tanggal == 10) return new String[] {bahasa.iduladha, ""};
         if (lewatMaghrib) {
-            String puasa = puasaSunnah(besok, namaHari(hari + 1));
-            if (puasa != null) return new String[] {"Besok puasa sunnah " + puasa, ""};
+            int puasa = puasaSunnah(besok, namaHari(hari + 1));
+            if (puasa >= 0) return new String[] {bahasa.puasaBesok + bahasa.puasa[puasa], ""};
         } else if (berikut == WaktuShalat.SUBUH) {
-            String puasa = puasaSunnah(kini, namaHari(hari));
-            if (puasa != null) return new String[] {"Hari ini puasa sunnah " + puasa, ""};
+            int puasa = puasaSunnah(kini, namaHari(hari));
+            if (puasa >= 0) return new String[] {bahasa.puasaHariIni + bahasa.puasa[puasa], ""};
         }
-        return AYAT[berikut];
+        return bahasa.ayat[berikut];
     }
 
-    /** Nama puasa sunnah pada hari itu, atau null. Hari raya dan hari tasyrik tidak pernah disebut. */
-    static String puasaSunnah(Hijriah h, int namaHari) {
-        if (h.bulan == Hijriah.RAMADAN || (h.bulan == Hijriah.SYAWAL && h.tanggal == 1)) return null;
-        if (h.bulan == Hijriah.ZULHIJAH && h.tanggal >= 10 && h.tanggal <= 13) return null;
-        if (h.bulan == Hijriah.ZULHIJAH && h.tanggal == 9) return "Arafah";
-        if (h.bulan == Hijriah.MUHARRAM && h.tanggal == 9) return "Tasu'a";
-        if (h.bulan == Hijriah.MUHARRAM && h.tanggal == 10) return "Asyura";
-        if (h.tanggal >= 13 && h.tanggal <= 15) return "Ayyamul Bidh";
-        return namaHari == 1 ? "Senin" : namaHari == 4 ? "Kamis" : null;
+    /** Nomor puasa sunnah pada hari itu, atau -1. Hari raya dan hari tasyrik tidak pernah disebut. */
+    static int puasaSunnah(Hijriah h, int namaHari) {
+        if (h.bulan == Hijriah.RAMADAN || (h.bulan == Hijriah.SYAWAL && h.tanggal == 1)) return -1;
+        if (h.bulan == Hijriah.ZULHIJAH && h.tanggal >= 10 && h.tanggal <= 13) return -1;
+        if (h.bulan == Hijriah.ZULHIJAH && h.tanggal == 9) return PUASA_ARAFAH;
+        if (h.bulan == Hijriah.MUHARRAM && h.tanggal == 9) return PUASA_TASUA;
+        if (h.bulan == Hijriah.MUHARRAM && h.tanggal == 10) return PUASA_ASYURA;
+        if (h.tanggal >= 13 && h.tanggal <= 15) return PUASA_BIDH;
+        return namaHari == 1 ? PUASA_SENIN : namaHari == 4 ? PUASA_KAMIS : -1;
     }
 }

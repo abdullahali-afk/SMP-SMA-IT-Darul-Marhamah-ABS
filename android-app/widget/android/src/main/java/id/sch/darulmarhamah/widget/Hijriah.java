@@ -9,11 +9,6 @@ import android.icu.util.IslamicCalendar;
  */
 final class Hijriah {
     static final int MUHARRAM = 1, RAMADAN = 9, SYAWAL = 10, ZULHIJAH = 12;
-    private static final String[] BULAN = {
-        "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir",
-        "Rajab", "Syakban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah",
-    };
-
     final int tanggal;
     final int bulan;
     final int tahun;
@@ -37,6 +32,6 @@ final class Hijriah {
 
     @Override
     public String toString() {
-        return tanggal + " " + BULAN[bulan - 1] + " " + tahun + " H";
+        return Bahasa.INDONESIA.tanggal(this);
     }
 }

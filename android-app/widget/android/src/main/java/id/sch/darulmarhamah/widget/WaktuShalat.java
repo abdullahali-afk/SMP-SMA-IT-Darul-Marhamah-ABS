@@ -6,7 +6,6 @@ package id.sch.darulmarhamah.widget;
  */
 final class WaktuShalat {
     static final int SUBUH = 0, DHUHA = 1, DZUHUR = 2, ASHAR = 3, MAGHRIB = 4, ISYA = 5;
-    static final String[] NAMA = {"Subuh", "Dhuha", "Dzuhur", "Ashar", "Maghrib", "Isya"};
     private static final double TERBIT = -0.833;
 
     private WaktuShalat() {}

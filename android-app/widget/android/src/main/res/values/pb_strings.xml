@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Isi aplikasi berbahasa Indonesia, jadi kotak pembaruan tidak diterjemahkan. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="pb_judul">Pembaruan aplikasi tersedia</string>
     <string name="pb_isi">Versi %1$s (%2$s MB) bisa dipasang langsung dari sini. Login dan data absensi di HP ini tetap tersimpan.</string>
     <string name="pb_nanti">Nanti</string>
@@ -16,4 +17,8 @@
     <string name="pb_gagal_unduh">Unduhan terputus. Periksa koneksi internet, lalu buka aplikasi lagi untuk mencoba kembali.</string>
     <string name="pb_gagal_pasang">Android tidak dapat memasang pembaruan ini. Pastikan ruang penyimpanan cukup, lalu coba lagi. Aplikasi yang sekarang tetap bisa dipakai.</string>
     <string name="pb_tutup">Tutup</string>
+    <string name="pb_terbaru_judul">Sudah versi terbaru</string>
+    <string name="pb_terbaru_isi">Aplikasi di HP ini memakai versi %1$s. Belum ada versi yang lebih baru.</string>
+    <string name="pb_gagal_periksa_judul">Belum bisa memeriksa</string>
+    <string name="pb_gagal_periksa_isi">Periksa koneksi internet, lalu coba lagi.</string>
 </resources>

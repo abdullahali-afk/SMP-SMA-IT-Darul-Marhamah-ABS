@@ -117,13 +117,14 @@ Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saa
 - Sudut, ihtiyat, dan awal bulan menurut SK dibaca sekali sehari dari blok `const CFG={...};` di halaman situs itu (`PembaruJadwal.java`, `Aturan.java`). Tanpa internet, atau bila bloknya tidak dikenali lagi, aturan terakhir tetap dipakai. Perubahan rumus atau titik kota di situs perlu APK baru.
 - `src/test/resources/dewan-syariah.txt` berisi hasil kode asli situs sebagai pembanding.
 - Nama shalat berhuruf Arab (`ws_kaligrafi_*.xml`) digambar dari huruf Amiri Bold (lisensi SIL OFL). Penggalan ayat memakai terjemahan Kemenag; daftarnya di `Keadaan.java`.
+- HP berbahasa Arab mendapat widget berbahasa Arab dari kanan ke kiri, bahasa lain mendapat bahasa Indonesia (`Bahasa.java`). Lambang satu warna `ws_logo.png` disederhanakan dari logo sekolah.
 - Ikon pengatur di widget membuka tombol + dan − untuk tanggal Hijriah (hari) dan tiap waktu (menit).
 - Widget adalah bagian dari APK, jadi perubahannya baru sampai ke pengguna setelah APK baru dipasang.
 - Izin `USE_EXACT_ALARM` dipakai agar widget berganti tepat waktu. Bila aplikasi kelak masuk Play Store, izin ini perlu ditinjau lagi.
 - Uji: `./gradlew :darul-marhamah-widget:testReleaseUnitTest` di `android-app/android` (`GAMBAR_WIDGET=/folder` menyimpan gambar widget).
 
 ### Pembaruan dari dalam aplikasi
-Setiap aplikasi dibuka, versi terpasang dibandingkan dengan `versi.json` pada rilis terbaru. Bila ada yang lebih baru, muncul tawaran **Perbarui sekarang** yang mengunduh dan memasang APK tanpa keluar dari aplikasi. Kode: `android-app/widget/android/src/main/java/id/sch/darulmarhamah/pembaruan/`.
+Setiap aplikasi dibuka, versi terpasang dibandingkan dengan `versi.json` pada rilis terbaru. Bila ada yang lebih baru, muncul tawaran **Perbarui sekarang** yang mengunduh dan memasang APK tanpa keluar dari aplikasi. Kode: `android-app/widget/android/src/main/java/id/sch/darulmarhamah/pembaruan/`. Tombol **Periksa pembaruan** dan nomor versi ada di Portal Guru (Akun) dan menu Panel Admin (`assets/versi-aplikasi.js`), hanya di aplikasi Android versi 1.0.18 ke atas.
 
 - Kalimat "yang baru" di tawaran itu diambil dari `android-app/catatan-rilis.txt`. Ubah isinya setiap ada APK baru.
 - Pertama kali, Android meminta pengguna mengaktifkan "Izinkan dari sumber ini".

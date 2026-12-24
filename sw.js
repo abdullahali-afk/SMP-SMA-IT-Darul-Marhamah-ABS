@@ -6,7 +6,7 @@
 // - Halaman lain: selalu dari internet; jika tidak ada koneksi tampil halaman "Tidak ada koneksi"
 //   (dengan tombol ke Portal Guru bila pernah dipakai di perangkat ini).
 // Data Supabase tidak pernah disimpan di cache.
-const CACHE = 'dm-aplikasi-v33';
+const CACHE = 'dm-aplikasi-v34';
 const DASAR = self.registration.scope;
 const OFFLINE = new URL('aplikasi/offline.html', DASAR).href;
 const GURU = new URL('guru/', DASAR).href;
@@ -15,7 +15,8 @@ const ADMIN_CSS = new URL('admin/admin.css', DASAR).href; // tampilan halaman ma
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const KONFIG = new URL('admin/konfigurasi.json', DASAR).href;
 const LEMBAR = new URL('assets/lembar.js', DASAR).href; // baca/buat Excel untuk daftar santri
-const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=16', GURU + 'app.js?v=30', LEMBAR + '?v=3', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
+const VERSI = new URL('assets/versi-aplikasi.js', DASAR).href;
+const SIMPAN_GURU = [GURU, GURU + 'guru.css?v=16', GURU + 'app.js?v=31', LEMBAR + '?v=3', VERSI + '?v=1', GURU + 'manifest.webmanifest', new URL('assets/logo.png', DASAR).href, KONFIG];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -74,7 +75,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(internetDulu(req, kunci).catch(() => caches.match(OFFLINE)));
     return;
   }
-  if (url.split('?')[0] === LEMBAR || url.split('?')[0] === ADMIN_CSS) { e.respondWith(internetDulu(req)); return; }
+  if (url.split('?')[0] === LEMBAR || url.split('?')[0] === VERSI || url.split('?')[0] === ADMIN_CSS) { e.respondWith(internetDulu(req)); return; }
   if (req.mode === 'navigate' && url.split('#')[0].split('?')[0] === HUB) {
     e.respondWith(internetDulu(req, HUB).catch(() => caches.match(OFFLINE)));
     return;
