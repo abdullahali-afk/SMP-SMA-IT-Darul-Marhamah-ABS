@@ -91,7 +91,9 @@ public class WaktuShalatTest {
         assertEquals(WaktuShalat.DZUHUR, siang.sekarang);
         assertEquals(WaktuShalat.ASHAR, siang.berikut);
         assertEquals("Kamis, 24 Desember 2026", siang.masehi);
-        assertEquals("Hari ini puasa sunnah Ayyamul Bidh", siang.pesan);
+        assertEquals("QS. Al-Baqarah: 238", siang.sumber);
+        assertEquals("Hari ini puasa sunnah Ayyamul Bidh", pada("2026-12-24T03:00:00", s).pesan);
+        assertEquals("Besok puasa sunnah Ayyamul Bidh", pada("2026-12-23T20:00:00", s).pesan);
 
         Keadaan pagi = pada("2026-12-24T08:00:00", s);
         assertEquals(-1, pagi.sekarang);

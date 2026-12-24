@@ -115,6 +115,7 @@ Kode widget ada di `android-app/widget/` (modul Android asli, ikut terpasang saa
 
 - Waktu shalat dihitung dengan kriteria Kemenag (Subuh 20°, Isya 18°, ihtiyat 2 menit) di `WaktuShalat.java`; daftar kota di `Kota.java`.
 - Tanggal Hijriah mengikuti kalender Kemenag (MABIMS) lewat tabel 1448–1461 H di `Hijriah.java`. Setelah itu dipakai kalender Ummul Qura.
+- Nama shalat berhuruf Arab (`ws_kaligrafi_*.xml`) digambar dari huruf Amiri Bold (lisensi SIL OFL). Penggalan ayat memakai terjemahan Kemenag; daftarnya di `Keadaan.java`.
 - Ikon pengatur di widget membuka tombol + dan − untuk tanggal Hijriah (hari) dan tiap waktu (menit).
 - Widget adalah bagian dari APK, jadi perubahannya baru sampai ke pengguna setelah APK baru dipasang.
 - Izin `USE_EXACT_ALARM` dipakai agar widget berganti tepat waktu. Bila aplikasi kelak masuk Play Store, izin ini perlu ditinjau lagi.

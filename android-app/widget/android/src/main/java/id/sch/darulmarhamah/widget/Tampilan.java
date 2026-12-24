@@ -19,6 +19,12 @@ final class Tampilan {
     private static final int[] NAMA = {R.id.ws_n0, R.id.ws_n1, R.id.ws_n2, R.id.ws_n3, R.id.ws_n4, R.id.ws_n5};
     private static final int[] JAM = {R.id.ws_j0, R.id.ws_j1, R.id.ws_j2, R.id.ws_j3, R.id.ws_j4, R.id.ws_j5};
 
+    /** Nama shalat dalam huruf Arab, menurut urutan kolom (terbit tidak pernah menjadi shalat berikutnya). */
+    private static final int[] KALIGRAFI = {
+        R.drawable.ws_kaligrafi_subuh, 0, R.drawable.ws_kaligrafi_dzuhur,
+        R.drawable.ws_kaligrafi_ashar, R.drawable.ws_kaligrafi_maghrib, R.drawable.ws_kaligrafi_isya,
+    };
+
     private Tampilan() {}
 
     static void perbaruiSemua(Context c) {
@@ -43,12 +49,14 @@ final class Tampilan {
         isiUmum(c, v, k);
         v.setTextViewText(R.id.ws_masehi, k.masehi);
         v.setTextViewText(R.id.ws_pesan, k.pesan);
-        // Pada ukuran pendek, baris pelengkap disembunyikan agar waktu shalat tetap terbaca utuh.
-        boolean pendek = tinggi > 0 && tinggi < 172;
-        v.setViewVisibility(R.id.ws_pesan, pendek ? View.GONE : View.VISIBLE);
-        v.setViewVisibility(R.id.ws_jam_berikut, pendek ? View.GONE : View.VISIBLE);
-        v.setTextViewTextSize(R.id.ws_mundur, TypedValue.COMPLEX_UNIT_DIP, pendek ? 24 : 33);
-        v.setTextViewTextSize(R.id.ws_berikut, TypedValue.COMPLEX_UNIT_DIP, pendek ? 20 : 22);
+        v.setTextViewText(R.id.ws_sumber, k.sumber);
+        // Pada ukuran pendek, ayat lalu nama shalat disembunyikan agar waktu shalat tetap terbaca utuh.
+        boolean ayat = tinggi == 0 || tinggi >= 184;
+        v.setViewVisibility(R.id.ws_pesan, ayat ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.ws_sumber, ayat && !k.sumber.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean pendek = tinggi > 0 && tinggi < 150;
+        v.setViewVisibility(R.id.ws_berikut, pendek ? View.GONE : View.VISIBLE);
+        v.setTextViewTextSize(R.id.ws_mundur, TypedValue.COMPLEX_UNIT_DIP, pendek ? 22 : 31);
         for (int i = 0; i < 6; i++) {
             boolean berikut = i == k.berikut, kini = i == k.sekarang;
             v.setTextViewText(JAM[i], WaktuShalat.jam(k.waktu[i]));
@@ -70,8 +78,9 @@ final class Tampilan {
     private static void isiUmum(Context c, RemoteViews v, Keadaan k) {
         v.setTextViewText(R.id.ws_hijriah, k.hijriah.toString());
         v.setTextViewText(R.id.ws_kota, k.kota.nama);
-        v.setTextViewText(R.id.ws_berikut, WaktuShalat.NAMA[k.berikut]);
-        v.setTextViewText(R.id.ws_jam_berikut, WaktuShalat.jam(k.waktu[k.berikut]) + " " + k.kota.namaZona());
+        v.setImageViewResource(R.id.ws_kaligrafi, KALIGRAFI[k.berikut]);
+        v.setTextViewText(R.id.ws_berikut, WaktuShalat.NAMA[k.berikut] + "  " + WaktuShalat.jam(k.waktu[k.berikut])
+            + " " + k.kota.namaZona());
         // Chronometer berdetak sendiri di layar utama, tanpa membangunkan aplikasi.
         long dasar = SystemClock.elapsedRealtime() + k.target - k.kini;
         v.setChronometerCountDown(R.id.ws_mundur, true);

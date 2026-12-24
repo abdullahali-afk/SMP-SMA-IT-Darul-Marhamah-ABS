@@ -74,7 +74,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingStart="0dp"
+            android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:text="@string/ws_semula"
             android:textColor="@color/ws_laut"

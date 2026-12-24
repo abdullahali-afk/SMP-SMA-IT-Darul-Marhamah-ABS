@@ -63,6 +63,8 @@ public class TampilanTest {
             TextView t = (TextView) v;
             int ruang = t.getWidth() - t.getPaddingLeft() - t.getPaddingRight();
             assertTrue("terpotong: " + t.getText(), t.getLayout().getLineWidth(0) <= ruang + 1);
+            assertEquals("terpotong: " + t.getText(), 0, t.getLayout().getEllipsisCount(0));
+            if (t.getMaxLines() == 1) assertEquals("lebih dari satu baris: " + t.getText(), 1, t.getLayout().getLineCount());
             assertTrue("tinggi kurang: " + t.getText(), t.getHeight() >= t.getLayout().getHeight());
         }
         if (v instanceof ViewGroup) {
@@ -75,9 +77,14 @@ public class TampilanTest {
     public void widgetBesar() throws Exception {
         Keadaan k = pada("2026-12-24T13:52:18");
         FrameLayout induk = new FrameLayout(c);
-        gambar(Tampilan.besar(c, k, 190).apply(c, induk), 360, 190, "besar");
-        gambar(Tampilan.besar(c, k, 172).apply(c, induk), 320, 172, "besar-sedang");
+        gambar(Tampilan.besar(c, k, 200).apply(c, induk), 360, 200, "besar");
+        gambar(Tampilan.besar(c, k, 170).apply(c, induk), 320, 170, "besar-sedang");
         gambar(Tampilan.besar(c, k, 135).apply(c, induk), 300, 135, "besar-pendek");
+        String[] saat = {"03:00:00", "09:00:00", "16:00:00", "18:30:00", "20:00:00"};
+        for (int i = 0; i < saat.length; i++) {
+            Keadaan lain = pada("2026-12-25T" + saat[i]);
+            gambar(Tampilan.besar(c, lain, 184).apply(c, induk), 320, 184, "besar-saat-" + i);
+        }
     }
 
     @Test

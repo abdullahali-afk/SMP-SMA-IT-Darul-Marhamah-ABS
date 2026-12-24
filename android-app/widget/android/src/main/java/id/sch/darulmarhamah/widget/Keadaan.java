@@ -9,6 +9,16 @@ final class Keadaan {
         "Juli", "Agustus", "September", "Oktober", "November", "Desember",
     };
 
+    /** Penggalan terjemahan Kemenag untuk shalat berikutnya, menurut urutan kolom. */
+    private static final String[][] AYAT = {
+        {"“Sungguh, salat Subuh itu disaksikan (oleh malaikat).”", "QS. Al-Isra: 78"},
+        null, // terbit bukan shalat
+        {"“Tegakkanlah salat untuk mengingat-Ku.”", "QS. Thaha: 14"},
+        {"“Peliharalah semua salat (fardu) dan salat Wusta.”", "QS. Al-Baqarah: 238"},
+        {"“Hanya dengan mengingat Allah hati akan selalu tenteram.”", "QS. Ar-Ra‘d: 28"},
+        {"“Berdirilah karena Allah (dalam salat) dengan khusyuk.”", "QS. Al-Baqarah: 238"},
+    };
+
     /** Saat keadaan ini dihitung (epoch ms). */
     final long kini;
     final Kota kota;
@@ -24,6 +34,8 @@ final class Keadaan {
     /** Saat tampilan harus diperbarui lagi (epoch ms): waktu berikutnya atau pergantian hari. */
     final long pembaruan;
     final String pesan;
+    /** Sumber ayat, atau kosong. */
+    final String sumber;
 
     Keadaan(long kini, Setelan s) {
         this.kini = kini;
@@ -60,7 +72,9 @@ final class Keadaan {
         hijriah = Hijriah.dari(hari + s.geserHari);
         masehi = masehi(hari);
         boolean lewatMaghrib = kini >= awalHari + waktu[WaktuShalat.MAGHRIB] * MENIT_MS;
-        pesan = pesan(hari, s.geserHari, lewatMaghrib);
+        String[] p = pesan(hari, s.geserHari, lewatMaghrib);
+        pesan = p[0];
+        sumber = p[1];
     }
 
     static int[] hitung(long hari, Setelan s) {
@@ -80,20 +94,22 @@ final class Keadaan {
             + BULAN[c.get(java.util.Calendar.MONTH)] + " " + c.get(java.util.Calendar.YEAR);
     }
 
-    private static String pesan(long hari, int geser, boolean lewatMaghrib) {
+    /**
+     * Kalimat di bagian bawah widget dan sumbernya. Biasanya ayat tentang shalat; malam sebelum puasa sunnah
+     * sampai Subuh berisi pengingat puasa, dan pada hari raya berisi ucapan selamat.
+     */
+    private String[] pesan(long hari, int geser, boolean lewatMaghrib) {
         Hijriah kini = Hijriah.dari(hari + geser), besok = Hijriah.dari(hari + geser + 1);
-        if (kini.bulan == Hijriah.SYAWAL && kini.tanggal == 1) return "Selamat Hari Raya Idulfitri";
-        if (kini.bulan == Hijriah.ZULHIJAH && kini.tanggal == 10) return "Selamat Hari Raya Iduladha";
-        if (!lewatMaghrib) {
-            if (kini.bulan == Hijriah.RAMADAN) return "Ramadan hari ke-" + kini.tanggal + ", semangat berpuasa!";
+        if (kini.bulan == Hijriah.SYAWAL && kini.tanggal == 1) return new String[] {"Selamat Hari Raya Idulfitri", ""};
+        if (kini.bulan == Hijriah.ZULHIJAH && kini.tanggal == 10) return new String[] {"Selamat Hari Raya Iduladha", ""};
+        if (lewatMaghrib) {
+            String puasa = puasaSunnah(besok, namaHari(hari + 1));
+            if (puasa != null) return new String[] {"Besok puasa sunnah " + puasa, ""};
+        } else if (berikut == WaktuShalat.SUBUH) {
             String puasa = puasaSunnah(kini, namaHari(hari));
-            if (puasa != null) return "Hari ini puasa sunnah " + puasa;
-            if (namaHari(hari) == 5) return "Jumat: perbanyak shalawat dan baca Al-Kahfi";
+            if (puasa != null) return new String[] {"Hari ini puasa sunnah " + puasa, ""};
         }
-        if (besok.bulan == Hijriah.RAMADAN) return "Besok insyaallah " + besok.tanggal + " Ramadan";
-        String puasa = puasaSunnah(besok, namaHari(hari + 1));
-        if (puasa != null) return "Besok puasa sunnah " + puasa;
-        return "Semangat shalat di awal waktu!";
+        return AYAT[berikut];
     }
 
     /** Nama puasa sunnah pada hari itu, atau null. Hari raya dan hari tasyrik tidak pernah disebut. */
