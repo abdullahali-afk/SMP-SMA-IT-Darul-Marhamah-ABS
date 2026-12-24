@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cahaya fajar di cakrawala, di belakang masjid. -->
+<!-- Cahaya fajar di cakrawala, di atas laut. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="200dp"
@@ -13,9 +13,9 @@
                 android:centerY="96"
                 android:gradientRadius="96"
                 android:type="radial">
-                <item android:color="#CCFFE3A3" android:offset="0" />
-                <item android:color="#66FFD98C" android:offset="0.35" />
-                <item android:color="#1AFFE3A3" android:offset="0.7" />
+                <item android:color="#80FFE3A3" android:offset="0" />
+                <item android:color="#40FFD98C" android:offset="0.35" />
+                <item android:color="#12FFE3A3" android:offset="0.7" />
                 <item android:color="#00FFE3A3" android:offset="1" />
             </gradient>
         </aapt:attr>

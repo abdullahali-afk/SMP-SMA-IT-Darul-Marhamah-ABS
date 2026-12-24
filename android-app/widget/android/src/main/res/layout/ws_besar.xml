@@ -6,6 +6,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/ws_latar">
 
+    <!-- Lapisan gambar: langit, laut, panel jadwal, lalu logo sekolah sebagai bayangan menyambung di atas keduanya. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -26,21 +27,67 @@
 
             <ImageView
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:paddingStart="8dp"
-                android:paddingTop="38dp"
-                android:paddingBottom="7dp"
-                android:scaleType="fitCenter"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ws_masjid" />
-
-            <ImageView
-                android:layout_width="match_parent"
                 android:layout_height="18dp"
                 android:layout_gravity="bottom"
                 android:scaleType="fitXY"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ws_ombak" />
+        </FrameLayout>
+
+        <!-- Tingginya mengikuti isi panel di lapisan tulisan: jadwal 49dp, ayat 24dp, sumber 14dp. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/ws_panel">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ws_ragam" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="49dp" />
+
+                <FrameLayout
+                    android:id="@+id/ws_ruang_pesan"
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp" />
+
+                <FrameLayout
+                    android:id="@+id/ws_ruang_sumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="14dp" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="7dp"
+        android:alpha="0.17"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ws_logo" />
+
+    <!-- Lapisan tulisan. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -153,15 +200,7 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/ws_panel">
-
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="fitXY"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ws_ragam" />
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -384,7 +423,7 @@
                 <TextView
                     android:id="@+id/ws_sumber"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="14dp"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/ws_emas"
