@@ -39,7 +39,7 @@ h2{font-size:18px;font-weight:800;margin-bottom:12px}h3{font-size:15px;margin:18
 .tbl:hover{border-color:var(--h)}.tbl:disabled{opacity:.45;cursor:default}.utama{background:#076d45;border-color:#076d45;color:#fff}.utama:hover{background:#05563a}.emas{background:var(--o);border-color:var(--o);color:#2a1000}.bahaya{color:var(--buruk);border-color:var(--buruk)}
 .mini{min-height:34px;padding:3px 10px;font-size:14px;border-radius:7px}.polos{background:none;border-color:transparent;color:var(--r)}.polos .ik{width:18px}
 input:not([type=checkbox]):not([type=file]),select,textarea{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--g);border-radius:9px;background:var(--k)}input:disabled,select:disabled{background:var(--s);opacity:.7}
-textarea{resize:vertical}input[type=checkbox]{width:20px;height:20px;accent-color:var(--h)}#pulih{position:absolute;opacity:0;width:1px;height:1px}#pulih:focus-visible{opacity:1;width:auto;height:auto;position:static}
+textarea{resize:vertical}input[type=checkbox]{width:20px;height:20px;accent-color:var(--h)}#pulih,#dari-portal{position:absolute;opacity:0;width:1px;height:1px}#dari-portal:focus-visible,#pulih:focus-visible{opacity:1;width:auto;height:auto;position:static}
 .atas select{width:auto}
 .saring{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.saring select,.saring input[type=date],.saring input[type=month]{width:auto;max-width:100%}
 .cari{position:relative;flex:1 1 220px;max-width:360px}.cari .ik{position:absolute;left:12px;top:12px;color:var(--r)}.cari input:not([type=x]){padding-left:42px}.cari.besar{display:block;max-width:none}.cek{display:flex;gap:8px;align-items:center;min-height:44px}
