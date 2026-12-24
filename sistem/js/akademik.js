@@ -34,6 +34,8 @@
   DM.jamHari = function (prog, jenjang, h, atur) {
     const t = (atur || DM.atur(prog)).jam[jenjang || 'SMP'], o = []; let m = menit(t.mulaiHari[h] || t.mulai);
     const n = t.jmlHari[h] == null || t.jmlHari[h] === '' ? +t.jml : Math.min(+t.jml, +t.jmlHari[h]);
+    // slot = susunan jam yang lamanya tidak sama; hari dengan jam mulai lain digeser seluruhnya
+    if (t.slot) { const g = m - menit(t.slot[0].mulai); return t.slot.slice(0, n).map(x => ({ mulai: teksM(menit(x.mulai) + g), selesai: teksM(menit(x.selesai) + g) })); }
     for (let p = 0; p < n; p++) { o.push({ mulai: teksM(m), selesai: teksM(m + +t.lama) }); m += +t.lama + t.jeda.filter(j => +j.s === p + 1).reduce((x, j) => x + +j.m, 0); }
     return o;
   };
@@ -50,9 +52,12 @@
   DM.waktuAjar = function (a, e, atur) { const k = kelasA(a), j = DM.jamHari(k.program, k.jenjang, e.h, atur), x = j[e.p], y = j[e.p + e.n - 1]; return x && y ? { mulai: x.mulai, selesai: y.selesai } : null; };
   DM.jpTerjadwal = a => (a.jadwal || []).reduce((n, e) => n + e.n, 0);
   DM.teksJadwal = a => (a.jadwal || []).slice().sort((x, y) => x.h - y.h || x.p - y.p).map(e => { const w = DM.waktuAjar(a, e); return HARI[e.h] + (w ? ' ' + w.mulai + '-' + w.selesai : ' JP ' + (e.p + 1)); }).join(', ');
+  // Jam mengajar guru program ini di program lain, diterima dari server tanpa nama kelas dan mapelnya (hanya untuk akun satu program)
+  DM.sibukLuar = () => { const s = DM.data().sibukLuar; return s && s.periode === DM.periode() ? s.isi : []; };
   // Semua entri lain yang bertabrakan bila kelas ajar a diletakkan pada hari h mulai jam ke-p
   DM.bentrok = function (a, e, kecuali) {
     const w = DM.waktuAjar(a, e), o = []; if (!w) return o; const m1 = menit(w.mulai), m2 = menit(w.selesai);
+    for (const x of DM.sibukLuar()) if (a.guru && x.guru === a.guru && x.hari === e.h && menit(x.mulai) < m2 && m1 < menit(x.selesai)) o.push({ a: { guru: a.guru }, e: x, jenis: 'guru', luar: true });
     for (const b of DM.ajarPeriode(b => b.kelas === a.kelas || (a.guru && b.guru === a.guru))) for (const x of b.jadwal || []) { if (x === kecuali || x.h !== e.h) continue; const v = DM.waktuAjar(b, x); if (v && menit(v.mulai) < m2 && m1 < menit(v.selesai)) o.push({ a: b, e: x, jenis: b.kelas === a.kelas ? 'kelas' : 'guru' }); }
     return o;
   };
@@ -130,7 +135,7 @@
   DM.susunJadwal = function (daftar, ulang, waktu) {
     const kelompok = {}, id = new Set(daftar.map(a => a.id)), keE = (a, e) => { const w = DM.waktuAjar(a, e); return w && { hari: e.h, mulai: w.mulai, selesai: w.selesai, jp: e.n, kunci: e.k }; }, tersedia = {};
     for (const a of daftar) { const k = kelasA(a), kk = k.program + '|' + k.jenjang; if (!kelompok[kk]) { const at = DM.atur(k.program), t = at.jam[k.jenjang], dasar = DM.jamHari(k.program, k.jenjang, 0, at), jml = {}, geser = {}, hari = at.hari.filter(h => DM.jamHari(k.program, k.jenjang, h, at).length); hari.forEach(h => { jml[h] = DM.jamHari(k.program, k.jenjang, h, at).length; geser[h] = t.mulaiHari[h] ? menit(t.mulaiHari[h]) - menit(t.mulai) : 0; }); kelompok[kk] = { jam: dasar, jml, geser, hari }; } const g = ambil('pegawai', a.guru); if (g && (g.hariAjar || []).length) tersedia[a.guru] = g.hariAjar; }
-    const sibuk = [].concat(...DM.ajarPeriode(a => !id.has(a.id)).map(a => (a.jadwal || []).map(e => keE(a, e)).filter(Boolean).map(e => ({ guru_id: a.guru, kelas_id: a.kelas, hari: e.hari, mulai: e.mulai, selesai: e.selesai }))));
+    const sibuk = DM.sibukLuar().map(x => ({ guru_id: x.guru, hari: x.hari, mulai: x.mulai, selesai: x.selesai })).concat(...DM.ajarPeriode(a => !id.has(a.id)).map(a => (a.jadwal || []).map(e => keE(a, e)).filter(Boolean).map(e => ({ guru_id: a.guru, kelas_id: a.kelas, hari: e.hari, mulai: e.mulai, selesai: e.selesai }))));
     const jalan = (tetap, saran) => window.Penjadwal.susun({ kelompok, sibuk, tersedia, waktu: waktu || 1200, ajar: daftar.map(a => ({ id: a.id, guru_id: a.guru, kelas_id: a.kelas, jp: a.jp, blok: a.blok || 2, kelompok: kelasA(a).program + '|' + kelasA(a).jenjang, tetap: (a.jadwal || []).filter(tetap).map(e => keE(a, e)).filter(Boolean), saran: saran ? (a.jadwal || []).filter(e => !e.k).map(e => keE(a, e)).filter(Boolean) : [] })) });
     const kurang = r => r.gagal.reduce((n, g) => n + g.sisa, 0); let r = jalan(e => !ulang || e.k);
     if (!ulang && kurang(r)) { const r2 = jalan(e => e.k, true); if (kurang(r2) < kurang(r)) r = r2; }

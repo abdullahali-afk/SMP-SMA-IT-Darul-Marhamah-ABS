@@ -1,0 +1,226 @@
+/* Tampilan menu Kurikulum & Jadwal. Asalnya admin/admin.css, dibatasi di dalam .kur dan mengikuti warna sistem ini. */
+.kur{--kt:var(--h);--abu:var(--r);--hijau:var(--link);--emas:var(--o);--merah:var(--buruk);font-size:15px}
+.kur-lapis{--kt:var(--h);--abu:var(--r);--hijau:var(--link);--emas:var(--o);--merah:var(--buruk);position:fixed;inset:0;background:rgba(10,30,20,.5);display:grid;place-items:center;z-index:60;padding:16px;font-size:15px}
+.kur input,.kur select,.kur textarea{font:inherit}
+.kur label{display:block;font-weight:500;font-size:.88rem;margin-bottom:4px}
+.kur input[type=text],.kur input[type=email],.kur input[type=password],.kur input[type=date],.kur input[type=number],.kur input[type=url],.kur input[type=search],.kur select,.kur textarea{width:100%;padding:9px 12px;border:1px solid var(--g);border-radius:7px;background:var(--k)}
+.kur input:focus,.kur textarea:focus{outline:2px solid var(--o);border-color:transparent}
+.kur textarea{min-height:80px;resize:vertical}
+.kur .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:7px;border:0;cursor:pointer;font-weight:600;text-decoration:none;background:var(--h);color:#fff;font-size:.9rem}
+.kur .btn:hover{background:var(--kt)}
+.kur .btn:disabled{opacity:.6;cursor:wait}
+.kur .btn-emas{background:var(--o)}
+.kur .btn-emas:hover{background:#d9652a}
+.kur .btn-garis{background:var(--k);color:var(--link);border:1px solid var(--h)}
+.kur .btn-garis:hover{background:var(--hm)}
+.kur .btn-merah{background:var(--k);color:var(--buruk);border:1px solid var(--buruk)}
+.kur .btn-merah:hover{background:var(--burukb)}
+.kur .btn-kecil{padding:5px 10px;font-size:.8rem}
+.kur .pesan{padding:10px 14px;border-radius:7px;font-size:.88rem}
+.kur .pesan.info{background:var(--hm);color:var(--link)}
+.kur .pesan.galat{background:var(--burukb);color:var(--buruk)}
+.kur .pesan.peringatan{background:var(--awasb);color:var(--awas)}
+.kur .kur-panel{background:var(--k);border:1px solid var(--g);border-radius:10px;padding:20px;margin-bottom:18px}
+.kur .kur-panel h2{font-size:1.05rem;color:var(--link);margin-bottom:12px}
+.kur .ikon-btn{background:var(--k);border:1px solid var(--g);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:.85rem}
+.kur .ikon-btn:hover{border-color:var(--h)}
+.kur .ikon-btn.hapus:hover{border-color:var(--buruk);color:var(--buruk)}
+.kur .tabel-wrap{overflow-x:auto}
+.kur table{width:100%;border-collapse:collapse;font-size:.88rem}
+.kur th,.kur td{padding:9px 10px;border-bottom:1px solid var(--g);text-align:left;vertical-align:middle}
+.kur th{background:var(--s);font-weight:600;color:var(--link);white-space:nowrap}
+.kur td.tengah,.kur th.tengah{text-align:center}
+.kur .form-tambah{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.kur .ket{font-size:.85rem;color:var(--r)}
+.kur .tab-ppdb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:2px solid var(--g)}
+.kur .tab-ppdb a{padding:9px 16px;text-decoration:none;color:var(--r);font-weight:600;font-size:.92rem;border-bottom:3px solid transparent;margin-bottom:-2px}
+.kur .tab-ppdb a.aktif{color:var(--link);border-bottom-color:var(--o)}
+.kur .tab-ppdb a:hover{color:var(--link)}
+@media print{.kur .tab-ppdb{display:none!important}.kur .kur-panel{border:0;padding:0}.kur .tabel-wrap{overflow:visible}}
+.kur .saklar-program{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.kur .saklar-program button{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--g);background:var(--k);color:var(--link);font-weight:600;font-size:.92rem;cursor:pointer}
+.kur .saklar-program button:hover{border-color:var(--h)}
+.kur .saklar-program button.aktif{background:var(--h);border-color:var(--h);color:#fff}
+.kur .saklar-program .jml{min-width:24px;padding:1px 8px;border-radius:99px;background:var(--hm);color:var(--link);font-size:.8rem;text-align:center}
+.kur .saklar-program button.aktif .jml{background:rgba(255,255,255,.22);color:#fff}
+.kur .saklar-program .cek{font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--awasb);color:var(--awas)}
+@media(max-width:760px){.kur .saklar-program button{flex:1 1 calc(50% - 8px);justify-content:space-between;padding:9px 12px;font-size:.86rem}}
+@media print{.kur .saklar-program button:not(.aktif){display:none}.kur .saklar-program button.aktif{background:none;color:#000;border:0;padding:0;font-size:1.1rem}.kur .saklar-program .jml{display:none}}
+.kur input[type=time]{padding:8px 10px;border:1px solid var(--g);border-radius:7px;background:var(--k);font:inherit}
+.kur .kur-atas .saklar-program{margin-bottom:12px}
+.kur .kur-periode{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.kur .kur-periode>div{min-width:140px}
+.kur .kur-periode .ket{flex:1;min-width:220px;margin:0}
+.kur .kur-tab{margin-top:4px}
+.kur .kur-baris{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.kur .kur-baris h2{margin:0;flex:1;min-width:200px}
+.kur .kur-baris select{width:auto;min-width:180px}
+.kur .kur-pilih-kelas{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:4px}
+.kur .kur-pilih-kelas label{display:flex;gap:8px;align-items:center;font-weight:500;border:1px solid var(--g);border-radius:7px;padding:7px 10px;cursor:pointer;margin:0}
+.kur .kur-pilih-kelas label:has(input:checked){border-color:var(--h);background:var(--hm)}
+.kur .kur-pilih-kelas small{display:block;color:var(--r);font-weight:400;font-size:.74rem}
+.kur .kur-jp{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.kur .kur-jp.ok{background:var(--hm);color:var(--link)}
+.kur .kur-jp.kurang{background:var(--awasb);color:var(--awas)}
+.kur .kur-kosong{color:var(--r);text-align:center;padding:18px}
+.kur .kur-alat{display:flex;gap:8px;flex-wrap:wrap}
+.kur .kur-seg{display:inline-flex;border:1px solid var(--g);border-radius:8px;overflow:hidden}
+.kur .kur-seg button{border:0;background:var(--k);padding:8px 14px;font:inherit;font-size:.86rem;font-weight:600;color:var(--link);cursor:pointer}
+.kur .kur-seg button+button{border-left:1px solid var(--g)}
+.kur .kur-seg button.aktif{background:var(--h);color:#fff}
+.kur .kur-ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kur .kur-ringkas div{border:1px solid var(--g);border-radius:10px;padding:10px 12px}
+.kur .kur-ringkas b{display:block;font-size:1.3rem;color:var(--link)}
+.kur .kur-ringkas small{color:var(--r)}
+.kur .kur-ringkas .belum{border-color:#f3c77b;background:var(--awasb)}
+.kur .kur-ringkas .belum b{color:var(--awas)}
+.kur .kur-kurang ul{margin:6px 0 0 18px}
+.kur .kur-kurang li{margin:3px 0}
+.kur .kur-kurang small{display:block;opacity:.85}
+.kur .kur-grid table{table-layout:fixed;min-width:640px}
+.kur .kur-grid th,.kur .kur-grid td{border:1px solid var(--g);padding:6px;text-align:center;vertical-align:middle}
+.kur .kur-grid thead th{position:sticky;top:0}
+.kur .kur-jam{width:92px;text-align:left!important;background:var(--s)}
+.kur .kur-jam b{display:block;font-size:.82rem}
+.kur .kur-jam small{color:var(--r);font-weight:400;font-size:.72rem}
+.kur .kur-isi{cursor:pointer;position:relative;font-size:.82rem;line-height:1.25}
+.kur .kur-isi b{display:block;color:#1f2d26}
+.kur .kur-isi small{color:#33463c}
+.kur .kur-isi:hover,.kur .kur-isi:focus{outline:2px solid var(--h);outline-offset:-2px}
+.kur .kur-isi.terkunci{box-shadow:inset 0 0 0 2px #c9a227}
+.kur .kur-isi.luar{cursor:default;color:var(--r)}
+.kur .kur-gembok{position:absolute;top:2px;right:4px;font-size:.7rem}
+.kur .kur-kosong-sel{color:#b9c6bf;cursor:pointer;font-size:1.1rem}
+.kur .kur-kosong-sel:hover,.kur .kur-kosong-sel:focus{background:var(--hm);color:var(--link)}
+.kur .kur-mati{background:repeating-linear-gradient(45deg,#f4f6f5,#f4f6f5 6px,#eceff0 6px,#eceff0 12px)}
+.kur .kur-jeda td,.kur .kur-jeda th{background:var(--awasb);color:var(--awas);font-size:.74rem;padding:3px!important}
+.kur .kur-induk{min-width:0!important}
+.kur .kur-induk th,.kur .kur-induk td{font-size:.74rem;padding:4px}
+.kur .kur-hari{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--s);width:28px}
+.kur .kur-hari-baru td,.kur .kur-hari-baru th{border-top:2px solid var(--h)}
+.kur .kur-jam-kecil{white-space:nowrap;color:var(--r);width:78px}
+.kur .kur-induk-isi b{display:block;font-size:.74rem}
+.kur .kur-induk-isi small{font-size:.68rem;color:#33463c}
+.kur .kur-induk-kosong{color:#c9d3ce}
+.kur .kur-dialog{background:var(--k);border-radius:12px;max-width:520px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.kur .kur-dialog h3{color:var(--link);margin-bottom:10px}
+.kur .kur-dialog p{margin:4px 0}
+.kur .kur-dialog-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.kur .kur-hari-cek{display:flex;gap:8px;flex-wrap:wrap}
+.kur .kur-cek{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--g);border-radius:8px;padding:7px 12px;cursor:pointer;margin:0}
+.kur .kur-cek:has(input:checked){border-color:var(--h);background:var(--hm)}
+.kur .kur-jml{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.kur .kur-tabel-hari td.tengah,.kur .kur-tabel-hari th.tengah{text-align:center}
+.kur .kur-libur{background:var(--s)}
+.kur .kur-tabel-hari input[type=checkbox]{width:18px;height:18px}
+.kur .kur-komponen{display:grid;grid-template-columns:1fr 110px 120px 30px;gap:8px;align-items:center;margin-bottom:6px}
+.kur .kur-komponen.kepala{font-size:12px;font-weight:700;color:var(--r);margin-bottom:2px}
+.kur .kur-format-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.kur .kur-format{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--g);border-radius:8px}
+.kur .kur-format span{font-weight:600}
+.kur .kur-format select{max-width:170px}
+.kur .kur-persen{display:flex;gap:4px;align-items:center}
+.kur .kur-total{font-weight:600;font-size:.86rem;padding:4px 10px;border-radius:99px}
+.kur .kur-total.ok{background:var(--hm);color:var(--link)}
+.kur .kur-total.salah{background:var(--burukb);color:var(--buruk)}
+.kur .kur-kkm{display:inline-flex;gap:6px;align-items:center;margin:0 0 0 auto}
+.kur .kur-hadir-mapel{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--g);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.kur .kur-centang{display:inline-flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;margin:0}
+.kur .kur-centang input{width:auto;margin:0}
+.kur .kur-hadir-mapel .kur-cek{align-self:flex-start}
+.kur .kur-mode-pilih{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.kur .kur-mode{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--g);border-radius:10px;padding:12px 14px;cursor:pointer;margin:0;font-weight:400}
+.kur .kur-mode.aktif{border-color:var(--h);background:var(--hm)}
+.kur .kur-mode input{width:auto;margin:3px 0 0}
+.kur .kur-mode small{display:block;color:var(--r);margin-top:2px}
+@media(max-width:700px){.kur .kur-mode-pilih{grid-template-columns:1fr}}
+.kur .kur-hadir{display:flex;gap:14px;flex-wrap:wrap}
+.kur .kur-hadir[hidden]{display:none}
+.kur .kur-hadir label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
+.kur .kur-hadir input{width:80px}
+@media(max-width:700px){.kur .kur-komponen{grid-template-columns:1fr 80px 96px 30px}.kur .kur-kkm{margin-left:0}}
+@media print{.kur .kur-tab,.kur .kur-panel-alat,.kur .kur-kurang{display:none!important}.kur .kur-grid{break-inside:avoid;border:0;padding:0;margin-bottom:14px}.kur .kur-kosong-sel{color:transparent}.kur .kur-isi.terkunci{box-shadow:none}.kur .kur-gembok{display:none}.kur .tabel-wrap{overflow:visible!important}.kur .kur-grid table{min-width:0}}
+.kur .kur-waktu{display:inline-flex;align-items:center;gap:4px}
+.kur .kur-waktu select.kur-jam-pilih{width:auto;min-width:64px;padding:7px 8px}
+.kur .kur-tabel-jam td{vertical-align:middle}
+.kur .kur-tabel-jam input[type=text]{min-width:150px}
+.kur .kur-baris-ist td{background:var(--awasb)}
+.kur .kur-label-ist{font-size:1.1rem}
+.kur .kur-celah td{background:var(--s);color:var(--r);font-size:.78rem;padding:4px 10px!important}
+.kur .kur-salah{color:var(--buruk);font-weight:600}
+.kur .kur-cepat{margin-top:14px;border:1px dashed var(--g);border-radius:8px;padding:10px 12px}
+.kur .kur-cepat summary{cursor:pointer;font-weight:600;color:var(--link)}
+.kur .kur-induk-isi,.kur .kur-induk-kosong{cursor:pointer;position:relative}
+.kur .kur-induk-isi:hover,.kur .kur-induk-isi:focus{outline:2px solid var(--h);outline-offset:-2px}
+.kur .kur-induk-isi.terkunci{box-shadow:inset 0 0 0 2px #c9a227}
+.kur .kur-induk-kosong{color:#c9d3ce;font-size:1rem}
+.kur .kur-induk-kosong:hover,.kur .kur-induk-kosong:focus{background:var(--hm);color:var(--link)}
+.kur .kur-cara{background:var(--s);border-radius:8px;padding:8px 12px}
+@media print{.kur .kur-induk-kosong{color:transparent}}
+.kur .kur-santri-daftar ol{margin:0;padding-left:22px;max-height:300px;overflow:auto;border:1px solid var(--g);border-radius:8px;padding:8px 8px 8px 30px}
+.kur .kur-santri-daftar li{padding:4px 0;border-bottom:1px dashed var(--g)}
+.kur .kur-santri-daftar li:last-child{border-bottom:0}
+.kur .kur-santri-daftar li{display:list-item}
+.kur .kur-santri-daftar li>span{display:inline-block;width:calc(100% - 40px)}
+.kur .kur-santri-daftar li small{color:var(--r)}
+.kur .kur-santri-daftar .ikon-btn{width:26px;height:26px;vertical-align:middle}
+.kur .kur-dialog.kur-dialog-lebar{max-width:880px}
+.kur .kur-tabel-unggah{max-height:52vh;overflow:auto}
+.kur .kur-tabel-unggah td{font-size:13px;padding:6px 8px}
+.kur .kur-baris-salah td{background:var(--burukb)}
+.kur .kur-baris-salah td:last-child{color:var(--buruk)}
+.kur .kur-baris-lewat td{color:var(--r)}
+.kur .kur-bahaya{border-color:#f1b0ac}
+.kur .kur-bahaya>summary{cursor:pointer;font-weight:700;color:var(--buruk)}
+.kur .kur-bahaya-isi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.kur .kur-bahaya-isi .ket{margin:6px 0 10px}
+.kur .kur-sudah{color:var(--link);font-weight:600;margin:8px 0 0}
+.kur .pesan.sukses{background:#eaf6ef;border-color:#bfe3cc;color:#14532d}
+.kur .kur-yatim td{background:var(--burukb)}
+.kur .kur-predikat{display:grid;grid-template-columns:110px 130px 1fr 30px;gap:8px;align-items:center;margin-bottom:6px}
+.kur .kur-predikat.kepala{font-size:.8rem;color:var(--r);font-weight:600;margin-bottom:4px}
+@media(max-width:700px){.kur .kur-predikat{grid-template-columns:80px 100px 1fr 30px}}
+.kur .kur-tabel-gw select{min-width:170px}
+.kur .kur-tabel-gw td:nth-child(3){min-width:130px}
+@media (max-width:600px){.kur .kur-panel{padding:14px}.kur .tab-ppdb{gap:2px}.kur .tab-ppdb a{padding:7px 9px;font-size:.84rem}.kur .kur-ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}.kur .tabel-wrap{-webkit-overflow-scrolling:touch}}
+.kur .kur-tabel-gab{border-collapse:collapse}
+.kur .kur-tabel-gab th,.kur .kur-tabel-gab td{font-size:.72rem;padding:3px 4px}
+.kur .kur-gab-jenjang{background:var(--h)!important;color:#fff;font-size:.82rem!important;letter-spacing:.05em}
+.kur .kur-gab-ist{background:#fff3b0!important;color:#5c4a00;font-weight:700;letter-spacing:.04em}
+.kur .kur-gab-kosong{background:var(--s)}
+.kur .kur-gab-isi{cursor:pointer;position:relative;color:#111}
+.kur .kur-gab-isi b{font-size:.74rem;white-space:nowrap}
+.kur .kur-gab-isi:hover,.kur .kur-gab-isi:focus{outline:2px solid #1f2d26;outline-offset:-2px}
+.kur .kur-gab-isi.terkunci{box-shadow:inset 0 0 0 2px #c9a227}
+.kur .kur-gab-waktu{width:84px}
+.kur .kur-legenda{margin-top:14px}
+.kur .kur-legenda h3{font-size:.95rem;color:var(--link);margin-bottom:6px}
+.kur .kur-legenda ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px}
+.kur .kur-legenda li{display:flex;gap:8px;align-items:flex-start;font-size:.82rem}
+.kur .kur-legenda li small{display:block;color:var(--r);font-size:.72rem}
+.kur .kur-legenda-no{min-width:28px;text-align:center;border-radius:4px;font-weight:700;padding:2px 4px;color:#111}
+.kur .kur-ist-nama{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kur .kur-ist-posisi{width:auto!important}
+@media print{.kur .kur-gabungan .kur-tabel-gab th,.kur .kur-gabungan .kur-tabel-gab td{font-size:8pt;padding:1px 3px}.kur .kur-gab-isi,.kur .kur-legenda-no,.kur .kur-gab-ist,.kur .kur-gab-jenjang{-webkit-print-color-adjust:exact;print-color-adjust:exact}.kur .kur-gabungan .ket{display:none}}
+.kur .kur-mulai-hari{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #e3e8e5;border-radius:10px}
+.kur .kur-mulai-hari.beda{background:var(--awasb);border-color:#f0d48a}
+.kur .kur-mulai-hari small{color:var(--r)}
+.kur .kur-mulai-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}
+/* Penyesuaian dengan sistem ini */
+.kur p,.kur ol{margin:0}.kur h2{margin-bottom:12px}.kur h3{margin:0 0 6px;font-size:16px;color:inherit}
+.kur ul,.kur ol{list-style:revert;padding-left:20px}.kur .kur-legenda ol{list-style:none;padding:0}
+.kur .btn{min-height:40px;font-weight:700;border-radius:9px;white-space:nowrap}.kur .btn-kecil{min-height:32px;border-radius:7px}
+.kur .btn:not(.btn-garis,.btn-merah,.btn-emas){background:#076d45;color:#fff}.kur .btn:not(.btn-garis,.btn-merah,.btn-emas):hover{background:#05563a}
+.kur .btn-emas{color:#2a1000}.kur .btn:disabled{opacity:.45;cursor:default}
+.kur .saklar-program button.aktif,.kur .kur-seg button.aktif,.kur .kur-gab-jenjang{background:#076d45!important;color:#fff}
+.kur .kur-panel{border-radius:12px;box-shadow:none}
+.kur .tab-ppdb{gap:2px}@media(max-width:900px){.kur .tab-ppdb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}.kur .tab-ppdb a{white-space:nowrap;margin-bottom:0;flex:none;padding:9px 10px;font-size:.88rem}.kur label>b{white-space:nowrap}.kur .form-tambah{align-items:start}.kur .form-tambah>div:has(>.btn:only-child){align-self:end}
+.kur input:not([type=checkbox],[type=radio]),.kur select{min-height:40px;color:var(--t)}.kur input:focus,.kur select:focus,.kur textarea:focus{outline:3px solid var(--o);outline-offset:1px;border-color:var(--g)}
+.kur input[type=checkbox],.kur input[type=radio]{width:18px;height:18px;accent-color:#076d45;flex:none}
+.kur .kur-isi b,.kur .kur-isi small,.kur .kur-gab-isi,.kur .kur-legenda-no,.kur .kur-induk-isi b,.kur .kur-induk-isi small{color:#17251e}
+.kur .kur-periode input,.kur .kur-periode select{width:auto}.kur .pesan.sukses{background:var(--baikb);color:var(--baik)}
+.kur code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.kur.baca-saja .kur-isi,.kur.baca-saja .kur-gab-isi,.kur.baca-saja .kur-induk-isi,.kur.baca-saja .kur-kosong-sel,.kur.baca-saja .kur-induk-kosong{pointer-events:none}
+.kur.baca-saja .btn:disabled{display:none}
+#toast.galat{background:#a82424;color:#fff}
+@media print{.kur-cetak .kur-grid{border:0;padding:0;break-inside:avoid;margin-bottom:14px}#cetak .kur-cetak th,#cetak .kur-cetak td{font-size:8.5pt;padding:3px}.kur-cetak td,.kur-cetak li>span{-webkit-print-color-adjust:exact;print-color-adjust:exact}.kur-cetak button{display:none}}

@@ -31,9 +31,8 @@
   const mapelProg = p => semua('mapel').filter(m => (!m.program || m.program === p) && String(m.nama || '').trim()), kunciM = n => String(n || '').trim().toLowerCase();
   const KOL_ATUR = ['jam', 'istirahat', 'jml', 'lama_jp', 'mulai_hari', 'kunci_jp'], ambilJam = g => { const o = {}; for (const k of KOL_ATUR) if (g[k] !== undefined) o[k] = g[k]; return o; };
 
-  PS.atur = {
-    t: 'ag_pengaturan', l: 'atur_akademik', pk: 'program', hapus: false, milik: r => DM.PROG.includes(r.id), id: r => kode(r.id), lokal: i => prog(i),
-    dari: () => null, // diisi oleh PS.turunkan karena sebagian datanya ada di kelas ajar
+  // Bentuk ringkas pengaturan dari tabel di sini, untuk data yang belum pernah berasal dari Portal Guru
+  const ringkas = {
     ke(r) {
       const a = DM.atur(r.id), mp = mapelProg(r.id), bobot = {}, mapel = {}, k13 = {}; for (const m of mp) bobot[kunciM(m.nama)] = { mapel: m.nama.trim(), kkm: ada(m.kkm) ? +m.kkm : 75, komponen: a.komponenMapel[m.id] ? a.komponenMapel[m.id].map(rapiK) : null };
       for (const j of DM.JENJANG) mapel[j] = mp.filter(m => !m.jenjang || m.jenjang === j).map(m => m.nama.trim()).sort(); for (const k in a.k13) if (a.k13[k]) k13[k] = true;
@@ -57,25 +56,46 @@
       return { data: g };
     }
   };
+  const gabung = PS.gabung = (d, a, b) => { if (teks(a) === teks(d)) return b; if (teks(b) === teks(d) || !objek(a) || !objek(b)) return a; const o = {}; for (const k of new Set(Object.keys(a).concat(Object.keys(b)))) { const x = gabung((d || {})[k], a[k], b[k]); if (x !== undefined) o[k] = x; } return o; };
+  // Pengaturan kurikulum satu program persis seperti di Portal Guru (kolom data). Tersimpan di atur_akademik.pg,
+  // dan semua aturan lain di atur_akademik serta daftar mapel diturunkan dari sini oleh PS.turunkan.
+  PS.mentah = function (p) { const r = ambil('atur_akademik', p); if (r && r.pg) return r.pg; const v = ringkas.ke({ id: p }), b = window.DM_BAWAAN, asal = b && b.program === p ? { data: b.pengaturan || {} } : null; return ringkas.susun(asal, Object.keys(v), v, null).data; };
+  PS.atur = {
+    t: 'ag_pengaturan', l: 'atur_akademik', pk: 'program', hapus: false, kunci: ['data'], milik: r => DM.PROG.includes(r.id), id: r => kode(r.id), lokal: i => prog(i),
+    dari: () => null, // diisi oleh PS.turunkan karena sebagian datanya ada di kelas ajar
+    ke: r => ({ data: PS.mentah(r.id) }),
+    susun: (m, ubah, v, c) => ({ data: gabung((c || {}).data, v.data, (m || {}).data) }) // perubahan orang lain di bagian yang berbeda tetap dipertahankan
+  };
 
   // Menyusun ulang mata pelajaran, KKM, komponen nilai, dan aturan program dari data server yang sudah diterima
   PS.turunkan = function (p, atur, ajar, kelas) {
-    const g = (atur || {}).data || {}, T = DM.data().tabel, mp = T.mapel = T.mapel || [], A = ajar.filter(a => !a.dihapus && kode((kelas(a.kelas_id) || {}).program) === kode(p)), nm = new Map();
+    const g = salin((atur || {}).data || {}), T = DM.data().tabel, mp = T.mapel = T.mapel || [], A = ajar.filter(a => !a.dihapus && kode((kelas(a.kelas_id) || {}).program) === kode(p)), nm = new Map();
     const catat = (n, j) => { const k = kunciM(n); if (!k) return; const o = nm.get(k) || { nama: String(n).trim(), j: new Set() }; o.j.add(j); nm.set(k, o); };
     for (const j of DM.JENJANG) for (const n of (g.mapel || {})[j] || []) catat(n, j); for (const a of A) catat(a.mapel, /SMA/i.test(kelas(a.kelas_id).jenjang) ? 'SMA' : 'SMP');
-    const o = { id: p, hari: g.hari || [1, 2, 3, 4, 5, 6], pekan: g.pekan || {}, hadir: Object.assign({ H: 100, S: 0, I: 0, A: 0 }, g.bobot_hadir), hadirMapel: {}, k13: {}, komponenMapel: {}, jam: DM.atur(p).jam }; for (const k in g.format_nilai || {}) if (g.format_nilai[k] === 'k13') o.k13[k] = true;
+    const kini = A.filter(a => a.tahun_ajaran + ' ' + a.semester === DM.periode()), milik = k => { const w = kini.filter(a => kunciM(a.mapel) === k); return w.length ? w : A.filter(a => kunciM(a.mapel) === k); };
+    const o = { id: p, pg: g, hari: g.hari || [1, 2, 3, 4, 5, 6], pekan: g.pekan || {}, hadir: Object.assign({ H: 100, S: 0, I: 0, A: 0 }, g.bobot_hadir), hadirMapel: {}, k13: {}, komponenMapel: {}, jam: DM.atur(p).jam }; for (const k in g.format_nilai || {}) if (g.format_nilai[k] === 'k13') o.k13[k] = true;
     for (const j of DM.JENJANG) { const x = (g.jam_jenjang || {})[j], s = x && (x.jam || []).length ? x : g; if ((s.jam || []).length) o.jam[j] = DM.jamDari(s); }
     if ((g.predikat || []).length) o.predikat = g.predikat.map(x => ({ huruf: x.huruf, min: +x.min }));
-    const uk = g.bobot_umum && (g.bobot_umum.komponen || []).length ? g.bobot_umum.komponen : terbanyak(A.filter(a => (a.komponen || []).length).map(a => a.komponen.map(rapiK))); if (uk) o.komponen = uk.map(rapiK);
+    const uk = g.bobot_umum && (g.bobot_umum.komponen || []).length ? g.bobot_umum.komponen : terbanyak((kini.length ? kini : A).filter(a => (a.komponen || []).length).map(a => a.komponen.map(rapiK))); if (uk) o.komponen = uk.map(rapiK);
     const umum = sidikK(o.komponen || DM.atur(p).komponen), pakai = new Set();
     for (const [k, x] of nm) {
       let r = mp.find(m => m.program === p && kunciM(m.nama) === k) || mp.find(m => !m.program && kunciM(m.nama) === k); if (!r) mp.push(r = { id: 'pg-' + p + '-' + x.nama, nama: x.nama, kel: DM.kelompokMapel(x.nama), program: p });
-      const w = A.filter(a => kunciM(a.mapel) === k), b = (g.bobot || {})[k] || {}, kkm = terbanyak(w.map(a => +a.kkm)); if (kunciM(r.nama) !== k || r.nama.trim() !== x.nama) r.nama = x.nama;
+      const w = milik(k), b = (g.bobot || {})[k] || {}, kkm = terbanyak(w.map(a => +a.kkm)); if (kunciM(r.nama) !== k || r.nama.trim() !== x.nama) r.nama = x.nama;
       r.kkm = kkm != null ? kkm : ada(b.kkm) ? +b.kkm : ada((g.bobot_umum || {}).kkm) ? +g.bobot_umum.kkm : 75; if (r.program === p) r.jenjang = x.j.size === 1 ? [...x.j][0] : '';
       const ks = terbanyak(w.filter(a => (a.komponen || []).length).map(a => a.komponen.map(rapiK))) || ((b.komponen || []).length ? b.komponen : null); if (ks && sidikK(ks) !== umum) o.komponenMapel[r.id] = ks.map(rapiK); if (b.hadir && !g.bobot_seragam) o.hadirMapel[r.id] = b.hadir; pakai.add(r.id);
     }
     for (const s of semua('soal')) pakai.add(s.mapel); T.mapel = mp.filter(m => m.program !== p || pakai.has(m.id));
-    const at = T.atur_akademik = T.atur_akademik || [], l = at.find(x => x.id === p); if (l) Object.assign(l, o); else at.push(o);
+    const at = T.atur_akademik = T.atur_akademik || [], l = at.find(x => x.id === p); if (l) { delete l.predikat; delete l.komponen; Object.assign(l, o); } else at.push(o);
+  };
+
+  // Mapel yang dulu dipakai bersama dipisah per program, supaya KKM dan bobot satu program tidak mengubah program lain
+  PS.pisahMapel = function (T) {
+    const kl = new Map((T.kelas || []).map(k => [k.id, k])), pg = new Map((T.pegawai || []).map(p => [p.id, p])), at = T.atur_akademik || [], baru = [];
+    for (const m of T.mapel || []) {
+      const pk = m.program ? [] : DM.PROG.filter(p => (T.ajar || []).some(a => a.mapel === m.id && (kl.get(a.kelas) || {}).program === p)); if (!pk.length) { baru.push(m); continue; }
+      pk.forEach((p, i) => { const id = i ? DM.id() : m.id; baru.push(Object.assign({}, m, { id, program: p })); if (!i) return; for (const a of T.ajar) if (a.mapel === m.id && (kl.get(a.kelas) || {}).program === p) a.mapel = id; for (const s of T.soal || []) if (s.mapel === m.id && (pg.get(s.guru) || {}).program === p) s.mapel = id; const o = at.find(x => x.id === p); for (const k of ['komponenMapel', 'hadirMapel']) if (o && o[k] && o[k][m.id]) { o[k][id] = o[k][m.id]; delete o[k][m.id]; } });
+    }
+    if (T.mapel) T.mapel = baru;
   };
 
   /* ---------- Kelas, santri, dan pembagian mengajar ---------- */
@@ -93,6 +113,11 @@
   };
   const cariMapel = (n, p) => { const k = kunciM(n), a = semua('mapel').filter(m => kunciM(m.nama) === k); return a.find(m => m.program === p) || a.find(m => !m.program) || (p ? null : a[0]); };
   const petaJadwal = (p, j, e, atur) => { const jam = DM.jamHari(p, j, +e.hari, atur), q = jam.findIndex(x => x.mulai === e.mulai); if (q < 0) return null; let n = 0; for (let i = q; i < jam.length; i++) if (jam[i].selesai === e.selesai) { n = i - q + 1; break; } return n ? Object.assign({ h: +e.hari, p: q, n }, e.kunci ? { k: 1 } : {}) : null; };
+  PS.isiAjar = function (r, m, k, mp) {
+    const at = DM.atur(k.program), [ta, sm] = String(r.periode).split(' '), jadwal = [];
+    for (const e of r.jadwal || []) { const w = DM.waktuAjar(r, e, at); if (w) jadwal.push(Object.assign({ hari: e.h, mulai: w.mulai, selesai: w.selesai, jp: e.n, ruang: r.ruang || '' }, e.k ? { kunci: true } : {})); }
+    return { guru_id: r.guru, kelas_id: k.id, mapel: mp.nama.trim(), tahun_ajaran: ta, semester: sm, target: +at.pekan[r.periode] || (m && m.target) || 16, kkm: DM.kkm(r), komponen: denganKet(DM.komponen(r), (m || {}).komponen), jp: +r.jp || 1, blok: +r.blok || 2, jadwal: jadwal.sort((a, b) => a.hari - b.hari || (a.mulai < b.mulai ? -1 : 1)).concat(r.jadwalLuar || []), rencana: Object.assign({}, (m || {}).rencana, { link: (r.rencana || {}).link || '', materi: (r.rencana || {}).materi || [] }), dihapus: false };
+  };
   // jadwalLuar: jadwal di server yang jamnya tidak cocok dengan jam pelajaran sekarang. Tidak tampil di sini, tetapi tidak dibuang dari server.
   PS.ajar = {
     t: 'ag_ajar', l: 'ajar', kunci: ['rencana'],
@@ -102,13 +127,11 @@
     },
     ke(r, m) {
       const k = ambil('kelas', r.kelas), mp = ambil('mapel', r.mapel); if (!k || !mp) return m ? null : { tahan: 'Kelas atau mata pelajaran untuk pembagian mengajar ini belum dipilih.' }; if (!K.has(r.guru)) return guruTahan(r.guru, 'pembagian ' + mp.nama + ' ' + k.nama);
-      const at = DM.atur(k.program), [ta, sm] = String(r.periode).split(' '), jadwal = [];
-      for (const e of r.jadwal || []) { const w = DM.waktuAjar(r, e, at); if (w) jadwal.push(Object.assign({ hari: e.h, mulai: w.mulai, selesai: w.selesai, jp: e.n, ruang: r.ruang || '' }, e.k ? { kunci: true } : {})); }
-      return { guru_id: r.guru, kelas_id: k.id, mapel: mp.nama.trim(), tahun_ajaran: ta, semester: sm, target: +at.pekan[r.periode] || (m && m.target) || 16, kkm: DM.kkm(r), komponen: denganKet(DM.komponen(r), (m || {}).komponen), jp: +r.jp || 1, blok: +r.blok || 2, jadwal: jadwal.sort((a, b) => a.hari - b.hari || (a.mulai < b.mulai ? -1 : 1)).concat(r.jadwalLuar || []), rencana: Object.assign({}, (m || {}).rencana, { link: (r.rencana || {}).link || '', materi: (r.rencana || {}).materi || [] }), dihapus: false };
+      return PS.isiAjar(r, m, k, mp);
     }
   };
   // Hari mengajar; tidak ada baris di server berarti semua hari
-  PS.hari = { t: 'ag_ketersediaan', l: 'pegawai', pk: 'guru_id', hapus: false, tanpaBaru: true, milik: r => K.has(r.id), dari: m => ({ hariAjar: (m.hari || []).map(Number).sort() }), ke: (r, m) => m || (r.hariAjar || []).length ? { hari: (r.hariAjar || []).length ? r.hariAjar.map(Number).sort() : [1, 2, 3, 4, 5, 6, 7] } : null };
+  PS.hari = { t: 'ag_ketersediaan', l: 'pegawai', pk: 'guru_id', hapus: false, tanpaBaru: true, milik: r => K.has(r.id), dari: m => ({ hariAjar: (m.hari || []).map(Number).sort(), catatanHari: m.catatan || '' }), ke: (r, m) => m || (r.hariAjar || []).length || r.catatanHari ? { catatan: atauNull(r.catatanHari), hari: (r.hariAjar || []).length ? r.hariAjar.map(Number).sort() : [1, 2, 3, 4, 5, 6, 7] } : null };
 
   /* ---------- Isian guru ---------- */
   const dariAjar = r => { const a = ambil('ajar', r.ajar); return a ? { ajar_id: a.id, kelas_id: a.kelas, guru_id: a.guru } : {}; };

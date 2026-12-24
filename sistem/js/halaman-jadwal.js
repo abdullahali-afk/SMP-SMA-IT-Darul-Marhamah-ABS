@@ -1,9 +1,12 @@
-/* Jadwal mengajar: per kelas, per guru, per hari; diatur manual atau disusun otomatis. */
+/* Jadwal mengajar: per kelas, per guru, per hari, dan bisa digeser dengan menyeret. Penyusunan otomatis ada di menu Kurikulum & Jadwal. */
 (function (DM) {
   'use strict';
   const { h, ik, H, semua, ambil, simpan, simpanBanyak, toast, tbl, kepala, kosong, pilih, tabel } = DM;
   const nm = (t, i) => (ambil(t, i) || {}).nama || '-', guru = a => nm('pegawai', a.guru).replace(/,.*$/, ''), HR = DM.HARI_KE;
   const warna = a => { let x = 0; for (const c of a.mapel) x = (x * 31 + c.charCodeAt(0)) >>> 0; return '--w:' + x % 360; };
+
+  // Akun satu program tidak diberi tahu kelas dan mapel program lain, cukup bahwa gurunya sedang mengajar
+  const lihatA = b => !b.luar && DM.cocok(ambil('kelas', b.a.kelas) || {}, 'kelas');
 
   // Semua jam mengajar pada satu hari, urut waktu
   DM.jadwalHari = (hari, f) => [].concat(...DM.ajarPeriode(f).map(a => (a.jadwal || []).filter(e => e.h === hari).map(e => ({ a, e, w: DM.waktuAjar(a, e) })))).filter(x => x.w).sort((x, y) => x.w.mulai < y.w.mulai ? -1 : x.w.mulai > y.w.mulai ? 1 : 0);
@@ -17,15 +20,15 @@
 
   const st = { lihat: '', kelas: '', guru: '' };
   H.jadwal = function () {
-    const semuaG = DM.semuaGuru(), ubah = semuaG && DM.boleh('jadwal', 'u'), cx = DM.boleh('jadwal', 'x'), aj = DM.ajarku(), TAB = semuaG ? [['kelas', 'Per kelas'], ['guru', 'Per guru'], ['hari', 'Per hari']] : [['hari', 'Per hari'], ['guru', 'Sepekan']];
+    const semuaG = DM.semuaGuru(), ubah = semuaG && DM.boleh('susun-jadwal', 'u'), cx = DM.boleh('jadwal', 'x'), aj = DM.ajarku(), TAB = semuaG ? [['kelas', 'Per kelas'], ['guru', 'Per guru'], ['hari', 'Per hari']] : [['hari', 'Per hari'], ['guru', 'Sepekan']];
     if (!TAB.some(t => t[0] === st.lihat)) st.lihat = TAB[0][0];
     const kls = DM.milikku('kelas').sort(DM.urutKelas), gr = [...new Set(aj.map(a => a.guru))].map(i => ambil('pegawai', i)).filter(Boolean).sort(DM.urutNama);
     if (!kls.some(k => k.id === st.kelas)) st.kelas = (kls[0] || {}).id; if (!gr.some(g => g.id === st.guru)) st.guru = (gr[0] || {}).id;
-    const kurang = aj.filter(a => DM.jpTerjadwal(a) < a.jp), tabrak = []; for (const a of semuaG ? aj : []) for (const e of a.jadwal || []) { if (!DM.waktuAjar(a, e)) tabrak.push(DM.namaAjar(a) + ' ' + HR[e.h] + ' di luar jam pelajaran'); const b = DM.bentrok(a, e, e).find(x => x.a.id > a.id || !DM.ajarDalam(x.a)); if (b) tabrak.push(HR[e.h] + ': ' + DM.namaAjar(a) + ' dengan ' + DM.namaAjar(b.a) + (b.jenis === 'guru' ? ' (' + guru(a) + ')' : '')); }
+    const kurang = aj.filter(a => DM.jpTerjadwal(a) < a.jp), tabrak = []; for (const a of semuaG ? aj : []) for (const e of a.jadwal || []) { if (!DM.waktuAjar(a, e)) tabrak.push(DM.namaAjar(a) + ' ' + HR[e.h] + ' di luar jam pelajaran'); const b = DM.bentrok(a, e, e).find(x => x.luar || x.a.id > a.id || !DM.ajarDalam(x.a)); if (b) tabrak.push(HR[e.h] + ': ' + DM.namaAjar(a) + ' dengan ' + (lihatA(b) ? DM.namaAjar(b.a) : 'jam mengajar di program lain') + (b.jenis === 'guru' ? ' (' + guru(a) + ')' : '')); }
     const isi = !aj.length ? kosong(semuaG ? 'Belum ada pembagian mengajar semester ini.' : 'Belum ada kelas yang Anda ajar semester ini.', DM.boleh('ajar', 't') && h('a', { class: 'tbl utama', href: '#/ajar' }, 'Atur pembagian mengajar')) : st.lihat === 'kelas' ? perKelas(ambil('kelas', st.kelas), ubah) : st.lihat === 'guru' ? perGuru(ambil('pegawai', st.guru), aj, ubah) : perHari(aj);
-    return h('div', null, kepala('Jadwal Mengajar', DM.periode() + (ubah ? '. Klik jam kosong untuk mengisi, atau seret pelajaran ke jam lain.' : ''), cx && kls.length > 0 && tbl('Cetak', cetak, { ik: 'cetak' }), cx && semuaG && tbl('Excel', excel, { ik: 'unduh', mati: !aj.length }), ubah && tbl('Jadwalkan otomatis', () => otomatis(aj), { c: 'utama', mati: !aj.length })),
+    return h('div', null, kepala('Jadwal Mengajar', DM.periode() + (ubah ? '. Klik jam kosong untuk mengisi, atau seret pelajaran ke jam lain.' : ''), cx && kls.length > 0 && tbl('Cetak', cetak, { ik: 'cetak' }), DM.boleh('susun-jadwal', 'u') && h('a', { class: 'tbl utama', href: '#/susun-jadwal' }, 'Susun otomatis')),
       tabrak.length > 0 && h('div', { class: 'info peringatan' }, h('b', null, tabrak.length + ' jadwal perlu diperiksa'), h('ul', null, tabrak.slice(0, 5).map(x => h('li', null, x)))),
-      ubah && kurang.length > 0 && h('p', { class: 'info' }, kurang.length + ' kelas ajar belum terjadwal penuh. ', 'Tekan Jadwalkan otomatis untuk mengisinya sekaligus.'),
+      ubah && kurang.length > 0 && h('p', { class: 'info' }, kurang.length + ' kelas ajar belum terjadwal penuh. ', 'Tekan Susun otomatis untuk mengisinya sekaligus.'),
       h('div', { class: 'saring' }, h('div', { class: 'tab' }, TAB.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(st.lihat === v), onclick: () => { st.lihat = v; DM.gambar(); } }, l))), st.lihat === 'kelas' && kls.length > 0 && pilih(kls.map(k => [k.id, k.nama]), st.kelas, v => { st.kelas = v; DM.gambar(); }, 'Kelas'), st.lihat === 'guru' && semuaG && gr.length > 0 && pilih(gr.map(g => [g.id, g.nama]), st.guru, v => { st.guru = v; DM.gambar(); }, 'Guru')), isi);
   };
   function perHari(aj) {
@@ -60,7 +63,7 @@
     if (!k) return kosong('Belum ada kelas.'); const kr = DM.ajarPeriode(a => a.kelas === k.id && DM.jpTerjadwal(a) < a.jp);
     return h('div', null, h('div', { class: 'kartu rapat' }, tabelKelas(k, ubah)), kr.length > 0 && h('p', { class: 'redup' }, 'Belum terjadwal: ' + kr.map(a => nm('mapel', a.mapel) + ' ' + (a.jp - DM.jpTerjadwal(a)) + ' JP').join(', ') + '.'));
   }
-  const muat = (a, e) => !!DM.waktuAjar(a, e), sebab = b => b.jenis === 'guru' ? guru(b.a) + ' sedang mengajar ' + DM.namaAjar(b.a) : 'jam ini sudah diisi ' + nm('mapel', b.a.mapel);
+  const muat = (a, e) => !!DM.waktuAjar(a, e), sebab = b => b.jenis === 'guru' ? guru(b.a) + ' sedang mengajar ' + (lihatA(b) ? DM.namaAjar(b.a) : 'di program lain') : 'jam ini sudah diisi ' + nm('mapel', b.a.mapel);
   const ganti = (a, jadwal, teks) => { const batal = simpanBanyak('ajar', [{ id: a.id, jadwal }], 'menjadwalkan', DM.namaAjar(a)); DM.gambar(); toast(teks, 'Urungkan', () => { batal(); DM.gambar(); }); };
   function pindah(a, e, x, p) {
     if (e.h === x && e.p === p) return; const b = Object.assign({}, e, { h: x, p }); if (!muat(a, b)) return toast('Tidak cukup jam pelajaran di sana.');
@@ -74,24 +77,10 @@
     const w = DM.waktuAjar(a, e), t = DM.panel(DM.namaAjar(a), h('dl', { class: 'rinci' }, [['Guru', nm('pegawai', a.guru)], ['Waktu', HR[e.h] + (w ? ', ' + w.mulai + '-' + w.selesai : '')], ['Lama', e.n + ' JP']].map(([x, y]) => [h('dt', null, x), h('dd', null, y)])), [tbl('Keluarkan', () => { t(); ganti(a, a.jadwal.filter(y => y !== e), 'Dikeluarkan dari jadwal.'); }, { c: 'bahaya' }), tbl(e.k ? 'Buka kunci' : 'Kunci jam ini', () => { t(); const b = Object.assign({}, e); if (e.k) delete b.k; else b.k = 1; ganti(a, a.jadwal.map(y => y === e ? b : y), e.k ? 'Kunci dibuka.' : 'Dikunci. Penjadwalan otomatis tidak akan memindahkannya.'); })], { c: 'kecil' });
   }
 
-  /* ---------- Otomatis, cetak, Excel ---------- */
-  function otomatis(aj) {
-    let ulang = false; const siap = aj.filter(a => ambil('pegawai', a.guru)), radio = (v, l, k) => h('label', { class: 'radio' }, h('input', { type: 'radio', name: 'cara-j', checked: ulang === v, onchange: () => { ulang = v; } }), h('span', null, h('b', null, l), h('small', null, k)));
-    const b = tbl('Jadwalkan', () => { b.disabled = true; b.lastChild.textContent = 'Menyusun…'; setTimeout(() => {
-      const r = DM.susunJadwal(siap, ulang), batal = simpanBanyak('ajar', r.baris, ulang ? 'menyusun ulang jadwal' : 'melengkapi jadwal', siap.length + ' kelas ajar'); t(); DM.gambar(); const urung = () => { DM.tutupPanel(); batal(); DM.gambar(); };
-      if (r.gagal.length) DM.panel('Jadwal tersusun, ' + r.sisa + ' JP belum muat', h('ul', { class: 'baris' }, r.gagal.map(g => h('li', null, h('div', null, h('b', null, DM.namaAjar(ambil('ajar', g.id)) + ', ' + g.sisa + ' JP'), h('small', null, g.alasan))))), [tbl('Urungkan semua', urung), tbl('Lihat jadwal', () => DM.tutupPanel(), { c: 'utama' })]);
-      else toast('Semua jam terjadwal tanpa bentrok.', 'Urungkan', urung);
-    }, 30); }, { c: 'utama' });
-    const t = DM.panel('Jadwalkan otomatis', h('div', { class: 'radio-grup' }, h('p', null, siap.length + ' kelas ajar dijadwalkan. Guru tidak akan mengajar dua kelas pada waktu yang sama, termasuk antara SMP dan SMA.'), siap.length < aj.length && h('p', { class: 'galat' }, aj.length - siap.length + ' kelas ajar dilewati karena belum ada gurunya.'), radio(false, 'Lengkapi yang belum', 'Jadwal yang ada dipertahankan, hanya digeser bila perlu.'), radio(true, 'Susun ulang semua', 'Mulai dari kosong. Hanya jam yang dikunci yang tetap.')), [b], { c: 'kecil' });
-  }
   function cetak() {
     const kls = st.lihat === 'kelas' ? [ambil('kelas', st.kelas)] : null;
     if (kls) return DM.cetak('Jadwal Pelajaran ' + kls[0].nama, tabelKelas(kls[0], false), { kaki: DM.periode() + '.' });
     const id = new Set(DM.ajarku().map(a => a.id)), g = ambil('pegawai', st.guru), br = [].concat(...[1, 2, 3, 4, 5, 6, 7].map(x => DM.jadwalHari(x, a => st.lihat === 'guru' ? g && a.guru === g.id : id.has(a.id)).map(s => [HR[x], s.w.mulai + '-' + s.w.selesai, nm('mapel', s.a.mapel), nm('kelas', s.a.kelas), guru(s.a), s.a.ruang || ''])));
     DM.cetak('Jadwal Mengajar' + (st.lihat === 'guru' && g ? ' ' + g.nama : ''), tabel(['Hari', 'Jam', 'Mata pelajaran', 'Kelas', 'Guru', 'Ruang'], br, { c: 'polos' }), { kaki: DM.periode() + '.' });
-  }
-  function excel() {
-    const b = DM.buatXlsx(DM.milikku('kelas').sort(DM.urutKelas).map(k => { const P = petak(k); return { nama: k.nama.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), kolom: [{ l: 'JP', lebar: 6 }, { l: 'Jam', lebar: 14 }].concat(P.at.hari.map(x => ({ l: HR[x], lebar: 30 }))), baris: Array.from({ length: P.maks }, (_, p) => [String(p + 1), P.dasar[p].mulai + '-' + P.dasar[p].selesai].concat(P.at.hari.map(x => { const c = P.isi[x + '.' + p]; return c ? nm('mapel', c.a.mapel) + ' (' + guru(c.a) + ')' : ''; }))) }; }));
-    DM.unduh('jadwal-' + DM.periode().replace(/\W+/g, '-') + '.xlsx', b, b.type);
   }
 })(window.DM);

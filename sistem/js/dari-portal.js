@@ -8,8 +8,9 @@
   DM.kelompokMapel = kelompok;
   // Jam pelajaran Portal Guru berupa daftar jam; di sini jam mulai, lama, dan istirahat setelah JP ke berapa
   function jamDari(j) {
-    const jam = j.jam || [], jeda = []; for (let i = 1; i < jam.length; i++) { const m = DM.menit(jam[i].mulai) - DM.menit(jam[i - 1].selesai); if (m > 0) jeda.push({ s: i, m }); }
-    return { mulai: jam[0].mulai, lama: +j.lama_jp || DM.menit(jam[0].selesai) - DM.menit(jam[0].mulai), jml: jam.length, jeda, jmlHari: j.jml || {}, mulaiHari: j.mulai_hari || {} };
+    const jam = (j.jam || []).filter(x => x && x.mulai && x.selesai).sort((a, b) => DM.menit(a.mulai) - DM.menit(b.mulai)), jeda = []; for (let i = 1; i < jam.length; i++) { const m = DM.menit(jam[i].mulai) - DM.menit(jam[i - 1].selesai); if (m > 0) jeda.push({ s: i, m }); }
+    const lama = x => DM.menit(x.selesai) - DM.menit(x.mulai), o = { mulai: jam[0].mulai, lama: lama(jam[0]), jml: jam.length, jeda, jmlHari: j.jml || {}, mulaiHari: j.mulai_hari || {} };
+    if (jam.some(x => lama(x) !== o.lama)) o.slot = jam.map(x => ({ mulai: x.mulai, selesai: x.selesai })); return o;
   }
   DM.jamDari = jamDari;
 
@@ -21,7 +22,7 @@
     const kelas = new Map((p.kelas || []).map(k => [k.id, k])); for (const k of p.kelas || []) taruh('kelas', { id: k.id, nama: k.nama, program: prog, jenjang: k.jenjang, wali: k.wali || '' });
     for (const s of p.siswa || []) { const k = kelas.get(s.kelas_id), r = { id: s.id, nama: s.nama.trim(), program: prog, jenjang: k.jenjang, kelas: k.id, status: 'Aktif' }; if (s.nis) r.nis = s.nis; if (s.guru_wali) r.guruWali = s.guru_wali; taruh('santri', r); }
 
-    const o = { id: prog, pekan: g.pekan || {}, hari: g.hari || [1, 2, 3, 4, 5, 6], jam: DM.atur(prog).jam }; for (const j of DM.JENJANG) { const x = (g.jam_jenjang || {})[j] || g; if ((x.jam || []).length) o.jam[j] = jamDari(x); }
+    const o = { id: prog, pg: salin(g), pekan: g.pekan || {}, hari: g.hari || [1, 2, 3, 4, 5, 6], jam: DM.atur(prog).jam }; for (const j of DM.JENJANG) { const x = (g.jam_jenjang || {})[j] || g; if ((x.jam || []).length) o.jam[j] = jamDari(x); }
     if (g.bobot_hadir) o.hadir = g.bobot_hadir; if (g.predikat) o.predikat = g.predikat.map(x => ({ huruf: x.huruf, min: +x.min })); o.k13 = {}; for (const k in g.format_nilai || {}) if (g.format_nilai[k] === 'k13') o.k13[k] = true; taruh('atur_akademik', o);
 
     const dipakai = {}, daftar = g.mapel || {}, idMapel = {}; for (const j in daftar) for (const n of daftar[j]) (dipakai[n] = dipakai[n] || { j: new Set() }).j.add(j);
@@ -53,7 +54,7 @@
     } else diubah = false;
     DM.pref.tulis('bawaan', b.diambil); return diubah && ganti;
   };
-  DM.kabarBawaan = () => DM.panel('Data Program ' + window.DM_BAWAAN.program + ' sudah terisi', h('p', null, 'Aplikasi sekarang berisi data asli dari Portal Guru, termasuk jadwalnya. Data percobaan yang pernah Anda isi tidak hilang. Anda bisa mengembalikannya kapan saja lewat Pengaturan, Cadangan data.'), [tbl('Lihat jadwal', () => { DM.tutupPanel(); location.hash = '#/jadwal'; }, { c: 'utama' })], { c: 'kecil' });
+  DM.kabarBawaan = () => DM.panel('Data Program ' + window.DM_BAWAAN.program + ' sudah terisi', h('p', null, 'Aplikasi sekarang berisi data asli dari Portal Guru, termasuk jadwalnya. Data percobaan yang pernah Anda isi tidak hilang. Anda bisa mengembalikannya kapan saja lewat Pengaturan, Cadangan data.'), [tbl('Lihat jadwal', () => { DM.tutupPanel(); location.hash = DM.boleh('susun-jadwal') ? '#/susun-jadwal' : '#/jadwal'; }, { c: 'utama' })], { c: 'kecil' });
   const kembalikan = () => DM.tanya('Kembalikan data percobaan lama?', 'Data yang tampil sekarang diganti dengan data percobaan lama Anda. Data sekarang ikut disimpan, jadi bisa ditukar lagi.', 'Kembalikan', () => { const l = bacaLama(), kini = JSON.stringify(DM.data()); DM.gantiSemua(l); try { localStorage.setItem(LAMA, kini); } catch (e) { toast('Penyimpanan browser penuh.'); } DM.gambar(); toast('Data percobaan lama dikembalikan.'); });
 
   DM.kartuPortal = function () {
